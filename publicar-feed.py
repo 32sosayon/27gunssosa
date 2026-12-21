@@ -103,7 +103,7 @@ button.cta{border:0;border-radius:99px;padding:.75rem 1rem;font:inherit;font-wei
 main.wrap{padding:2rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:1rem}
 .clip{display:block;color:inherit;background:#211d28;border:1px solid #ffffff18;border-radius:12px;overflow:hidden;text-decoration:none}
 .clip[aria-current=true]{border-color:var(--accent)}.clip img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover}.clip span{display:block;padding:.8rem}
-.social{margin-top:2.45rem}.social h2{margin-bottom:.3rem}.social>p{margin-top:0;color:#d3cddd}.shortgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:.85rem;max-width:1020px}.shortcard{position:relative;display:block;background:#19151f;border:1px solid #ffffff24;border-radius:14px;overflow:hidden;text-decoration:none;aspect-ratio:9/16}.shortcard img{width:100%;height:100%;object-fit:cover;display:block}.shortcard .caption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#0c0818f5);padding:2.25rem .75rem .7rem;font-weight:650;overflow-wrap:anywhere}.shortcard .tag{position:absolute;top:.5rem;left:.55rem;background:#140f22e8;padding:.25rem .44rem;border-radius:.4rem;border:1px solid #ffffff5c;color:var(--accent);font-size:.72rem}.posts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:.8rem;list-style:none;padding:0}.posts a{display:block;height:100%;background:#211d28;border:1px solid #ffffff26;padding:1rem 1rem 1.1rem;border-radius:14px;text-decoration:none}.posts a:hover,.shortcard:hover{border-color:var(--accent)}.posts small{display:block;color:var(--accent);margin-bottom:.55rem}.posts strong{display:block;line-height:1.45}.posts span{display:block;margin-top:.75rem;color:#ded6ea;font-size:.86rem}footer{border-top:1px solid #ffffff25;margin-top:2.5rem;padding:1.4rem 0;color:#e6deec}
+.audio-panel{margin-top:2.5rem;padding:1rem 1.25rem;border:1px solid #ffffff26;border-radius:18px;background:linear-gradient(120deg,#472d2329,#0b0d15);}.audio-panel h2{margin:.27rem 0}.audio-panel p{color:#e0d8e5}.audio-panel a{display:inline-block;margin:.7rem .7rem 0 0;font-size:.85rem}.audio-panel .soundcloud-player{width:100%;height:435px;min-height:330px;margin-top:.95rem;border-radius:12px}.social{margin-top:2.45rem}.social h2{margin-bottom:.3rem}.social>p{margin-top:0;color:#d3cddd}.shortgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:.85rem;max-width:1020px}.shortcard{position:relative;display:block;background:#19151f;border:1px solid #ffffff24;border-radius:14px;overflow:hidden;text-decoration:none;aspect-ratio:9/16}.shortcard img{width:100%;height:100%;object-fit:cover;display:block}.shortcard .caption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#0c0818f5);padding:2.25rem .75rem .7rem;font-weight:650;overflow-wrap:anywhere}.shortcard .tag{position:absolute;top:.5rem;left:.55rem;background:#140f22e8;padding:.25rem .44rem;border-radius:.4rem;border:1px solid #ffffff5c;color:var(--accent);font-size:.72rem}.posts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:.8rem;list-style:none;padding:0}.posts a{display:block;height:100%;background:#211d28;border:1px solid #ffffff26;padding:1rem 1rem 1.1rem;border-radius:14px;text-decoration:none}.posts a:hover,.shortcard:hover{border-color:var(--accent)}.posts small{display:block;color:var(--accent);margin-bottom:.55rem}.posts strong{display:block;line-height:1.45}.posts span{display:block;margin-top:.75rem;color:#ded6ea;font-size:.86rem}footer{border-top:1px solid #ffffff25;margin-top:2.5rem;padding:1.4rem 0;color:#e6deec}
 @media(max-width:720px){.stage{grid-template-columns:1fr;gap:1rem}.player-area{grid-row:1}.mast{height:72px}.stage{padding-top:.85rem}.context{max-width:none}h1{font-size:clamp(2.25rem,11vw,4.2rem)}}'''
 JS='''
 (() => {
@@ -113,6 +113,7 @@ JS='''
   const notice=document.querySelector('#projection-note'), share=document.querySelector('#share-clip'), shareState=document.querySelector('#share-status');
   const flat=new Set((screen.dataset.flat||'').split(','));
   const idOk=/^[A-Za-z0-9_-]{11}$/;
+  let soundWidget=null;
   let player=null, ready=false, requested=false, initial=null, muted=true, current=start;
   function mark(id,name){
     if(!idOk.test(id))return;
@@ -124,6 +125,7 @@ JS='''
     clips.forEach(a=>{if(a.dataset.clip===id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
   }
   function play(id,name,withSound){
+    soundWidget?.pause();
     mark(id,name);requested=true;muted=!withSound;
     if(ready){if(muted)player.mute();else player.unMute();if(id===initial)player.playVideo();else player.loadVideoById(id);initial=id;}
     else if(withSound){frame.src='https://www.youtube.com/embed/'+id+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);initial=id;}
@@ -151,6 +153,25 @@ JS='''
     mark(preselect.dataset.clip,preselect.dataset.title);
     frame.src='https://www.youtube.com/embed/'+current+'?playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);
   }else mark(start,title.textContent);
+  const listen=document.querySelector('#listen-soundcloud');
+  if(listen)listen.addEventListener('click',()=>{
+    if(ready)player.pauseVideo();
+    requested=true;
+    const audio=document.createElement('iframe');
+    audio.title='Catálogo de 27gunssosa en SoundCloud';
+    audio.src=listen.dataset.player;
+    audio.allow='autoplay';
+    audio.className='soundcloud-player';
+    document.querySelector('#soundcloud-player').replaceChildren(audio);
+    const widgetScript=document.createElement('script');
+    widgetScript.src='https://w.soundcloud.com/player/api.js';
+    widgetScript.onload=()=>{
+      soundWidget=SC.Widget(audio);
+      soundWidget.bind(SC.Widget.Events.PLAY,()=>{if(ready)player.pauseVideo();});
+    };
+    document.head.append(widgetScript);
+    listen.hidden=true;
+  },{once:true});
   let vis=false;
   function auto(){if(ready&&vis&&!requested&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData)play(current,title.textContent,false);}
   function visibilidad(){
@@ -170,7 +191,7 @@ JS='''
       onReady(){ready=true;initial=initial||current;visibilidad();},
       onAutoplayBlocked(){state.textContent='Tu navegador pide un toque para reproducir.';},
       onError(){state.textContent='Este video no se puede reproducir aquí. Ábrelo en YouTube.';},
-      onStateChange(e){if(e.data===YT.PlayerState.PLAYING)state.textContent=player.isMuted()?'Reproduciendo en silencio':'Reproduciendo con sonido';}
+      onStateChange(e){if(e.data===YT.PlayerState.PLAYING){soundWidget?.pause();state.textContent=player.isMuted()?'Reproduciendo en silencio':'Reproduciendo con sonido';}}
     }});
   };
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
@@ -181,7 +202,7 @@ def pagina(a,rows):
       'lafnn509':'Videoclips y letras de LaFnn509. Junto a 27gunssosa publicó Run Run.',
       '32sosayon':'Publicaciones del canal 32sosayon. Explora también su web y proyectos.'}[k]
  source=('<a href="https://music.amazon.com/artists/B0H6MJ4659/lafnn509">Run Run en Amazon Music ↗</a>' if k!='32sosayon' else '<a href="https://32sosayon.com/">Web de 32sosayon ↗</a>')
- sc='<a href="https://soundcloud.com/27gunssosa">Escuchar en SoundCloud ↗</a>' if k=='27gunssosa' else ''
+ sc=('<section class="audio-panel" id="musica"><span class="eyebrow">Música</span><h2>SoundCloud de 27gunssosa</h2><p>Escucha su catálogo aquí, en el reproductor original.</p><button class="cta" id="listen-soundcloud" type="button" data-player="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Fusers%2F1402377144&amp;visual=true&amp;show_artwork=true&amp;auto_play=false">Abrir reproductor</button><div id="soundcloud-player"></div><a href="https://soundcloud.com/27gunssosa">Perfil de SoundCloud ↗</a></section>' if k=='27gunssosa' else '')
  cards=''.join(f'<a class="clip" data-clip="{v}" data-title="{e(t,quote=True)}" href="https://www.youtube.com/watch?v={v}"'+(' aria-current="true"' if v==vid else '')+f'><img src="https://i.ytimg.com/vi/{v}/hqdefault.jpg" alt="" width="480" height="270" loading="lazy"><span>{e(t)}</span></a>' for v,t in rows)
  sho,pos=destacados(a)
  shorts_cards=''.join(f'<a class="shortcard" href="https://www.youtube.com/shorts/{v}"><img src="{e(img)}" alt="" width="405" height="720" loading="lazy"><span class="tag">Short ↗</span><span class="caption">{e(t)}</span></a>' for v,t,img in sho)
@@ -192,7 +213,7 @@ def pagina(a,rows):
  hidden='' if flat and vid in flat.split(',') else 'hidden'
  return f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>{n} | Estrenos</title><style>{STYLE}</style></head>
 <body style="--accent:{a['color']};--glow:{glow};--cover:url('https://i.ytimg.com/vi/{vid}/hqdefault.jpg')"><div class="hero"><div class="wrap"><header><strong><img src="{e(avatar)}" width="40" height="40" alt="">{n}</strong><a href="{channel}">Canal de YouTube ↗</a></header><img class="mast" src="{e(banner)}" alt="Arte del canal de {n}"><section class="stage"><div><div class="liner"><img class="portrait" src="{e(avatar)}" alt="" width="55" height="55"><span id="now-kind" class="eyebrow">Última publicación del canal</span></div><h1>{e(title)}</h1><p class="context">{e(bio)}</p></div><div class="player-area"><div class="screen" data-video="{vid}" data-flat="{flat}"><iframe id="player" src="https://www.youtube.com/embed/{vid}?enablejsapi=1&amp;playsinline=1&amp;origin={origin}" title="{e(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="controls"><button class="cta" id="play-sound" type="button">Reproducir con sonido</button><a id="watch" href="https://www.youtube.com/watch?v={vid}">Abrir en YouTube ↗</a><button class="cta" type="button" id="share-clip" hidden>Compartir video</button></div><small id="share-status" role="status"></small><p id="projection-note" {hidden}>YouTube entrega este video en plano. La versión publicada no permite girar la cámara.</p><p id="player-status" role="status"></p></div></section></div></div>
-<main class="wrap"><h2>Del canal</h2><div class="grid">{cards}</div>{social}<footer>{source} {sc}</footer></main><script>{JS}</script></body></html>'''
+<main class="wrap"><h2>Del canal</h2><div class="grid">{cards}</div>{social}{sc}<footer>{source}</footer></main><script>{JS}</script></body></html>'''
 
 if __name__=='__main__':
     a=json.loads(Path('artista.json').read_text())
