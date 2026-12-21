@@ -230,4 +230,6 @@ if __name__=='__main__':
     if any(n>0 and m==0 for n,m in zip(expected,actual)):raise ValueError('Falta verificar una sección que antes tenía contenido')
     out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)
     (out/'index.html').write_text(pagina(a,rows))
+    shorts,posts=destacados(a)
+    (out/'canal.json').write_text(json.dumps({'channel':channel,'videos':rows,'shorts':shorts,'posts':posts},ensure_ascii=False))
     print('Portada verificada:',a['name'],rows[0],actual)
