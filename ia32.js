@@ -88,29 +88,53 @@ $('alerts').onclick=async()=>{
  const permission=await Notification.requestPermission()
  status.textContent=permission==='granted'&&await sw?'Permiso concedido. Falta conectar el servicio de envíos.':'Avisos desactivados.'
 }
+const oferta=document.createElement('details')
+oferta.innerHTML='<summary style="cursor:pointer;padding:10px 0">Cotizar con 32sosayon</summary><label>Servicio <select id="serv32" style="max-width:100%"><option>Desarrollo de apps</option><option>Bases de datos</option><option>Integración de IA local</option><option>Páginas web y juegos 3D</option><option>Patrocinar un concierto</option></select></label><textarea id="brief32" rows="3" maxlength="600" style="width:100%;box-sizing:border-box" aria-label="Proyecto y plazo" placeholder="¿Qué necesitas y para cuándo? Sin claves ni datos privados."></textarea><button type="button" id="share32">Compartir solicitud</button><button type="button" id="copy32">Copiar</button><small role="status" id="result32">Elige el destinatario al compartir. No se envía automáticamente.</small>'
+panel.append(oferta)
+function pedido32(){
+ const idea=$('brief32').value.trim()
+ if(!idea){$('brief32').focus();$('result32').textContent='Describe tu proyecto primero.';return ''}
+ return 'Cotización para 32sosayon · '+$('serv32').value+' · '+artist+'\n'+idea
+}
+$('share32').hidden=!navigator.share
+$('share32').onclick=async()=>{
+ const text=pedido32();if(!text)return
+ try{await navigator.share({text})}catch(e){if(e.name!=='AbortError')$('result32').textContent='Prueba con Copiar.'}
+}
+$('copy32').onclick=async()=>{
+ const text=pedido32();if(!text)return
+ try{await navigator.clipboard.writeText(text);$('result32').textContent='Solicitud copiada. Falta enviarla.'}
+ catch{$('result32').textContent=text}
+}
+let guard32
+function vigilar32(){clearTimeout(guard32);guard32=setTimeout(()=>{if(busy)fail()},180000)}
 function ask(t){
  if(busy)return
  pending=t
  if(!worker){
  if(!confirm('¿Descargar Qwen local (varios cientos de MB)? Usa Wi-Fi. Se intentará conservar en este navegador.'))return
  navigator.storage?.persist?.().catch(()=>{})
- worker=new Worker('./ia32-chat.js',{type:'module'})
- worker.onerror=()=>fail()
+ try{worker=new Worker('./ia32-chat.js',{type:'module'})}catch{return fail()}
+ const actual=worker
+ worker.onerror=()=>{if(worker===actual)fail()}
  worker.onmessage=({data})=>{
+ if(worker!==actual)return
  if(data.error)return fail()
+ if(data.status)vigilar32();else clearTimeout(guard32)
  if(data.status){status.textContent=data.status;return}
  busy=false;status.textContent='Qwen local · caché del navegador'
  if(data.answer){history.push({role:'user',content:pending},{role:'assistant',content:data.answer});history=history.slice(-6);say(data.answer)}
  }
  }
  busy=true;status.textContent='Preparando Qwen…'
- worker.postMessage({artist,t,history})
+ vigilar32();try{worker.postMessage({artist,t,history})}catch{fail()}
 }
-function fail(){worker?.terminate();worker=null;busy=false;status.textContent='No se pudo cargar o ejecutar Qwen. Reintenta con conexión y memoria disponible.'}
+function fail(){clearTimeout(guard32);if(pending&&!$('q').value)$('q').value=pending;worker?.terminate();worker=null;busy=false;status.textContent='No se pudo cargar o ejecutar Qwen. Reintenta con conexión y memoria disponible.'}
 $('model').onclick=()=>ask("")
 if(new URLSearchParams(location.search).get('ia32')==='radio'){open(true);if(!own)$('play').click()}
 function chat(t){
  open(true)
+ if(/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return}
  if(busy){status.textContent='Espera a que termine la respuesta actual.';return}
  if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,'')))return say('¡Buenas! Soy '+name+'. ¿Cómo va tu día? Podemos conversar o escuchar a '+artist+'.')
  if(/^(radio|música|musica)$/.test(t.toLowerCase()))return $('play').click()
