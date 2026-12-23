@@ -111,12 +111,18 @@ const taller32 = (() => {
         Number.isInteger(d.compras) && d.compras >= 0 && d.compras <= 3) {
       saldo = d.saldo
       compras = d.compras
+      if (Number.isFinite(d.metros) && d.metros >= 0 && d.metros < 100) metros = d.metros
     }
   } catch { persistente = false }
+  let pendiente = false
   function guardar() {
-    try { localStorage.setItem(clave, JSON.stringify({saldo, compras})) }
+    pendiente = false
+    try { localStorage.setItem(clave, JSON.stringify({saldo, compras, metros})); persistente = true }
     catch { persistente = false }
   }
+  function pausa() { if (pendiente) guardar() }
+  window.addEventListener('pagehide', pausa)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausa() })
   const preparados = new WeakSet()
   function material(m) {
     if (!m?.normalMap || !m.normalScale || preparados.has(m)) return
@@ -127,17 +133,21 @@ const taller32 = (() => {
   }
   function caminar(d) {
     if (compras === 3 || saldo >= 9 || !(d > 0 && d <= 2)) return
+    const tramo = Math.floor(metros / 25)
     metros += d
-    if (metros >= 100) { metros -= 100; saldo++; guardar() }
+    pendiente = true
+    if (metros >= 100 - 1e-8) { metros = Math.max(0, metros - 100); saldo++; guardar() }
+    else if (Math.floor(metros / 25) !== tramo) guardar()
   }
   function panel(c) {
     if (!catalogo.length) return
+    pausa()
     const caja = document.createElement('div')
     caja.className = 'f'
     caja.style.flexWrap = 'wrap'
     const titulo = document.createElement('small')
     titulo.style.width = '100%'
-    titulo.textContent = (compras === 3 ? 'Colección completa' : 'Taller · '+saldo+' fichas · +1 cada 100 m a pie') + (persistente ? '' : ' · Solo sesión')
+    titulo.textContent = (compras === 3 ? 'Colección completa' : 'Taller · '+saldo+(saldo===1?' ficha':' fichas')+(saldo===9?' · Máximo':' · '+Math.floor(metros)+'/100 m a pie')) + (persistente ? '' : ' · Solo sesión')
     caja.append(titulo)
     catalogo.forEach(([nombre,top,base,acento],i) => {
       const b = document.createElement('button'), bit = 1 << i
@@ -942,7 +952,7 @@ function pelea32(){
 addEventListener('keydown', e => { if (e.target.id === 'gq' || e.target.id === 'mrq') return; if (modo === 'intro') return; if (entradaPortada && modo === 'cine' && e.code === 'Escape') return introducir(); if (modo === 'ropero') { if (e.code === 'Escape') cerrarRopero(); return }  if (sis?.abierto) { if (e.code === 'Escape' || e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(e.target.tagName)) sis.cerrar(); return } if (e.code === 'KeyT' && !escr && sis && !enEsp && modo === 'juego') return e.preventDefault(), sis.alternar(); if (e.code === 'KeyQ' && J.enAuto && radio) return radio.cambiar(); if(e.code==='Space' && modo==='juego'&&!J.enAuto){e.preventDefault();if(!e.repeat)saltar()} if(e.code==='KeyH'&&!e.repeat&&modo==='juego')limpio32=!limpio32; if (e.code === 'KeyR' && !escr && modo === 'juego') return abrirRopero(); if (REAL && /^Digit[1-4]$/.test(e.code)) crimen.cambia(+e.code[5] - 1); if(e.code==='KeyF'&&!escr&&!e.repeat)pelea32(); K[e.code] = 1; if (e.code === 'KeyE' && !(escr && pref(3))&&!e.repeat) subir(); if (e.code === 'Escape' && modo !== 'sube' && modo !== 'baja') enEsp ? volver() : menu(); if (modo === 'cine' && e.code === 'Space') libre() }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0 })
 // ropero: prendas que se ponen y se sacan, y color de cada pieza. Se guarda en este navegador.
 const PREN = { gorro: { n: 'Gorro', op: { Sombrero: 'Sombrero', Jockey: 'Jockey', '': 'Sin gorro' } }, lentes: { n: 'Lentes', op: { '': 'Sin lentes', Lentes: 'Con lentes' } }, numero: { n: 'Número', op: { '': 'Sin número', si: 'Con ' + NUM } } }
-const PINT = [['JockeyTela', 'Jockey', 'Jockey'], ['JockeyLinea1', 'Línea 1', 'Jockey'], ['JockeyLinea2', 'Línea 2', 'Jockey'], ['Gorro', 'Sombrero', 'Sombrero'], ['LentesMarco', 'Marco', 'Lentes'], ['Poleron', 'Polerón'], ['Estampa', 'Número', 'si'], ['Puno', 'Puños y cuello'], ['PunoRaya', 'Rayas'], ['Polera', 'Polera'], ['Pantalon', 'Pantalón'], ['ZapatillaA', 'Zapatillas'], ['ZapatillaB', 'Detalle'], ['Suela', 'Suela'], ['Metal', 'Cadena']]
+const PINT = [['JockeyTela', 'Jockey', 'Jockey'], ['JockeyLinea1', 'Línea 1', 'Jockey'], ['JockeyLinea2', 'Línea 2', 'Jockey'], ['Gorro', 'Sombrero', 'Sombrero'], ['LentesMarco', 'Marco', 'Lentes'], ['Pelo', 'Cabello'], ['Poleron', 'Polerón'], ['Estampa', 'Número', 'si'], ['Puno', 'Puños y cuello'], ['PunoRaya', 'Rayas'], ['Polera', 'Polera'], ['Pantalon', 'Pantalón'], ['ZapatillaA', 'Zapatillas'], ['ZapatillaB', 'Detalle'], ['Suela', 'Suela'], ['Metal', 'Cadena']]
 const ropa = { gorro: CFG.gorro || 'Sombrero', lentes: '', numero: '', c: {} }, rp = { mat: {}, ini: {}, a: .35, p: .04, cabeza: 1, z: 1, antes: null }
 function prepararRopa(o) { o.traverse(m => { if (!m.isMesh || m.userData.sombra) return; rp.mat[m.material.name] = m.material; let p = m; while (p && !['Sombrero', 'Jockey', 'Lentes'].includes(p.name)) p = p.parent; m.userData.prenda = p?.name || ''; (rp.hay ??= new Set()).add(m.userData.prenda) }); rp.raiz = o; for (const k in rp.mat) rp.ini[k] = CFG.colores?.[k] || '#' + rp.mat[k].color.getHexString(); try { const g = JSON.parse(localStorage.getItem('ropa' + NUM)); if (g) Object.assign(ropa, { gorro: g.gorro, lentes: g.lentes, numero: g.numero || '', c: g.c || {} }) } catch { } vestir() }
 const PRENDAS_DESGASTE32=['Poleron','Polera','Pantalon','Puno','PunoRaya','ZapatillaA','ZapatillaB','Suela'];
@@ -950,9 +960,9 @@ function desgasteRopa32(){const mezcla=cosmetica32.mezclaRopaConPolvo();for(cons
 function vestir() { rp.raiz.traverse(m => { if (!m.isMesh) return; const p = (m.userData.de || m).userData.prenda; m.visible = (!p || p === ropa.gorro || p === ropa.lentes) && (ropa.numero || !['Estampa', 'JockeyNumero'].includes((m.userData.de || m).material.name)) }); for (const k in rp.mat) rp.mat[k].color.set(ropa.c[k] || rp.ini[k]); rp.mat.JockeyNumero?.color.copy(rp.mat.Estampa && ropa.c.Estampa ? rp.mat.Estampa.color : new T.Color('#e8e8e4')); desgasteRopa32() }
 function guardarRopa() { try { localStorage.setItem('ropa' + NUM, JSON.stringify(ropa)) } catch { } }
 function pintarRopero() { const c = $('ropc'); c.textContent = ''; taller32.panel(c); for (const k in PREN) { const f = document.createElement('div'); f.className = 'f'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', PREN[k].n); for (const v in PREN[k].op) { if (['Sombrero', 'Jockey', 'Lentes'].includes(v) && !rp.hay.has(v)) continue; const b = document.createElement('button'); b.textContent = PREN[k].op[v]; b.setAttribute('aria-pressed', ropa[k] === v); b.onclick = () => { ropa[k] = v; rp.cabeza = 1; vestir(); guardarRopa(); pintarRopero(); [...$('ropc').querySelectorAll('button')].find(x => x.textContent === PREN[k].op[v])?.focus() }; f.append(b) } c.append(f) }
-  const g = document.createElement('div'); g.id = 'col'; for (const [m, n, de] of PINT) { if (!rp.mat[m] || de && de !== ropa.gorro && de !== ropa.lentes && de !== ropa.numero) continue; const l = document.createElement('label'), i = document.createElement('input'); i.type = 'color'; i.value = ropa.c[m] || rp.ini[m]; i.oninput = () => { ropa.c[m] = i.value; rp.cabeza = de ? 1 : 0; vestir(); guardarRopa() }; i.onfocus = () => { rp.cabeza = de ? 1 : 0 }; l.append(i, CFG.prendas?.[m] || n); g.append(l) } c.append(g) }
+  const g = document.createElement('div'); g.id = 'col'; for (const [m, n, de] of PINT) { if (!rp.mat[m] || de && de !== ropa.gorro && de !== ropa.lentes && de !== ropa.numero) continue; const l = document.createElement('label'), i = document.createElement('input'); i.type = 'color'; i.value = ropa.c[m] || rp.ini[m]; i.oninput = () => { ropa.c[m] = i.value; rp.cabeza = de || m === 'Pelo' ? 1 : 0; vestir(); guardarRopa() }; i.onfocus = () => { rp.cabeza = de || m === 'Pelo' ? 1 : 0 }; l.append(i, CFG.prendas?.[m] || n); g.append(l) } c.append(g) }
 const TONOS = ['#0d0d0f', '#f1efe8', '#c4161c', '#0f6b3a', '#1c3f94', '#e8b21c', '#6b2fa0', '#e0669b', '#5a3a22', '#8d9296', '#0f8f94', '#e2601a']
-function azar() { const t = () => TONOS[Math.random() * TONOS.length | 0]; for (const [m] of PINT) if (m !== 'Metal' && m !== 'Gorro') ropa.c[m] = t(); ropa.c.Metal = Math.random() < .5 ? '#d9a441' : '#c9ccd1'; vestir(); guardarRopa(); pintarRopero() }
+function azar() { const t = () => TONOS[Math.random() * TONOS.length | 0]; for (const [m] of PINT) if (m !== 'Metal' && m !== 'Gorro' && m !== 'Pelo') ropa.c[m] = t(); ropa.c.Metal = Math.random() < .5 ? '#d9a441' : '#c9ccd1'; vestir(); guardarRopa(); pintarRopero() }
 function abrirRopero() { if (modo === 'ropero' || !cargado) return; rp.antes = { modo, auto: J.enAuto, pos: J.pos.clone(), dir: J.dir }; J.enAuto = false; J.obj.visible = true; if (!REAL) { J.pos.set(...(CFG.jpos || [-1.5, 0, -11.6])); J.dir = CFG.jdir ?? .25 } J.vel.set(0, 0, 0); rp.a = .35; rp.p = .04; rp.cabeza = 1; rp.z = 1; modo = 'ropero'; cine = null; document.body.classList.remove('cine'); $('ini').hidden = true; $('tac').hidden = true; $('ay').textContent = ''; document.exitPointerLock?.(); pintarRopero(); $('rop').hidden = false; $('ropok').focus({ preventScroll: true }); $('rop').scrollTop = 0 }
 function cerrarRopero() { const a = rp.antes; $('rop').hidden = true; J.pos.copy(a.pos); J.dir = a.dir; J.enAuto = a.auto; J.obj.visible = true; if (a.modo === 'intro') introducir(); else if (a.modo === 'menu') menu(); else { modo = 'juego'; $('tac').hidden = !!sis } }
 const movRed32=matchMedia('(prefers-reduced-motion: reduce)');
