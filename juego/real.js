@@ -1,9 +1,10 @@
 import {crearTerrenoPeaton32} from './peatones32.mjs'
 // Mundo real: calles y edificios de OpenStreetMap alrededor del personaje. Cada edificio se puede abrir y recorrer por dentro.
 import { LUZ } from './cielo.js'
+import { marco32,coord32,tesX32,llegada32,conPlazo32,transaccion32 } from './descenso32.mjs'
 export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo }) {
   let vida = null, campo = false, dirU = null
-  const V = (x, y, z) => new T.Vector3(x, y, z), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PISO = 3, CEL = 96, RAD = 430; const sueloPeaton32=crearTerrenoPeaton32(CEL)
+  const V = (x, y, z) => new T.Vector3(x, y, z), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PISO = 3, CEL = 96, RAD = 430; let sueloPeaton32=crearTerrenoPeaton32(CEL)
   const azar = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
   const g = new T.Group(), gs = new T.Group(); g.visible = gs.visible = false; S.add(g); suelos.add(gs)
   const uE = { value: new T.Vector4(-1, 0, 0, 0) }, uT = { value: 0 }
@@ -49,14 +50,14 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
   const mHo = new T.MeshBasicMaterial({ map: tex('hojas.png'), alphaTest: .45, side: T.DoubleSide, color: 0x2c3a26 }), copa = (() => { const p = [], n = []; for (let i = 0; i < 4; i++) { const q = new T.PlaneGeometry(3.6, 3.6); q.rotateY(i * Math.PI / 4).translate(0, 4.2, 0); p.push(q) } return p })(), mTr = new T.MeshBasicMaterial({ color: 0x120d0a }), tronco = new T.CylinderGeometry(.10, .17, 3.4, 6).translate(0, 1.7, 0)
   // ---- datos
   let lat0 = 0, lon0 = 0, mt = 2000, tx0 = 0, ty0 = 0, url = null, wk = null, gen = 0, listo = false, nombre = ''
-  const tes = new Map(), celdas = new Map(), cola = [], esp = new Map(); let sigId = 1
+  let tes = new Map(), tesListas = new Set(), celdas = new Map(), cola = []; const esp = new Map(); let sigId = 1, escenaCarga32=null, cargando32=false
   const ANC = { motorway: 15, trunk: 13, primary: 11, secondary: 9.5, tertiary: 8, minor: 6.2, service: 3.6, busway: 6, raceway: 8, track: 2.6, path: 2, pedestrian: 5 }
-  const pedir = u => new Promise((ok, no) => { if (!wk) { wk = new Worker(new URL('./teselas.js', import.meta.url), { type: 'module' }); wk.onmessage = e => { const q = esp.get(e.data.id); esp.delete(e.data.id); e.data.error ? q?.[1](Error(e.data.error)) : q?.[0](e.data.c) }; wk.onerror = () => { for (const q of esp.values()) q[1](Error('lector')); esp.clear() } } const id = Math.random(); esp.set(id, [ok, no]); wk.postMessage({ id, url: u }) })
+  const pedir = u => new Promise((ok, no) => { if (!wk) { wk = new Worker(new URL('./teselas.js', import.meta.url), { type: 'module' }); wk.onmessage = e => { const q = esp.get(e.data.id); esp.delete(e.data.id); e.data.error ? q?.[1](Error(e.data.error)) : q?.[0](e.data.c) }; wk.onerror = () => { for (const q of esp.values()) q[1](Error('lector')); esp.clear() } } const id = Math.random(), reloj=setTimeout(()=>{esp.delete(id);no(Error('tesela no respondió'))},15000);esp.set(id,[v=>{clearTimeout(reloj);ok(v)},e=>{clearTimeout(reloj);no(e)}]); wk.postMessage({ id, url: u }) })
   const celda = (x, z) => { const k = Math.floor(x / CEL) + ',' + Math.floor(z / CEL); let c = celdas.get(k); if (!c) celdas.set(k, c = { k, x: (Math.floor(x / CEL) + .5) * CEL, z: (Math.floor(z / CEL) + .5) * CEL, ed: [], ca: [], ve: [], li: [], ag: [], pa: [], fa: [], ar: [], seg: null, o: null }); return c }
   const area = r => { let a = 0; for (let i = 0, n = r.length; i < n; i++) { const p = r[i], q = r[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1] } return a / 2 }
   const dentro = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > z !== r[j][1] > z && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c }
   const especie = r => { const a = Math.abs(lat0); return a > 56 ? r < .75 ? 2 : 0 : a < 27 ? r < .45 ? 3 : r < .75 ? 0 : 1 : r < .45 ? 0 : r < .84 ? 1 : r < .94 ? 2 : 3 }
-  const cam3 = []           // tramos de calle con nombre, para saber donde estas
+  let cam3 = []           // tramos de calle con nombre, para saber donde estas
   function repartir(tx, ty, L) { const ox = (tx - tx0) * mt, oz = (ty - ty0) * mt, conv = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] * mt + ox, r[i + 1] * mt + oz]); return o }, enT = (x, z) => x >= ox && x < ox + mt && z >= oz && z < oz + mt, rn = azar(tx * 7919 + ty)
     const anillo = r => { const o = conv(r); if (o.length > 1 && Math.hypot(o[0][0] - o.at(-1)[0], o[0][1] - o.at(-1)[1]) < .05) o.pop(); return o }
     // tramos de calle en trozos cortos, cada uno a su celda
@@ -96,9 +97,9 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
     const li = []; for (const [x0, z0, x1, z1] of c.li) { const L = Math.hypot(x1 - x0, z1 - z0); for (let s = 1; s + 2 < L; s += 6) li.push([x0 + (x1 - x0) * s / L, z0 + (z1 - z0) * s / L, x0 + (x1 - x0) * (s + 2) / L, z0 + (z1 - z0) * (s + 2) / L, .13]) } cinta(li, mLin, .026, 1)
     const M = new T.Matrix4(), Q = new T.Quaternion(), Y = V(0, 1, 0), inst = (gm, m, l, e, gr = o) => { if (!l.length) return; const q = new T.InstancedMesh(gm, m, l.length); l.forEach((a, i) => { const s = e ? a[2] : 1; q.setMatrixAt(i, M.compose(V(a[0], 0, a[1]), Q.setFromAxisAngle(Y, e ? a[3] : a[2]), V(s, s, s))) }); q.computeBoundingSphere(); gr.add(q); return q }
     const libres = c.fa.filter(f => !c.ed.some(b => dentro(b.r, f[0], f[1]))); c.fa = libres; poste.forEach(q => inst(q, mPo, libres)); inst(foco, mFo, libres); { const m = inst(charco, mCh, libres, 0, os); if (m) m.userData.sombra = 1 }; c.ar = c.ar.filter(a => !c.ed.some(b => dentro(b.r, a[0], a[1])) && !(a[5] && c.ca.some(q => q[4] > 5 && dseg(q, a[0], a[1]) < q[4] / 2 + .6))); if (vida) vida.especies.forEach((q, i) => inst(q, vida.mAr, c.ar.filter(a => a[4] === i), 1)); else { copa.forEach(q => inst(q, mHo, c.ar, 1)); inst(tronco, mTr, c.ar, 1) }
-    o.traverse(m => m.matrixAutoUpdate = false); g.add(o); gs.add(os); c.o = o; c.os = os; sueloPeaton32.cargar(c) }
-  const soltar = c => { sueloPeaton32.quitar(c); for (const o of [c.o, c.os]) { o?.traverse(m => { if (m.isMesh && !m.isInstancedMesh) m.geometry.dispose(); m.isInstancedMesh && m.dispose() }); o?.removeFromParent() } c.o = c.os = null }
-  async function tesela(tx, ty) { const k = tx + ',' + ty; if (tes.has(k)) return tes.get(k); const m = gen, q = pedir(url.replace('{z}', 14).replace('{x}', tx).replace('{y}', ty)).then(L => { if (m === gen) { repartir(tx, ty, L); return true } }).catch(e => { if (m === gen) tes.delete(k); throw e }); tes.set(k, q); return q }
+    o.traverse(m => m.matrixAutoUpdate = false); (escenaCarga32?.g||g).add(o); (escenaCarga32?.gs||gs).add(os); c.o = o; c.os = os; sueloPeaton32.cargar(c) }
+  const soltar = (c,indice=sueloPeaton32) => { indice.quitar(c); for (const o of [c.o, c.os]) { o?.traverse(m => { if (m.isMesh && !m.isInstancedMesh) m.geometry.dispose(); m.isInstancedMesh && m.dispose() }); o?.removeFromParent() } c.o = c.os = null }
+  async function tesela(tx, ty) { const k = tx + ',' + ty; if (tes.has(k)) return tes.get(k); if(ty<0||ty>=16384)return false;const m = gen, q = pedir(url.replace('{z}', 14).replace('{x}', tesX32(tx)).replace('{y}', ty)).then(L => { if (m === gen) { repartir(tx, ty, L);tesListas.add(k); return true } }).catch(e => { if (m === gen) tes.delete(k); throw e }); tes.set(k, q); return q }
   // ---- interiores: el piso real del edificio, dividido en piezas segun su forma
   const mI = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); mI.onBeforeCompile = s => { Object.assign(s.uniforms, cielo.u); s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec3 aP;attribute vec3 aN;varying vec3 vP;varying vec3 vN;varying vec3 vW;void main(){').replace('#include <fog_vertex>', '#include <fog_vertex>\nvP=aP;vN=aN;vW=position;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vP;varying vec3 vN;varying vec3 vW;uniform vec3 uAm;uniform float uDi;void main(){').replace('#include <color_fragment>', `diffuseColor.rgb=vColor;float gr=fract(sin(dot(floor(vW.xz*vec2(7.,1.2)+vW.y),vec2(12.9,78.2)))*43758.5);if(abs(vN.y)>.5&&vN.y>0.&&fract(vW.y/3.+.001)<.02)diffuseColor.rgb*=.82+.28*gr;vec3 l=vP-vW;float d2=dot(l,l);float k=max(dot(normalize(vN),l/sqrt(d2)),0.)*.85+.15;float y_=mod(vW.y,3.);diffuseColor.rgb*=vec3(1.,.76,.52)*k*mix(.62,.95,uDi)/(1.+d2*.20)+vec3(.022,.025,.036)+uAm*uDi*.34*(.7+.3*abs(vN.z));diffuseColor.rgb*=mix(.62,1.,smoothstep(0.,.35,min(y_,2.8-y_+.08)));`) }
   const mLu = new T.MeshBasicMaterial({ color: new T.Color(3.2, 2.5, 1.7) })
@@ -165,31 +166,57 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
     if (ab && (ab.f===0||arriba) && Math.abs(p.x - ab.B.cx) < 300) { for (const s of ab.seg) segmento(p, r, ...s); for (const [a, b, c, d, lo, ba] of ab.cajas) { if (camara && ba) continue; const q = lo ? ab.loc([p.x, p.z]) : [p.x, p.z], x = cl(q[0], a, c), z = cl(q[1], b, d), dx = q[0] - x, dz = q[1] - z, l = Math.hypot(dx, dz); if (l < r) { if (l > 1e-4) { q[0] = x + dx / l * r; q[1] = z + dz / l * r } else { const s = [q[0] - a, c - q[0], q[1] - b, d - q[1]], i = s.indexOf(Math.min(...s)); if (i < 2) q[0] = i ? c + r : a - r; else q[1] = i > 2 ? d + r : b - r } const w = lo ? ab.mun(q) : q; p.x = w[0]; p.z = w[1] } } } }
   const luces = [0, 1, 2, 3].map(i => [900 + i, 5, 0, 0, 1, 1, 1]); let tl = 0
   const A = {
-    g, gs, choca, celdas, dentro, peatonLibre:(x,z)=>sueloPeaton32.libre(x,z,.34), set vida(v) { vida = v }, get campo() { return campo }, duro: (x, z) => { const c = celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)); return !c ? !campo : c.ca.some(q => dseg(q, x, z) < q[4] / 2 + (q[4] > 5 ? 2.4 : .2)) || c.ve.some(q => dseg(q, x, z) < q[4] / 2) || c.ed.some(b => dentro(b.r, x, z)) || c.ag.some(b => dentro(b, x, z)) }, enAgua: (x, z) => !!celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL))?.ag.some(b => dentro(b, x, z)), get activo() { return g.visible }, get abierto() { return ab }, get nombre() { return nombre }, uE,
+    g, gs, choca, get celdas(){return celdas}, dentro, peatonLibre:(x,z)=>sueloPeaton32.libre(x,z,.34), set vida(v) { vida = v }, get campo() { return campo }, duro: (x, z) => { const c = celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)); return !c ? !campo : c.ca.some(q => dseg(q, x, z) < q[4] / 2 + (q[4] > 5 ? 2.4 : .2)) || c.ve.some(q => dseg(q, x, z) < q[4] / 2) || c.ed.some(b => dentro(b.r, x, z)) || c.ag.some(b => dentro(b, x, z)) }, enAgua: (x, z) => !!celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL))?.ag.some(b => dentro(b, x, z)), get activo() { return g.visible }, get abierto() { return ab }, get nombre() { return nombre }, uE,
     altura: (x, z) => ab && dentro(ab.B.r, x, z) ? ab.f * PISO : A.enAgua(x, z) && !(celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)).ca.some(q => dseg(q, x, z) < q[4] / 2 + 2.4)) ? -1.05 : 0,
     techo: p => ab && ab.f < ab.B.n && dentro(ab.B.r, p.x, p.z) ? ab.f * PISO + 2.62 : 1e9,
     bajoTecho: p => !!(ab && ab.f < ab.B.n && dentro(ab.B.r, p.x, p.z)),
-    async entrar(lat, lon, n, avisa) { gen++; cerrar(); for (const c of celdas.values()) soltar(c); celdas.clear(); tes.clear(); cola.length = 0; cam3.length = 0; listo = false; nombre = n || ''
-      lat0 = lat; lon0 = lon; const k = 2 ** 14, fx = (lon + 180) / 360 * k, la = lat * Math.PI / 180, fy = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * k; mt = 40075016.686 * Math.cos(la) / k; tx0 = fx; ty0 = fy; const m = gen
-      avisa?.('Buscando las calles…'); if (!url) { const r = await fetch('https://tiles.openfreemap.org/planet'); if (!r.ok) throw Error('mapa ' + r.status); url = (await r.json()).tiles[0] }
-      await tesela(Math.floor(fx), Math.floor(fy)); if (m !== gen) return null; const bo = []; const ax = (fx % 1) * mt, az = (fy % 1) * mt; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) { const dx = i < 0 ? ax : i > 0 ? mt - ax : 0, dz = j < 0 ? az : j > 0 ? mt - az : 0; if (Math.hypot(dx, dz) < RAD + 60) bo.push(tesela(Math.floor(fx) + i, Math.floor(fy) + j).catch(() => { })) } await Promise.all(bo); if (m !== gen) return null
-      avisa?.('Levantando los edificios…'); const ce = [...celdas.values()].filter(c => Math.hypot(c.x, c.z) < RAD).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); let i = 0; for (const c of ce) { construir(c); if (++i % 6 === 0) { await new Promise(r => setTimeout(r)); if (m !== gen) return null } }
-      // partir en la calle mas cercana
-      let mj = 1e9, ini = [0, 0, 0, 8]; for (const c of ce) for (const [x0, z0, x1, z1, w] of c.ca) { if (w < 5) continue; const x = (x0 + x1) / 2, z = (z0 + z1) / 2, d = Math.hypot(x, z); if (d < mj && Math.hypot(x1 - x0, z1 - z0) > 12) { const a = Math.atan2(x1 - x0, z1 - z0); mj = d; ini = [x, z, a, w] } }
-      const nE = ce.reduce((s, c) => s + c.ed.length, 0); campo = nE < 40; { const a = Math.abs(lat), d = a > 66 ? [tex('vereda.jpg'), 1.5, 1.6, 1.7] : campo ? a > 14 && a < 33 && lon > -20 && lon < 60 || a < 27 && a > 18 && lon < -68 && lon > -71 ? [tex('estuco.jpg'), 1.15, .82, .52] : [tex('pasto_foto.jpg'), 1.25, .92, .95] : [tex('vereda.jpg'), .9, .9, .9]; uB.tBa.value = d[0]; uB.uBa.value.set(d[1], d[2], d[3]) } vida?.reiniciar(); listo = true; return { x: ini[0], z: ini[1], dir: ini[2], ancho: ini[3], edificios: ce.reduce((s, c) => s + c.ed.length, 0) } },
+    async entrar(lat, lon, n, avisa) {
+      const marco=marco32(lat,lon);if(!marco||cargando32)return null;cargando32=true;
+      const anterior={lat0,lon0,mt,tx0,ty0,nombre,listo,campo,celdas,tesListas,cola,cam3,sueloPeaton32};
+      gen++;const m=gen;celdas=new Map();tes=new Map();tesListas=new Set();cola=[];cam3=[];sueloPeaton32=crearTerrenoPeaton32(CEL);
+      escenaCarga32={g:new T.Group(),gs:new T.Group()};listo=false;lat0=marco.lat;lon0=marco.lon;mt=marco.mt;tx0=marco.tx;ty0=marco.ty;nombre=n||'Coordenada seleccionada';
+      try{return await transaccion32({
+      preparar:async()=>{
+        avisa?.('Verificando cobertura de calles…');if(!url){const q=await conPlazo32(fetch('https://tiles.openfreemap.org/planet'));if(!q.ok)throw Error('mapa '+q.status);const j=await conPlazo32(q.json());if(!Array.isArray(j.tiles)||typeof j.tiles[0]!=='string')throw Error('mapa sin fuente de teselas');url=j.tiles[0]}
+        const fx=tx0,fy=ty0;await tesela(Math.floor(fx),Math.floor(fy));if(m!==gen)return null;
+        const bo=[],ax=(fx%1)*mt,az=(fy%1)*mt;
+        for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]]){const dx=i<0?ax:i>0?mt-ax:0,dz=j<0?az:j>0?mt-az:0;if(Math.hypot(dx,dz)<RAD+60)bo.push(tesela(Math.floor(fx)+i,Math.floor(fy)+j).catch(()=>{}))}
+        await Promise.all(bo);if(m!==gen)return null;
+        const ce=[...celdas.values()].filter(c=>Math.hypot(c.x,c.z)<RAD).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));
+        avisa?.('Comprobando punto de llegada…');
+        // Construir/indexar primero una zona próxima pequeña. El mapa anterior queda intacto.
+        let i=0;for(const c of ce){if(Math.hypot(c.x,c.z)>190)continue;construir(c);if(++i%4===0){await new Promise(r=>setTimeout(r));if(m!==gen)return null}}
+        const entrada=llegada32(ce,(x,z)=>sueloPeaton32.libre(x,z,.45));if(!entrada)return null;
+        const nE=ce.reduce((a,c)=>a+c.ed.length,0),a=Math.abs(lat0),campoNuevo=nE<40,terreno32=a>66?[tex('vereda.jpg'),1.5,1.6,1.7]:campoNuevo?(a>14&&a<33&&lon0>-20&&lon0<60||a<27&&a>18&&lon0<-68&&lon0>-71?[tex('estuco.jpg'),1.15,.82,.52]:[tex('pasto_foto.jpg'),1.25,.92,.95]):[tex('vereda.jpg'),.9,.9,.9];return {...entrada,terreno32,campoNuevo,edificios:nE,solicitado:{lat:marco.lat,lon:marco.lon},llegada:coord32(marco,entrada.px,entrada.pz)};
+      },
+      confirmar:r=>{
+        // Commit: recién aquí se descarta el mapa anterior. Las celdas lejanas cargarán gradualmente.
+        cerrar();viaje=null;
+        while(escenaCarga32.g.children.length)g.add(escenaCarga32.g.children[0]);while(escenaCarga32.gs.children.length)gs.add(escenaCarga32.gs.children[0]);
+        for(const c of anterior.celdas.values())soltar(c,anterior.sueloPeaton32);escenaCarga32=null;
+        campo=r.campoNuevo;const d=r.terreno32;
+        uB.tBa.value=d[0];uB.uBa.value.set(d[1],d[2],d[3]);try{vida?.reiniciar()}catch(e){console.warn('NPC no reinició',e)}tl=0;listo=true;
+      },
+      revertir:()=>{
+        if(!escenaCarga32)return;gen++;
+        for(const c of celdas.values())soltar(c);escenaCarga32=null;
+        ({lat0,lon0,mt,tx0,ty0,nombre,listo,campo,celdas,tesListas,cola,cam3,sueloPeaton32}=anterior);
+        tes=new Map([...tesListas].map(k=>[k,Promise.resolve(true)]));
+      }});}finally{cargando32=false}
+    },
     mostrar(v) { g.visible = gs.visible = v; if (!v) cerrar() },
     // lo que se puede usar cerca
     cerca(p) { if (viaje) return null; if (adentro(p)) for (const q of ab.pt) if (Math.hypot(p.x - q.p[0], p.z - q.p[1]) < (q.pc ? .75 : .85)) { if (q.pc) return { texto: () => 'usar el computador', usar: () => A.pc?.() }; const d = ab.f + q.d; return { texto: () => d === 0 ? 'bajar a la calle' : d === ab.B.n ? 'subir a la azotea' : (q.d > 0 ? 'subir' : 'bajar') + ' al piso ' + (d + 1), usar: () => { viaje = { t: 0, f: d } } } }
       const vi = !adentro(p) && vida?.cerca(p); if (vi) return vi; let m = 2.1, r = null; vecinas(p.x, p.z, c => { for (const B of c.ed) { if (B.pu < 0 || Math.abs(B.cx - p.x) > 200) continue; const e = puerta(B), d = Math.hypot(e[0] - p.x, e[1] - p.z); if (d < m) { m = d; r = B } } }); if (!r || ab?.B === r && ab.f) return null; return { texto: () => ab?.B === r ? 'cerrar la puerta' : 'abrir la puerta · ' + r.n + (r.n > 1 ? ' pisos' : ' piso'), usar: () => { ab?.B === r ? adentro(p) || cerrar() : abrir(r) } } },
     // cada cuadro: carga por delante y suelta lo que quedo atras. Devuelve cuanto fundir la imagen.
-    paso(dt, p) { { const n = 1 - cielo.u.uDi.value; mFo.color.setRGB(.25 + 9 * n, .25 + 6.2 * n, .26 + 3.4 * n); mCh.opacity = .11 * n } uT.value = performance.now() / 1000 % 100; base.position.x = Math.round(p.x / 4) * 4; base.position.z = Math.round(p.z / 4) * 4; if (!listo) return 0
+    paso(dt, p) { if(cargando32)return 0; { const n = 1 - cielo.u.uDi.value; mFo.color.setRGB(.25 + 9 * n, .25 + 6.2 * n, .26 + 3.4 * n); mCh.opacity = .11 * n } uT.value = performance.now() / 1000 % 100; base.position.x = Math.round(p.x / 4) * 4; base.position.z = Math.round(p.z / 4) * 4; if (!listo) return 0
       if (ab && !viaje && !adentro(p) && Math.hypot(p.x - ab.ent[0], p.z - ab.ent[1]) > 22) cerrar()
       tl -= dt; if (tl < 0) { tl = .4; const X = tx0 + p.x / mt, Z = ty0 + p.z / mt; for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const a = Math.floor(X + i * (RAD + 150) / mt), b = Math.floor(Z + j * (RAD + 150) / mt); if (!tes.has(a + ',' + b)) tesela(a, b).catch(() => { }) }
         for (const c of celdas.values()) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (c.o && d > RAD + 130) soltar(c), c.seg = null; else if (!c.o && d < RAD && !cola.includes(c)) cola.push(c) } cola.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))
         luces.length = 0; if (adentro(p)) luces.push(...ab.lam); if (!A.bajoTecho(p)) vecinas(p.x, p.z, c => { for (const f of c.fa) if (Math.abs(f[0] - p.x) + Math.abs(f[1] - p.z) < 60) luces.push([f[0] + Math.sin(f[2]) * 1.3, 5.8, f[1] + Math.cos(f[2]) * 1.3, .9, 1, .68, .38]) }); while (luces.length < 4) luces.push([p.x + 900, 5, p.z, 0, 1, 1, 1]) }
       const t0 = performance.now(); while (cola.length && performance.now() - t0 < 3) { const c = cola.shift(); if (!c.o) construir(c) }
       if (viaje) { viaje.t += dt; if (viaje.t > .4 && !viaje.ok) { viaje.ok = 1; piso(ab.B, viaje.f); const a = ab.asc, q = viaje.f >= ab.B.n ? [a[0] + 1.6, a[1]] : a; J.pos.set(q[0], viaje.f * PISO, q[1]); tl = 0 } const v = viaje.t < .4 ? viaje.t / .4 : Math.max(0, 1 - (viaje.t - .5) / .5); if (viaje.t > 1) viaje = null; return v } return 0 },
-    coord(p) { const k = 2 ** 14, x = (tx0 + p.x / mt) / k, y = (ty0 + p.z / mt) / k; return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, x * 360 - 180] }, luces, calle(p) { let m = 900, r = ''; for (const [a, b, c, d, n] of cam3) { const dx = c - a, dz = d - b, l = dx * dx + dz * dz || 1, t = cl(((p.x - a) * dx + (p.z - b) * dz) / l, 0, 1), e = (p.x - a - dx * t) ** 2 + (p.z - b - dz * t) ** 2; if (e < m) { m = e; r = n } } return r },
+    coord(p) { return coord32({tx:tx0,ty:ty0,mt},p.x,p.z) }, luces, calle(p) { let m = 900, r = ''; for (const [a, b, c, d, n] of cam3) { const dx = c - a, dz = d - b, l = dx * dx + dz * dz || 1, t = cl(((p.x - a) * dx + (p.z - b) * dz) / l, 0, 1), e = (p.x - a - dx * t) ** 2 + (p.z - b - dz * t) ** 2; if (e < m) { m = e; r = n } } return r },
     puertas: () => [...celdas.values()].flatMap(c => c.seg ? c.ed.filter(b => b.pu >= 0).map(b => [...puerta(b), b.n, b.a, b.id]) : []), prueba: { abrir: id => { for (const c of celdas.values()) for (const b of c.ed) if (b.id === id) abrir(b) }, piso: f => piso(ab.B, f) }
   }
   return A }
