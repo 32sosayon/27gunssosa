@@ -99,7 +99,7 @@ const sombraDe = o => { const l = []; o.traverse(m => m.isMesh && l.push(m)); fo
 async function cargar() {
   const G = new GLTFLoader(), [p, a] = await Promise.all([G.loadAsync('./sosa.glb'), G.loadAsync('./auto.glb')])
   J.obj.add(p.scene); p.scene.traverse(o => { if (o.isBone) J.h[o.name.replace('mixamorig', '')] = o; if (o.isMesh) { o.frustumCulled = false; o.material.envMap = cubo.texture; o.material.envMapIntensity = o.material.name === 'Metal' ? 1.6 : .22; o.material.normalScale?.setScalar(.5) } })
-  for (const b of Object.values(J.h)) b.userData.q = b.quaternion.clone(); p.scene.updateWorldMatrix(true, true); sombraDe(p.scene); prepararRopa(p.scene);telefonoMano32=crearTelefonoMano32(T,J)
+  J.huesos32=Object.values(J.h); for (const b of J.huesos32) b.userData.q = b.quaternion.clone(); p.scene.updateWorldMatrix(true, true); sombraDe(p.scene); prepararRopa(p.scene);telefonoMano32=crearTelefonoMano32(T,J)
   const ms = (c, r, m, e = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, envMap: cubo.texture, envMapIntensity: 1.5, ...e })
   const M = { pintura: new T.MeshPhysicalMaterial({ color: CFG.auto || 0x8b9396, roughness: .31, metalness: .62, clearcoat: 1, clearcoatRoughness: .13, envMap: cubo.texture, envMapIntensity: 1.4 }), negro: ms(0x0a0b0c, .35, .3), vidrio: ms(0x10181c, .07, 0, { transparent: true, depthWrite: false, opacity: .42, envMapIntensity: 1.35 }), goma: ms(0x0b0b0c, .85, 0), llanta: ms(0x8d9498, .3, 1), cromo: ms(0xd5dadd, .1, 1), interior: ms(0x121314, .8, .1), rojo: ms(0x3a0508, .7, 0), freno: ms(0x2a0204, .3, 0, { emissive: 0xff0818, emissiveIntensity: 5 }), foco: ms(0xffffff, .2, 0, { emissive: 0xdff2ff, emissiveIntensity: 6 }), senal: ms(0x3a1a02, .4, 0, { emissive: 0xff8a10, emissiveIntensity: .6 }) }; C.freno = M.freno
   C.pint = M.pintura; uniformePolvo32=instalarPolvoAuto32(C.pint);actualizaPolvo32(); a.scene.rotation.y = 0; C.obj.add(a.scene); a.scene.traverse(o => { if (o.isMesh) o.material = M[o.material.name] || (/^Paint 1/.test(o.material.name) ? M.pintura : /^Paint 2/.test(o.material.name) ? M.negro : M.interior) }); for (const n of ['FL', 'FR', 'RL', 'RR']) { const r = a.scene.getObjectByName(n), e = new T.Group(); r.parent.add(e); e.position.copy(r.position); e.add(r); r.position.set(0, 0, 0); C.ruedas.push([e, r, n[0] === 'F']) } C.puerta = { 1: a.scene.getObjectByName('PL'), '-1': a.scene.getObjectByName('PR') }; sombraDe(a.scene)
@@ -107,15 +107,25 @@ async function cargar() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (const x of [100, 156]) { const q = g.createRadialGradient(x, 210, 4, x, 120, 120); q.addColorStop(0, 'rgba(225,240,255,.85)'); q.addColorStop(1, 'rgba(225,240,255,0)'); g.fillStyle = q; g.globalCompositeOperation = 'lighter'; g.fillRect(0, 0, 256, 256) }
   const haz = new T.Mesh(new T.PlaneGeometry(9, 13), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: .16, polygonOffset: true, polygonOffsetFactor: -3 })); haz.rotation.set(-Math.PI / 2, 0, Math.PI); haz.position.set(0, .03, 8.4); haz.userData.sombra = 1; C.haz = haz; C.obj.add(haz)
 }
+// Uso secuencial en la pose. Ningún hueso conserva referencias a estos temporales.
+const qLocal32=new T.Quaternion()
+const tmpMano32=Array.from({length:6},()=>V3())
+const curva32=[['Index',.85],['Middle',1],['Ring',1.12],['Pinky',1.25]]
+const falanges32=[[1,.8],[2,1],[3,.7]]
 const qa = new T.Quaternion(), qb = new T.Quaternion(), ej = V3()
-const gira = (n, x, y, z, a) => { const b = J.h[n]; if (!b) return; ej.set(x, y, z).applyQuaternion(J.obj.quaternion); b.parent.getWorldQuaternion(qa); qb.setFromAxisAngle(ej, a); b.quaternion.premultiply(qa.clone().invert().multiply(qb).multiply(qa)); b.updateMatrixWorld(true) }
+const gira = (n, x, y, z, a) => { const b = J.h[n]; if (!b) return; ej.set(x, y, z).applyQuaternion(J.obj.quaternion); b.parent.getWorldQuaternion(qa); qb.setFromAxisAngle(ej, a); b.quaternion.premultiply(qLocal32.copy(qa).invert().multiply(qb).multiply(qa)); b.updateMatrixWorld(true) }
 // lleva un hueso a apuntar en una direccion (en el espacio del personaje): asi los brazos caen naturales, parta como parta el modelo
 const ap = V3(), aq = V3(), ar = V3()
-function apunta(n, hijo, x, y, z, k = 1) { const b = J.h[n], c = J.h[hijo]; if (!b || !c) return; b.getWorldPosition(ap); c.getWorldPosition(aq).sub(ap).normalize(); ar.set(x, y, z).normalize().applyQuaternion(J.obj.quaternion); qb.setFromUnitVectors(aq, ar); if (k < 1) qb.slerp(qI, 1 - k); b.parent.getWorldQuaternion(qa); b.quaternion.premultiply(qa.clone().invert().multiply(qb).multiply(qa)); b.updateMatrixWorld(true) }
+function apunta(n, hijo, x, y, z, k = 1) { const b = J.h[n], c = J.h[hijo]; if (!b || !c) return; b.getWorldPosition(ap); c.getWorldPosition(aq).sub(ap).normalize(); ar.set(x, y, z).normalize().applyQuaternion(J.obj.quaternion); qb.setFromUnitVectors(aq, ar); if (k < 1) qb.slerp(qI, 1 - k); b.parent.getWorldQuaternion(qa); b.quaternion.premultiply(qLocal32.copy(qa).invert().multiply(qb).multiply(qa)); b.updateMatrixWorld(true) }
 const qI = new T.Quaternion()
 // gira la muneca sobre su eje hasta que el pulgar mire hacia donde se pide, repartido entre antebrazo y mano
-function muneca(L, x, y, z) { const f = J.h[L + 'ForeArm'], h = J.h[L + 'Hand'], t = J.h[L + 'HandThumb2']; if (!f || !h || !t) return; const eje = h.getWorldPosition(V3()).sub(f.getWorldPosition(V3())).normalize(), a = t.getWorldPosition(V3()).sub(h.getWorldPosition(V3())), b = V3(x, y, z).applyQuaternion(J.obj.quaternion); a.addScaledVector(eje, -a.dot(eje)).normalize(); b.addScaledVector(eje, -b.dot(eje)).normalize(); const an = Math.atan2(eje.dot(a.clone().cross(b)), a.dot(b)); for (const o of [f, h]) { o.parent.getWorldQuaternion(qa); qb.setFromAxisAngle(eje, an / 2); o.quaternion.premultiply(qa.clone().invert().multiply(qb).multiply(qa)); o.updateMatrixWorld(true) } }
-function dedos(L, c) { const h = J.h[L + 'Hand'], i1 = J.h[L + 'HandIndex1'], p1 = J.h[L + 'HandPinky1'], m1 = J.h[L + 'HandMiddle1'], t = J.h[L + 'HandThumb2']; if (!h || !i1 || !p1 || !m1) return; const P = o => o.getWorldPosition(V3()), lado = P(i1).sub(P(p1)).normalize(), dir = P(m1).sub(P(h)).normalize(), palma = lado.clone().cross(dir); if (t && palma.dot(P(t).sub(P(i1))) < 0) palma.negate(); const eje = dir.clone().cross(palma).normalize(); for (const [d, k] of [['Index', .85], ['Middle', 1], ['Ring', 1.12], ['Pinky', 1.25]]) for (const [n, q] of [[1, .8], [2, 1], [3, .7]]) { const o = J.h[`${L}Hand${d}${n}`]; if (!o) continue; o.parent.getWorldQuaternion(qa); qb.setFromAxisAngle(eje, c * k * q); o.quaternion.premultiply(qa.clone().invert().multiply(qb).multiply(qa)); o.updateMatrixWorld(true) } }
+function muneca(L, x, y, z) { const f = J.h[L + 'ForeArm'], h = J.h[L + 'Hand'], t = J.h[L + 'HandThumb2']; if (!f || !h || !t) return; const eje = h.getWorldPosition(tmpMano32[0]).sub(f.getWorldPosition(tmpMano32[1])).normalize(), a = t.getWorldPosition(tmpMano32[2]).sub(h.getWorldPosition(tmpMano32[3])), b = tmpMano32[4].set(x,y,z).applyQuaternion(J.obj.quaternion); a.addScaledVector(eje, -a.dot(eje)).normalize(); b.addScaledVector(eje, -b.dot(eje)).normalize(); const an = Math.atan2(eje.dot(tmpMano32[5].crossVectors(a,b)), a.dot(b)); for (const o of [f, h]) { o.parent.getWorldQuaternion(qa); qb.setFromAxisAngle(eje, an / 2); o.quaternion.premultiply(qLocal32.copy(qa).invert().multiply(qb).multiply(qa)); o.updateMatrixWorld(true) } }
+function dedos(L, c) { const h = J.h[L + 'Hand'], i1 = J.h[L + 'HandIndex1'], p1 = J.h[L + 'HandPinky1'], m1 = J.h[L + 'HandMiddle1'], t = J.h[L + 'HandThumb2']; if (!h || !i1 || !p1 || !m1) return; const lado=i1.getWorldPosition(tmpMano32[0]).sub(p1.getWorldPosition(tmpMano32[1])).normalize()
+ const dir=m1.getWorldPosition(tmpMano32[2]).sub(h.getWorldPosition(tmpMano32[3])).normalize()
+ const palma=tmpMano32[4].crossVectors(lado,dir)
+ if(t&&palma.dot(t.getWorldPosition(tmpMano32[1]).sub(i1.getWorldPosition(tmpMano32[3])))<0)palma.negate()
+ const eje=tmpMano32[5].crossVectors(dir,palma).normalize()
+ for(const [d,k] of curva32)for(const [n,q] of falanges32){ const o = J.h[`${L}Hand${d}${n}`]; if (!o) continue; o.parent.getWorldQuaternion(qa); qb.setFromAxisAngle(eje, c * k * q); o.quaternion.premultiply(qLocal32.copy(qa).invert().multiply(qb).multiply(qa)); o.updateMatrixWorld(true) } }
 const LD = [['Left', 1], ['Right', -1]]
 const {avanceValido32,ciclo32}=(()=>{const tau=2*Math.PI, cl=(x,a,b)=>Math.min(b,Math.max(a,x));const smooth=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 function avanceValido32(dx,dz,vx,vz,dt){
@@ -136,7 +146,7 @@ function locomocion32(){
  }};
 }return {avanceValido32,ciclo32:locomocion32()};})();
 function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) { const ciclo=ciclo32.paso(dt,distancia32,pasos32&&!sent&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18)); const v=ciclo.vel,k=ciclo.peso,run=ciclo.run; const am=(.27+.32*run)*k; J.fase=ciclo.fase; J.gi = lerp(J.gi || 0, cl(Math.atan2(Math.sin(J.dir - (J.d0 ?? J.dir)), Math.cos(J.dir - (J.d0 ?? J.dir))) / Math.max(.001, dt), -4, 4) * v, 1 - Math.exp(-6 * dt)); J.d0 = J.dir; J.ac = lerp(J.ac || 0, (v - (J.v0 ?? v)) / Math.max(.001, dt), 1 - Math.exp(-5 * dt)); J.v0 = v; const flota = (REAL || SUP) && !J.enAuto && !J.sec && (TR.vuela && J.alt > .6 || REAL && J.pos.y < -.5 && !(J.alt > .3)), air = flota ? 0 : cl((J.alt || 0) * 3, 0, 1); const f = J.fase, s = Math.sin(f), t = performance.now() / 1000, re = Math.sin(t * 1.5) * .012, w = Math.sin(t * .45) * (1 - k)
-  for (const b of Object.values(J.h)) b.quaternion.copy(b.userData.q); J.obj.updateMatrixWorld(true); const de = 1 - sent
+  for (const b of J.huesos32) b.quaternion.copy(b.userData.q); J.obj.updateMatrixWorld(true); const de = 1 - sent
   gira('Hips', 0, 1, 0, s * .09 * k * de); gira('Hips', 0, 0, 1, (-J.gi * .018 + Math.cos(f) * .035 * k * (1 - run)) * de); gira('Hips', 1, 0, 0, cl(J.ac * .012, -.10, .13) * de); gira('Hips', 0, 0, 1, w * .018 * de); gira('Spine1', 0, 1, 0, -s * .14 * k * de); gira('Spine', 1, 0, 0, (.02 + .05 * k + .16 * run) * de - .48 * sent); gira('Spine1', 1, 0, 0, re - .03 * de); gira('Neck', 1, 0, 0, .04 * de + .34 * sent)
   for (const [n, sg] of LD) { const q = sg > 0 ? s : -s, p = sg > 0 ? f : f + Math.PI, dob = Math.max(0, Math.sin(p + 2.1)); gira(n + 'UpLeg', 1, 0, 0, (-q * am + (sg > 0 ? -.75 : .15) * air) * de + .02); gira(n + 'Leg', 1, 0, 0, ((dob * (.95 + .7 * run) + .06) * k * (1 - air) + .04 + .95 * air * (sg > 0 ? 1 : .6)) * de); gira(n + 'Foot', 1, 0, 0, (q * (.10+.12*run) - dob * (.11+.14*run)) * k * de)
     if (sent) { apunta(n + 'UpLeg', n + 'Leg', sg * .13, .10, 1, sent); apunta(n + 'Leg', n + 'Foot', -sg * .02, rel ? -1 : -.55, rel ? .12 : 1, sent) }
@@ -424,7 +434,7 @@ function accionTap32(d,e){
  },295)}
 }
 let ini_=null,palO=null,apuntaTactil=false;const dd=new Map();
-function limpiaTouch32(){par32=null;cancelarTap32();
+function limpiaTouch32(){par32=null;cancelarTap32();clearTimeout(toque._);toque.v=0;
   if(dd.has(arr?.id))arr=null;
   const ids=[...dd.keys()];dd.clear();palO=null;apuntaTactil=false;toque.x=toque.y=0;
   for(const id of ids)try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id)}catch{}
@@ -461,6 +471,7 @@ addEventListener('pointermove',e=>{
 });
 function terminaTouch32(e){
   const d=dd.get(e.pointerId);if(!d)return;
+  if(e.type!=='pointerup')cancelarTap32();
   dd.delete(e.pointerId);
   if(palO?.id===d.id){palO=null;toque.x=toque.y=0}
   if(d.rol==='mirar'){if(arr?.id===d.id)arr=null;apuntaTactil=false}
@@ -487,8 +498,14 @@ function actualizaTelefono32(){
  if(botonTelefono32.getAttribute('aria-label')!==et){botonTelefono32.textContent=abierto?'Cerrar':'Teléfono';botonTelefono32.setAttribute('aria-label',et);botonTelefono32.setAttribute('aria-pressed',String(abierto))}
 }
 for(const n of ['pointerup','pointercancel','lostpointercapture'])addEventListener(n,terminaTouch32);
-addEventListener('blur',limpiaTouch32);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)limpiaTouch32()});
+function pausaEntrada32(){
+ limpiaTouch32()
+ for(const k in K)K[k]=0
+ arr=null;ini_=null;tiro=false;apu=0;pared32=null;impulso32=0
+}
+addEventListener('blur',pausaEntrada32)
+addEventListener('pagehide',pausaEntrada32)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pausaEntrada32()})
 // tocar el globo: se calcula la latitud y longitud del punto y se baja ahi
 const rg = new T.Raycaster(); let bajando=false,cargaMapa32=false,destinoGlobo32=null;
 const confirmarGlobo32=document.createElement('button');confirmarGlobo32.type='button';confirmarGlobo32.className='s';confirmarGlobo32.hidden=true;confirmarGlobo32.textContent='Confirmar descenso';$('dis').after(confirmarGlobo32);
