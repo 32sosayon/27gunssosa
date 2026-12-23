@@ -9,8 +9,49 @@ button{font:700 16px system-ui;min-height:48px;padding:10px 20px;border:0;border
 #tac{display:none}@media(pointer:coarse){#tac{display:block}}#pal,#acc{position:fixed;bottom:26px;border-radius:50%;touch-action:none}#pal{left:22px;width:120px;height:120px;background:#ffffff1c;border:2px solid #ffffff50}#acc{right:26px;width:84px;height:84px;padding:0;background:#ffd23ecc}button.s,#ropc button{background:#ffffff1f;color:#f3f7e4}#ropc button[aria-pressed=true]{background:#ffd23e;color:#141000}#ropt{position:fixed;right:16px;top:16px}
 #rop{position:fixed;right:0;top:0;bottom:0;width:min(380px,42vw);box-sizing:border-box;padding:24px;overflow:auto;background:#020605d9;display:grid;align-content:start;gap:18px}#rop h2{margin:0;font:900 40px/1 Impact,"Arial Black",sans-serif}#ropc{display:grid;gap:14px}#ropc button,#rop .s{min-height:44px;padding:8px 14px}
 #col{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}#col label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}#col input{width:44px;height:36px;padding:0;border:0;background:none;cursor:pointer;flex:none}#col input:focus-visible{outline:3px solid #fff}
-@media(orientation:portrait){#nav{left:0;width:auto;padding:64px 14px 14px}#ast{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto}#ast button{flex:none}#rop{left:0;top:auto;width:auto;height:46vh;padding:16px;gap:12px}#rop h2{font-size:28px}}[hidden]{display:none!important}#cre{font-size:13px;color:#b9c7b4}#cre a{color:inherit}#tit{color:#ffd23e;transform:skewX(-7deg)}#ay{background:#ffd23e;color:#141000;border-radius:3px;font-weight:700}</style></head><body>
-<div id="ini"><h1>27 Madrugada</h1><p id="est" role="status">Cargando la noche…</p><script>(function(){var s=window.HTMLScriptElement;if(s&&typeof s.supports==='function'&&s.supports('importmap'))return;try{var c=document.createElement('canvas'),g=c.getContext('webgl2');if(g){var e=g.getExtension('WEBGL_lose_context');if(e)e.loseContext();location.replace('./clasico.html'+location.search+location.hash);return}}catch(e){}var d=document.getElementById('est');if(d)d.textContent='El juego usa un motor 3D. Este navegador no dispone de WebGL2 en esta sesión; prueba otro navegador compatible.';}());</script><div class="f" id="lug"></div><div class="f"><button id="ropb" class="s" disabled>Ropero</button></div><p id="cre">Moverse: WASD. Correr: Mayús. Mirar: ratón. Usar o subir al auto: E. Teléfono: T. Trucos: Tab. Ropero: R. Pausa: Esc.<br>Auto: Car Concept, de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplificado y repintado. Mapas de la Tierra: NASA. Cielo y planetas: <a href="./e/CREDITOS.md">ver créditos</a>.</p></div>
+@media(orientation:portrait){#nav{left:0;width:auto;padding:64px 14px 14px}#ast{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto}#ast button{flex:none}#rop{left:0;top:auto;width:auto;height:46vh;padding:16px;gap:12px}#rop h2{font-size:28px}}[hidden]{display:none!important}#cre{font-size:13px;color:#b9c7b4}#cre a{color:inherit}#tit{color:#ffd23e;transform:skewX(-7deg)}#ay{background:#ffd23e;color:#141000;border-radius:3px;font-weight:700}</style><link rel="manifest" href="./escena32.webmanifest">
+<style>
+#pre32{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 66%,#ffd23e55,transparent 53%),#070913;pointer-events:none;color:#ffd23e}
+#pre32:before,#pre32:after{content:"";position:absolute;inset:-15%;background:repeating-linear-gradient(90deg,transparent 0 7vw,currentColor 7.1vw,transparent 7.4vw);animation:via32 8s ease-in-out infinite alternate;opacity:.36}
+#pre32:after{animation-direction:alternate-reverse;animation-duration:11s;opacity:.2}
+@keyframes via32{from{transform:perspective(65vh) rotateX(55deg) scale(1.05)}to{transform:scale(1.65) rotate(-12deg)}}
+@media(prefers-reduced-motion:reduce){#pre32:before,#pre32:after{animation:none}}
+.listo #pre32{display:none}
+</style></head><body>
+<div id="pre32" aria-hidden="true"></div>
+<script>
+(()=>{
+ const intro=document.getElementById('pre32')
+ const fin=()=>intro.remove()
+ setTimeout(fin,12000)
+ addEventListener('error',fin,{once:true})
+ addEventListener('beforeinstallprompt',e=>{
+  if(matchMedia('(display-mode: standalone)').matches)return
+  e.preventDefault()
+  const b=document.createElement('button')
+  b.textContent='Instalar 27 Madrugada'
+  b.style.cssText='min-height:44px;pointer-events:auto'
+  b.onclick=async()=>{b.remove();try{await e.prompt()}catch{}}
+  document.getElementById('ini')?.append(b)
+  addEventListener('appinstalled',()=>b.remove(),{once:true})
+ })
+ addEventListener('load',async()=>{
+  if(!('serviceWorker' in navigator))return
+  try{
+   const reg=await navigator.serviceWorker.getRegistration()
+   if(!reg||reg.active?.scriptURL===new URL('./escena32-sw.js',location.href).href)
+    await navigator.serviceWorker.register('./escena32-sw.js')
+  }catch{}
+ })
+})()
+</script>
+<div id="ini"><h1>27 Madrugada</h1><p id="est" role="status">Cargando la noche…</p><script>(function(){var s=window.HTMLScriptElement;if(s&&typeof s.supports==='function'&&s.supports('importmap'))return;try{var c=document.createElement('canvas'),g=c.getContext('webgl2');if(g){var e=g.getExtension('WEBGL_lose_context');if(e)e.loseContext();location.replace('./clasico.html'+location.search+location.hash);return}}catch(e){}var d=document.getElementById('est');if(d)d.textContent='El juego usa un motor 3D. Este navegador no dispone de WebGL2 en esta sesión; prueba otro navegador compatible.';}());</script><label style="pointer-events:auto"><input type="checkbox" id="avisosEscena32"> Avisarme de conciertos dentro del juego</label><script>
+(()=>{
+ const box=document.getElementById('avisosEscena32')
+ try{box.checked=localStorage.getItem('avisosEscena32:'+document.title)==='1'}catch{}
+ box.onchange=()=>{try{localStorage.setItem('avisosEscena32:'+document.title,box.checked?'1':'0')}catch{}}
+})()
+</script><div class="f" id="lug"></div><div class="f"><button id="ropb" class="s" disabled>Ropero</button></div><p id="cre">Moverse: WASD. Correr: Mayús. Mirar: ratón. Usar o subir al auto: E. Teléfono: T. Trucos: Tab. Ropero: R. Pausa: Esc.<br>Auto: Car Concept, de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplificado y repintado. Mapas de la Tierra: NASA. Cielo y planetas: <a href="./e/CREDITOS.md">ver créditos</a>.</p></div>
 <aside id="nav" aria-label="Espacio" hidden><h2 id="nom"></h2><p id="dat"></p><p id="dis"></p><form id="gf" class="f"><label for="gq">Guía: ¿qué quieres ver?</label><input id="gq" autocomplete="off" placeholder="una supernova, un agujero negro, Saturno…"><button>Ir</button></form><div class="f" id="ast"></div><button id="vt" class="v">Volver a casa</button></aside>
 <div id="tit" hidden></div><div id="ay" role="status"></div><div id="tac" hidden><div id="pal"></div><button id="acc">E</button><button id="ropt" class="s">Ropa</button></div>
 <section id="rop" aria-label="Ropero" hidden><h2>Ropero</h2><div id="ropc"></div><div class="f"><button id="ropaz" class="s">Al azar</button><button id="ropde" class="s">Como al principio</button><button id="ropok">Listo</button></div></section>
