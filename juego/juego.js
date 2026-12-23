@@ -303,9 +303,52 @@ addEventListener('resize',()=>{if(!pendienteTam32){
 }})
 const pase = (m, d) => { pant.material = m; R.setRenderTarget(d); R.render(ps, oc) }
 const bal = new T.Vector4(), clipP = new T.Plane(V3(0, 1, 0), -.03)
-function espejar() { if (SUP) return; const f = V3(0, 0, -1).applyQuaternion(cam.quaternion), u = V3(0, 1, 0).applyQuaternion(cam.quaternion), p = cam.position; camE.fov = cam.fov; camE.near = .1; camE.far = 220; camE.aspect = cam.aspect; camE.position.set(p.x, -p.y, p.z); f.y *= -1; u.y *= -1; camE.up.copy(u); camE.lookAt(camE.position.clone().add(f)); camE.updateProjectionMatrix(); camE.updateMatrixWorld()
-  matE.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(camE.projectionMatrix).multiply(camE.matrixWorldInverse)
-  suelos.visible = false; const oc_ = []; S.traverse(o => { if (o.userData.sombra && o.visible) { o.visible = false; oc_.push(o) } }); R.clippingPlanes = [clipP]; R.setRenderTarget(espejo); R.clear(); R.render(S, camE); R.clippingPlanes = []; suelos.visible = true; oc_.forEach(o => o.visible = true) }
+const frenteE32 = V3(), arribaE32 = V3(), destinoE32 = V3()
+const planosE32 = [clipP], ocultosE32 = []
+function ocultarSombraE32(o) {
+  if (o.userData.sombra) {
+    ocultosE32.push(o)
+    o.visible = false
+  }
+}
+function espejar() {
+  if (SUP || U.uE.value === 0) return
+  const f = frenteE32.set(0,0,-1).applyQuaternion(cam.quaternion)
+  const u = arribaE32.set(0,1,0).applyQuaternion(cam.quaternion)
+  const p = cam.position
+  camE.fov = cam.fov
+  camE.near = .1
+  camE.far = 220
+  camE.aspect = cam.aspect
+  camE.position.set(p.x,-p.y,p.z)
+  f.y *= -1
+  u.y *= -1
+  camE.up.copy(u)
+  camE.lookAt(destinoE32.copy(camE.position).add(f))
+  camE.updateProjectionMatrix()
+  camE.updateMatrixWorld()
+  matE.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1)
+    .multiply(camE.projectionMatrix).multiply(camE.matrixWorldInverse)
+  const sueloPrevio = suelos.visible, planosPrevios = R.clippingPlanes
+  const anterior = R.getRenderTarget()
+  let completo = false
+  try {
+    suelos.visible = false
+    S.traverseVisible(ocultarSombraE32)
+    R.clippingPlanes = planosE32
+    R.setRenderTarget(espejo)
+    R.clear()
+    R.render(S,camE)
+    completo = true
+  } finally {
+    R.clippingPlanes = planosPrevios
+    suelos.visible = sueloPrevio
+    for (let i=0;i<ocultosE32.length;i++) ocultosE32[i].visible = true
+    ocultosE32.length = 0
+    // En éxito dibuja() enlaza rt inmediatamente, sin un cambio de destino extra.
+    if (!completo) R.setRenderTarget(anterior)
+  }
+}
 const TIN = V3(...(CFG.tin || [.80, 1.04, 1.0])), BL = V3(1, 1, 1), TINR = V3(...(CFG.tinReal || [1, 1, 1]))
 function dibuja() { if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { cam.translateZ((TR.tam - 1) * 2.9); cam.translateY((TR.tam - 1) * 1.3); cam.position.y = Math.max((SUP ? mundos.altura(cam.position.x, cam.position.z) : 0) + .5, cam.position.y); cam.updateMatrixWorld() } const e = enEsp; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = e ? 0 : SUP ? .04 : CFG.real ? .12 : .18; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .48 } let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; pase(mF, null) }
 
