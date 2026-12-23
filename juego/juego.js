@@ -1045,7 +1045,7 @@ function accionTap32(d,e){
  },295)}
 }
 let ini_=null,palO=null,apuntaTactil=false;const dd=new Map();
-function limpiaTouch32(){par32=null;cancelarTap32();clearTimeout(toque._);toque.v=0;
+function limpiaTouch32(){soltarPal32();par32=null;cancelarTap32();clearTimeout(toque._);toque.v=0;
   if(dd.has(arr?.id))arr=null;
   const ids=[...dd.keys()];dd.clear();palO=null;apuntaTactil=false;toque.x=toque.y=0;
   for(const id of ids)try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id)}catch{}
@@ -1110,6 +1110,7 @@ function actualizaTelefono32(){
 }
 for(const n of ['pointerup','pointercancel','lostpointercapture'])addEventListener(n,terminaTouch32);
 function pausaEntrada32(){
+ dedosGlobo32.clear();pinzaGlobo32=false;distPinza32=0
  limpiaTouch32()
  for(const k in K)K[k]=0
  arr=null;ini_=null;tiro=false;apu=0;pared32=null;impulso32=0
@@ -1153,7 +1154,37 @@ restaura:o=>{J.pos.copy(o.j);J.dir=o.dir;Object.assign(mira,o.m);J.enAuto=o.auto
 const anclaHogar32=()=>LUG.hotel||LUG.motel||LUG.muelle||Object.values(LUG).find(l=>!l.auto&&l.j&&l.n);
 const hogar32=crearHogar32({ed:NUM,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},punto:()=>anclaHogar32()?.n||'barrio',puedeLavar:tipo=>{const l=anclaHogar32();return tipo==='ropa'||!!(tipo==='auto'&&l&&Math.abs(C.v)<.3&&Math.hypot(C.pos.x-J.pos.x,C.pos.z-J.pos.z)<3.5&&Math.hypot(C.pos.x-l.j[0],C.pos.z-l.j[1])<5)},limpiarObjeto:tipo=>{if(!cosmetica32.limpiarPolvo(tipo))return false;if(rp.raiz)desgasteRopa32();actualizaPolvo32();return true},puede:()=>{const l=anclaHogar32();return !!(l&&cargado&&!cargaMapa32&&!bajando&&!REAL&&!enEsp&&!sube&&modo==='juego'&&!J.enAuto&&!J.sec&&!J.silla&&(J.alt||0)<.08&&Math.hypot(J.pos.x-l.j[0],J.pos.z-l.j[1])<3.2)}});
 if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null }, tema: CFG.tema, lugar: () => REAL ? real.nombre.split(',')[0] : CFG.tema?.lugar || 'el puerto', muestra: t => aviso(t, 4) }); sis = crearSistema({ hogar:NUM==='32'?hogar32:null,salud32:NUM==='32'?salud32:null,cosmetica32:NUM==='32'?cosmetica32:null,seguroSalud32, TR, TR0, motor: () => motor, cohete: { llamar: llamarCohete, estado: () => coh?.estado, mundo: () => SUP, mundos: () => Object.keys(esp.cuerpos).filter(n => mundos?.puede(n)), ir: irMundo }, mar: () => mar32.abrir() || aviso('Acércate a la orilla, o nada en el agua, para bajar al mar.', 5), hora: v => cielo?.ponerHora(v), horaV: () => cielo?.hora,vidaActual32:()=>REAL?crimen?.sal:null,repintarRopa32:()=>{if(rp.raiz)vestir();actualizaPolvo32()},portadas:()=>fichas32(NUM,LUG),marcador:marcador32,visita:visitasPortada32,trucos: TRU, truco, crimen: () => REAL ? crimen : null, tema: CFG.tema, enReal: () => REAL, cielo: () => REAL ? cielo : null, radio, ajustes: AJ, otro: CFG.otro, tactil: () => tactil(), propios: Object.entries(LUG).filter(q => q[1].n).map(([k, l]) => [k, l.n]), get lugares() { return LUGR }, donde: () => [real.calle(J.pos), real.nombre].filter(Boolean).join(', '), coord: () => real.coord(J.pos), pos: () => J.pos, buscar: buscarLugar, ir: async (a, b, n, e) => { try { return await entrarReal(a, b, n, e) } catch (x) { e('No se pudo abrir ese lugar: ' + x.message); return null } }, plano, globo, propio: k => ir(k), ropa: abrirRopero, auto: () => { if (J.enAuto) return; const d = J.dir, p = V3(J.pos.x + Math.sin(d) * 4.5, 0, J.pos.z + Math.cos(d) * 4.5); choca(p, 1.4); if (REAL && real.bajoTecho(p)) return aviso('Sal a la calle para pedir tu auto.'); C.pos.copy(p); C.dir = d + Math.PI / 2; C.v = 0; aviso('Tu auto está al frente.') }, horaTxt: () => REAL ? cielo.local() : new Date().toTimeString().slice(0, 5), pausa: v => { for (const k in K) K[k] = 0; limpiaTouch32() }, guardar: () => { try { localStorage.setItem('ajustes32', JSON.stringify(AJ)) } catch { } if (cielo) { cielo.sonido = AJ.sonido; AJ.sonido && cielo.suena() } if (!AJ.sonido) radio.prender(false); talla() } }) }
-const pal = $('pal'), pm = e => { const r = pal.getBoundingClientRect(); toque.x = cl((e.clientX - r.left - 60) / 50, -1, 1); toque.y = cl((e.clientY - r.top - 60) / 50, -1, 1) }; pal.onpointerdown = e => { pal.setPointerCapture(e.pointerId); pm(e); pal.onpointermove = pm }; pal.onpointerup = pal.onpointercancel = () => { pal.onpointermove = null; toque.x = toque.y = 0 }; $('acc').onclick = subir
+const pal = $('pal')
+let dedoPal32 = null
+function soltarPal32(e) {
+  if (dedoPal32 === null || (e && e.pointerId !== dedoPal32)) return
+  const id = dedoPal32
+  dedoPal32 = null
+  toque.x = toque.y = 0
+  if (pal.hasPointerCapture?.(id)) pal.releasePointerCapture(id)
+}
+function moverPal32(e) {
+  if (e.pointerId !== dedoPal32) return
+  const r = pal.getBoundingClientRect()
+  const radio = Math.min(r.width, r.height) * 5 / 12
+  if (!(radio > 0)) return soltarPal32()
+  const x = e.clientX - r.left - r.width / 2
+  const y = e.clientY - r.top - r.height / 2
+  const distancia = Math.hypot(x,y)
+  const fuerza = Math.min(1, Math.max(0, (distancia / radio - .08) / .92))
+  const escala = distancia ? fuerza / distancia : 0
+  toque.x = x * escala
+  toque.y = y * escala
+}
+pal.onpointerdown = e => {
+  if (dedoPal32 !== null || e.button !== 0) return
+  try { pal.setPointerCapture(e.pointerId) } catch { return }
+  dedoPal32 = e.pointerId
+  moverPal32(e)
+}
+pal.onpointermove = moverPal32
+pal.onpointerup = pal.onpointercancel = pal.onlostpointercapture = soltarPal32
+$('acc').onclick = subir
 // choques: cajas en planta [x0,z0,x1,z1]
 let cosas = null; const caja = CFG.cajas || [[-64, 8.55, 64, 20], [-64, -40, -24.3, -8.5], [24.3, -40, 64, -8.5], [-25, -40, 25, -37.4], [-9.6, -34, -5, -26.9], [2.1, -34, 9.6, -26.9], [-6.1, -18.4, -5.1, -9.6], [5.1, -18.4, 6.1, -9.6], [19.2, -8.6, 19.8, -6.6], [23.2, -26, 23.6, -6], [-23.6, -27, -23.2, -13]]
 
