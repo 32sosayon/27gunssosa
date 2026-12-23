@@ -36,38 +36,100 @@ export function construirEscenaMar(T,num) {
  S.add(new T.HemisphereLight(0x9acde5,0x233e36,2.0));const luz=new T.DirectionalLight(0x99dfe1,1.6);luz.position.set(-5,9,4);S.add(luz);
  const geometria=new Set(), materiales=new Set();
  const mat=(color,opt={})=>{const m=new T.MeshStandardMaterial({color,roughness:.86,...opt});materiales.add(m);return m};
- const caja=new T.BoxGeometry(1,1,1),roca=new T.IcosahedronGeometry(1,1),baliza=new T.SphereGeometry(.6,10,6),pez=new T.ConeGeometry(.18,.8,6); for(const g of [caja,roca,baliza,pez])geometria.add(g);
+ const caja=new T.BoxGeometry(1,1,1),roca=new T.IcosahedronGeometry(1,1),baliza=new T.SphereGeometry(.6,10,6),pez=new T.SphereGeometry(1,16,10); for(const g of [caja,roca,baliza,pez])geometria.add(g);
  function mesh(g,m,x,y,z,sx=1,sy=1,sz=1,group=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);group.add(o);return o}
  const arena=mat(0x697869),piedra=mat(0x394d49),metal=mat(0x34464a,{metalness:.45}),madera=mat(0x594839),liga=mat(acento,{emissive:acento,emissiveIntensity:.8}),alga=mat(0x2c8069),piel=mat(0x88bdc1),azul=mat(0x326472);
- mesh(caja,arena,0,-18,-13,58,.6,55);
+
+ // La arena y la vegetación comparten la misma cota local.
+ const cota=(x,z)=>-17.7+.24*Math.sin(x*.52+z*.18)+.16*Math.sin(z*.81)+.065*Math.sin(2*x+Math.cos(z))
+ const suelo=new T.PlaneGeometry(106,106,156,156).rotateX(-Math.PI/2)
+ const pos=suelo.attributes.position, tonos=[]
+ for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i), z=pos.getZ(i)-13, y=cota(x,z)
+   pos.setY(i,y)
+   const k=.83+.16*Math.sin(x*2+Math.cos(z))+.12*Math.sin(x*.6-z*.43)
+   tonos.push(k,k*.97,k*.84)
+ }
+ suelo.setAttribute('color',new T.Float32BufferAttribute(tonos,3))
+ suelo.computeVertexNormals();geometria.add(suelo);arena.vertexColors=true
+ mesh(suelo,arena,0,0,-13)
  let seed=32027;const rnd=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
- for(let i=0;i<26;i++){const x=rnd()*46-23,z=rnd()*38-31,h=.5+rnd()*1.2;mesh(roca,piedra,x,-17.4,z,h,h*.65,h*.9).rotation.y=rnd()*Math.PI}
- for(let i=0;i<18;i++){const x=8+rnd()*11,z=-6-rnd()*11;mesh(caja,alga,x,-16+rnd()*.7,z,.15,2+rnd()*2,.16).rotation.z=(rnd()-.5)*.6}
+ const lotes=[],aux=new T.Object3D()
+ function lote(g,m,n,poner){
+   const grupo=new T.InstancedMesh(g,m,n)
+   for(let i=0;i<n;i++){
+     poner(i);aux.updateMatrix();grupo.setMatrixAt(i,aux.matrix)
+     grupo.setColorAt(i,new T.Color().setScalar(.55+.55*rnd()))
+   }
+   grupo.computeBoundingSphere();lotes.push(grupo);S.add(grupo)
+ }
+ lote(roca,piedra,64,()=>{
+   const x=rnd()*48-24,z=rnd()*42-34,h=.25+rnd()*1.32
+   aux.position.set(x,cota(x,z)-.08,z);aux.scale.set(h,h*(.4+rnd()*.39),h*.9)
+   aux.rotation.set(.25*rnd(),rnd()*Math.PI,.2*rnd())
+ })
+ const hoja=new T.PlaneGeometry(1,1,1,8),ho=hoja.attributes.position
+ for(let i=0;i<ho.count;i++){
+   const u=ho.getY(i)+.5
+   ho.setXYZ(i,ho.getX(i)*(.055+.23*Math.sin(u*Math.PI))+.23*u*u,u,.1*Math.sin(u*7))
+ }
+ hoja.computeVertexNormals();geometria.add(hoja);alga.side=T.DoubleSide
+ lote(hoja,alga,126,()=>{
+   const x=8+rnd()*11,z=-6-rnd()*11
+   aux.position.set(x,cota(x,z)-.16,z);aux.scale.set(1,.65+3.1*rnd(),1)
+   aux.rotation.set(0,rnd()*6.28,(rnd()-.5)*.48)
+ })
+ // Perfil fusiforme y aleta caudal en una sola geometría por pez.
+ const cuerpo=pez.attributes.position
+ for(let i=0;i<cuerpo.count;i++){
+   const x=cuerpo.getX(i),ancho=.18+.075*x
+   cuerpo.setXYZ(i,x*.43,cuerpo.getY(i)*ancho,cuerpo.getZ(i)*ancho*.61)
+ }
+ const verts=Array.from(pez.toNonIndexed().attributes.position.array)
+ {
+   const z=0
+   verts.push(-.31,0,z,-.62,.16,z,-.54,0,z,-.31,0,z,-.54,0,z,-.62,-.16,z,
+              .09,.13,z,-.18,.25,z,-.21,.1,z)
+ }
+ const silueta=new T.BufferGeometry()
+ silueta.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+ silueta.computeVertexNormals();geometria.add(silueta)
+ piel.side=azul.side=T.DoubleSide
+ const agua=new T.Color(fondo)
+ let aspecto=0
  // Naufragio inventado: silueta de casco y costillas; se observa, no se extraen objetos.
  const casco=new T.Group();casco.position.set(-12,-16,-16);casco.rotation.y=.28;S.add(casco);
  mesh(caja,madera,0,-.1,0,3,.6,9,casco);
  for(let i=0;i<6;i++)for(const lado of [-1,1]){const o=mesh(caja,madera,lado*1.4,1,i*1.2-3,.25,2.2,.25,casco);o.rotation.z=lado*.25}
  mesh(caja,metal,0,2,-1,.2,3,.2,casco);mesh(caja,madera,0,3,-1,2.7,.18,.18,casco);
  const marcadores=HITOS.map(h=>mesh(baliza,liga,h.x,h.y,h.z));
- const peces=Array.from({length:12},(_,i)=>mesh(pez,i%2?piel:azul,0,0,0));
+ const peces=Array.from({length:12},(_,i)=>mesh(silueta,i%2?piel:azul,0,0,0));
  function actualizar(e,t,w,h){
-  cam.aspect=Math.max(1,w)/Math.max(1,h);cam.updateProjectionMatrix();cam.position.set(e.x,e.y,e.z);
+  const ratio=Math.max(1,w)/Math.max(1,h)
+  if(aspecto!==ratio){aspecto=cam.aspect=ratio;cam.updateProjectionMatrix()}
+  const profundidad=clamp(-e.y-1,0,15)
+  S.fog.color.copy(agua).multiplyScalar(Math.exp(-.057*profundidad))
+  S.background.copy(S.fog.color)
+  luz.intensity=1.6*Math.exp(-.046*profundidad)
+  cam.position.set(e.x,e.y,e.z);
   cam.lookAt(e.x-Math.sin(e.rumbo)*5,e.y-.3,e.z-Math.cos(e.rumbo)*5);
   marcadores.forEach((o,i)=>{o.scale.setScalar(1+Math.sin(t*2+i)*.13);});
-  peces.forEach((o,i)=>{const a=t*.24+i*.53;o.position.set(Math.sin(a)*(7+i%3),-4-i%5, -13+Math.cos(a)*6);o.rotation.set(0,-a,Math.PI/2)});
+  peces.forEach((o,i)=>{const a=t*.24+i*.53, radio=7+i%3
+    o.position.set(Math.sin(a)*radio,-4-i%5+.27*Math.sin(2*a),-13+Math.cos(a)*6)
+    o.rotation.set(0,Math.atan2(6*Math.sin(a),radio*Math.cos(a))+.065*Math.sin(t*7+i),.06*Math.cos(2*a),'YXZ')});
  }
- return {S,cam,actualizar,dispose(){for(const g of geometria)g.dispose();for(const m of materiales)m.dispose();S.clear()}};
+ return {S,cam,actualizar,dispose(){for(const lote of lotes)lote.dispose();for(const g of geometria)g.dispose();for(const m of materiales)m.dispose();S.clear()}};
 }
 // UI accesible: el mismo renderer, una sola escena activa; no WebGL extra.
 export function crearMar32({T,R,num,storage,puedeEntrar,alEntrar,alSalir,doc=document,win=window}){
  const sim=crearInmersion(num,storage);let esc=null,t=0,entrada=false;const teclas=new Set(), pulsos=new Set();
  const root=doc.createElement('section');root.dataset.mar32Root='1';root.setAttribute('aria-label','Expedición marítima');
- const css=doc.createElement('style');css.textContent='body.mar32-activo > :not([data-mar32-root]):not([data-mar32-render]){visibility:hidden!important}[data-mar32-root]{position:fixed;inset:0;z-index:2147482000;pointer-events:none;color:white;font:14px system-ui,sans-serif}body.mar32-activo [data-mar32-root]{pointer-events:auto;touch-action:none}[data-mar32-root] button{pointer-events:auto;background:#092936e8;border:1px solid #87c5d4;border-radius:8px;color:white;padding:9px;margin:3px;touch-action:none;font:inherit}[data-mar32-root] button:focus-visible{outline:3px solid #fff}';doc.head.append(css);doc.body.append(root);R.domElement.dataset.mar32Render='1';
+ const css=doc.createElement('style');css.textContent='body.mar32-activo > :not([data-mar32-root]):not([data-mar32-render]){visibility:hidden!important}[data-mar32-root]{position:fixed;inset:0;z-index:2147482000;pointer-events:none;color:white;font:14px system-ui,sans-serif}body.mar32-activo [data-mar32-root]{pointer-events:auto;touch-action:none}[data-mar32-root] button{pointer-events:auto;background:#092936e8;border:1px solid #87c5d4;border-radius:8px;color:white;min-height:44px;padding:4px;margin:2px;overflow-wrap:anywhere;touch-action:none;font:inherit}[data-mar32-root] button:focus-visible{outline:3px solid #fff}';doc.head.append(css);doc.body.append(root);R.domElement.dataset.mar32Render='1';
  const panel=doc.createElement('div');panel.hidden=true;root.append(panel);
  const hud=doc.createElement('div');hud.style.cssText='position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));max-width:min(78%,420px);background:#041d2bd9;border-radius:10px;padding:10px';panel.append(hud);
  const título=doc.createElement('div');título.textContent='EXPEDICIÓN MARINA · Ficción inspirada en relatos chilotes';hud.append(título);
  const estado=doc.createElement('div'),nota=doc.createElement('div');nota.setAttribute('role','status');hud.append(estado,nota);
- const botones=doc.createElement('div');botones.style.cssText='position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:8px;right:8px;display:flex;flex-wrap:wrap;max-width:630px';panel.append(botones);
+ const botones=doc.createElement('div');botones.style.cssText='position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:8px;right:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:630px;font-size:clamp(11px,3vw,14px)';panel.append(botones);
  function btn(text,fn){const b=doc.createElement('button');b.textContent=text;b.addEventListener('click',fn);botones.append(b);return b}
  function hold(text,key){const b=btn(text,()=>{});b.addEventListener('pointerdown',e=>{pulsos.add(key);b.setPointerCapture?.(e.pointerId);e.preventDefault()});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>pulsos.delete(key));return b}
  hold('↑ Avanzar','KeyW');hold('↓ Retroceder','KeyS');hold('← Girar','ArrowLeft');hold('→ Girar','ArrowRight');hold('Subir','Space');hold('Bajar','KeyC');btn('Examinar',()=>sim.examinar());const salida=btn('Volver seguro',()=>cerrar());salida.style.background='#6b2c32';
@@ -82,7 +144,8 @@ export function crearMar32({T,R,num,storage,puedeEntrar,alEntrar,alSalir,doc=doc
   if(!entrada)return;sim.paso(dt,{avance:+down('KeyW')- +down('KeyS'),lateral:+down('KeyD')- +down('KeyA'),vertical:+down('Space')- +down('KeyC'),giro:+down('ArrowRight')- +down('ArrowLeft')});if(!sim.activa){cerrar();return}
   t+=Number.isFinite(dt)?Math.min(dt,.1):0;const e=sim.estado,[h,d]=sim.cerca(true);
   const rumbo=Math.atan2(-(h.x-e.x),-(h.z-e.z));const delta=Math.atan2(Math.sin(rumbo-e.rumbo),Math.cos(rumbo-e.rumbo));
-  estado.textContent='Oxígeno '+Math.round(e.ox)+'% · Prof. '+(-e.y).toFixed(1)+' m · '+e.descubrimientos.length+'/3 · '+h.titulo+' '+d.toFixed(1)+' m · '+(Math.abs(delta)<.18?'al frente':delta>0?'gira ←':'gira →')+' · '+(Math.abs(h.y-e.y)<1?'a tu nivel':h.y<e.y?'baja':'sube');
+  const lectura='Oxígeno '+Math.round(e.ox)+'% · Prof. '+(-e.y).toFixed(1)+' m · '+e.descubrimientos.length+'/3 · '+h.titulo+' '+d.toFixed(1)+' m · '+(Math.abs(delta)<.18?'al frente':delta>0?'gira ←':'gira →')+' · '+(Math.abs(h.y-e.y)<1?'a tu nivel':h.y<e.y?'baja':'sube');
+  if(estado.textContent!==lectura)estado.textContent=lectura;
   if(nota.textContent!==e.aviso)nota.textContent=e.aviso;
   esc.actualizar(e,t,win.innerWidth,win.innerHeight);
  },dibujar(){if(!entrada||!esc)return false;R.setRenderTarget(null);R.clear();R.render(esc.S,esc.cam);return true}};
