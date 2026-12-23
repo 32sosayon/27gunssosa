@@ -22,4 +22,4 @@ function leer(buf) {
     if (L.f.length) out[L.n] = L.f; p = fin }
   return out
 }
-onmessage = async e => { const { id, url } = e.data; try { const r = await fetch(url); if (!r.ok) throw Error(r.status); const b = await r.arrayBuffer(); postMessage({ id, c: b.byteLength ? leer(b) : {} }) } catch (x) { postMessage({ id, error: String(x.message || x) }) } }
+onmessage = async e => { const { id, url } = e.data; try { const r = await fetch(url); if (r.status === 404 || r.status === 204) return postMessage({ id, c: {} }); if (!r.ok) throw Error(r.status); const b = await r.arrayBuffer(); postMessage({ id, c: b.byteLength ? leer(b) : {} }) } catch (x) { postMessage({ id, error: String(x.message || x) }) } }

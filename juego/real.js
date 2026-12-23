@@ -2,6 +2,8 @@ import {crearTerrenoPeaton32} from './peatones32.mjs'
 // Mundo real: calles y edificios de OpenStreetMap alrededor del personaje. Cada edificio se puede abrir y recorrer por dentro.
 import { LUZ } from './cielo.js'
 import { marco32,coord32,tesX32,llegada32,conPlazo32,transaccion32 } from './descenso32.mjs'
+// Sin calles cerca (campo, desierto, hielo o mar) se baja igual, en el punto pedido o en el claro mas proximo.
+function abierta32(ce) { const en = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > z !== r[j][1] > z && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c }; for (let r = 0; r <= 72; r += 6) for (let a = 0; a < (r ? 12 : 1); a++) { const x = Math.cos(a * .5236) * r, z = Math.sin(a * .5236) * r; if (!ce.some(c => c.ed?.some(b => en(b.r, x, z)))) return { x, z, dir: 0, ancho: 6, desvio: r, px: x, pz: z } } return null }
 export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo }) {
   let vida = null, campo = false, dirU = null
   const V = (x, y, z) => new T.Vector3(x, y, z), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PISO = 3, CEL = 96, RAD = 430; let sueloPeaton32=crearTerrenoPeaton32(CEL)
@@ -52,7 +54,7 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
   let lat0 = 0, lon0 = 0, mt = 2000, tx0 = 0, ty0 = 0, url = null, wk = null, gen = 0, listo = false, nombre = ''
   let tes = new Map(), tesListas = new Set(), celdas = new Map(), cola = []; const esp = new Map(); let sigId = 1, escenaCarga32=null, cargando32=false
   const ANC = { motorway: 15, trunk: 13, primary: 11, secondary: 9.5, tertiary: 8, minor: 6.2, service: 3.6, busway: 6, raceway: 8, track: 2.6, path: 2, pedestrian: 5 }
-  const pedir = u => new Promise((ok, no) => { if (!wk) { wk = new Worker(new URL('./teselas.js', import.meta.url), { type: 'module' }); wk.onmessage = e => { const q = esp.get(e.data.id); esp.delete(e.data.id); e.data.error ? q?.[1](Error(e.data.error)) : q?.[0](e.data.c) }; wk.onerror = () => { for (const q of esp.values()) q[1](Error('lector')); esp.clear() } } const id = Math.random(), reloj=setTimeout(()=>{esp.delete(id);no(Error('tesela no respondió'))},15000);esp.set(id,[v=>{clearTimeout(reloj);ok(v)},e=>{clearTimeout(reloj);no(e)}]); wk.postMessage({ id, url: u }) })
+  const pedir = u => new Promise((ok, no) => { if (!wk) { wk = new Worker(new URL(globalThis.LECTOR32 || './teselas.js', import.meta.url)); wk.onmessage = e => { const q = esp.get(e.data.id); esp.delete(e.data.id); e.data.error ? q?.[1](Error(e.data.error)) : q?.[0](e.data.c) }; wk.onerror = () => { for (const q of esp.values()) q[1](Error('lector')); esp.clear() } } const id = Math.random(), reloj=setTimeout(()=>{esp.delete(id);no(Error('tesela no respondió'))},15000);esp.set(id,[v=>{clearTimeout(reloj);ok(v)},e=>{clearTimeout(reloj);no(e)}]); wk.postMessage({ id, url: u }) })
   const celda = (x, z) => { const k = Math.floor(x / CEL) + ',' + Math.floor(z / CEL); let c = celdas.get(k); if (!c) celdas.set(k, c = { k, x: (Math.floor(x / CEL) + .5) * CEL, z: (Math.floor(z / CEL) + .5) * CEL, ed: [], ca: [], ve: [], li: [], ag: [], pa: [], fa: [], ar: [], seg: null, o: null }); return c }
   const area = r => { let a = 0; for (let i = 0, n = r.length; i < n; i++) { const p = r[i], q = r[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1] } return a / 2 }
   const dentro = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > z !== r[j][1] > z && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c }
@@ -186,7 +188,7 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
         avisa?.('Comprobando punto de llegada…');
         // Construir/indexar primero una zona próxima pequeña. El mapa anterior queda intacto.
         let i=0;for(const c of ce){if(Math.hypot(c.x,c.z)>190)continue;construir(c);if(++i%4===0){await new Promise(r=>setTimeout(r));if(m!==gen)return null}}
-        const entrada=llegada32(ce,(x,z)=>sueloPeaton32.libre(x,z,.45));if(!entrada)return null;
+        const entrada=llegada32(ce,(x,z)=>sueloPeaton32.libre(x,z,.45))||abierta32(ce);if(!entrada)return null;
         const nE=ce.reduce((a,c)=>a+c.ed.length,0),a=Math.abs(lat0),campoNuevo=nE<40,terreno32=a>66?[tex('vereda.jpg'),1.5,1.6,1.7]:campoNuevo?(a>14&&a<33&&lon0>-20&&lon0<60||a<27&&a>18&&lon0<-68&&lon0>-71?[tex('estuco.jpg'),1.15,.82,.52]:[tex('pasto_foto.jpg'),1.25,.92,.95]):[tex('vereda.jpg'),.9,.9,.9];return {...entrada,terreno32,campoNuevo,edificios:nE,solicitado:{lat:marco.lat,lon:marco.lon},llegada:coord32(marco,entrada.px,entrada.pz)};
       },
       confirmar:r=>{

@@ -63,7 +63,6 @@ export function crearMar32({T,R,num,storage,puedeEntrar,alEntrar,alSalir,doc=doc
  const sim=crearInmersion(num,storage);let esc=null,t=0,entrada=false;const teclas=new Set(), pulsos=new Set();
  const root=doc.createElement('section');root.dataset.mar32Root='1';root.setAttribute('aria-label','Expedición marítima');
  const css=doc.createElement('style');css.textContent='body.mar32-activo > :not([data-mar32-root]):not([data-mar32-render]){visibility:hidden!important}[data-mar32-root]{position:fixed;inset:0;z-index:2147482000;pointer-events:none;color:white;font:14px system-ui,sans-serif}body.mar32-activo [data-mar32-root]{pointer-events:auto;touch-action:none}[data-mar32-root] button{pointer-events:auto;background:#092936e8;border:1px solid #87c5d4;border-radius:8px;color:white;padding:9px;margin:3px;touch-action:none;font:inherit}[data-mar32-root] button:focus-visible{outline:3px solid #fff}';doc.head.append(css);doc.body.append(root);R.domElement.dataset.mar32Render='1';
- const trigger=doc.createElement('button');trigger.textContent='Explorar el mar';trigger.hidden=true;trigger.style.cssText='position:absolute;right:10px;top:35%;max-width:130px';root.append(trigger);
  const panel=doc.createElement('div');panel.hidden=true;root.append(panel);
  const hud=doc.createElement('div');hud.style.cssText='position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));max-width:min(78%,420px);background:#041d2bd9;border-radius:10px;padding:10px';panel.append(hud);
  const título=doc.createElement('div');título.textContent='EXPEDICIÓN MARINA · Ficción inspirada en relatos chilotes';hud.append(título);
@@ -73,14 +72,13 @@ export function crearMar32({T,R,num,storage,puedeEntrar,alEntrar,alSalir,doc=doc
  function hold(text,key){const b=btn(text,()=>{});b.addEventListener('pointerdown',e=>{pulsos.add(key);b.setPointerCapture?.(e.pointerId);e.preventDefault()});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>pulsos.delete(key));return b}
  hold('↑ Avanzar','KeyW');hold('↓ Retroceder','KeyS');hold('← Girar','ArrowLeft');hold('→ Girar','ArrowRight');hold('Subir','Space');hold('Bajar','KeyC');btn('Examinar',()=>sim.examinar());const salida=btn('Volver seguro',()=>cerrar());salida.style.background='#6b2c32';
  function limpiar(){teclas.clear();pulsos.clear()}
- function abrir(){if(entrada||!puedeEntrar())return;try{esc=construirEscenaMar(T,num);alEntrar?.();sim.iniciar();entrada=true;t=0;doc.body.classList.add('mar32-activo');panel.hidden=false;trigger.hidden=true;root.setAttribute('tabindex','-1');root.focus();}catch(e){esc?.dispose();esc=null;sim.salir();doc.body.classList.remove('mar32-activo');panel.hidden=true;alSalir?.();entrada=false}}
- function cerrar(){if(!entrada)return;entrada=false;sim.salir();limpiar();esc?.dispose();esc=null;panel.hidden=true;doc.body.classList.remove('mar32-activo');alSalir?.();trigger.hidden=!puedeEntrar();if(!trigger.hidden)trigger.focus();}
- trigger.addEventListener('click',abrir);
+ function abrir(){if(entrada||!puedeEntrar())return false;try{esc=construirEscenaMar(T,num);alEntrar?.();sim.iniciar();entrada=true;t=0;doc.body.classList.add('mar32-activo');panel.hidden=false;root.setAttribute('tabindex','-1');root.focus();return true;}catch(e){esc?.dispose();esc=null;sim.salir();doc.body.classList.remove('mar32-activo');panel.hidden=true;alSalir?.();entrada=false;return false}}
+ function cerrar(){if(!entrada)return;entrada=false;sim.salir();limpiar();esc?.dispose();esc=null;panel.hidden=true;doc.body.classList.remove('mar32-activo');alSalir?.();root.blur?.();}
  function captura(e){if(!entrada||!['KeyW','KeyS','KeyA','KeyD','KeyC','KeyE','Space','ArrowLeft','ArrowRight','Escape'].includes(e.code))return;if(e.code==='Space'&&e.target?.tagName==='BUTTON')return;e.stopImmediatePropagation();e.preventDefault();if(e.type==='keyup')teclas.delete(e.code);else if(e.code==='Escape')cerrar();else if(e.code==='KeyE'&&!e.repeat)sim.examinar();else teclas.add(e.code)}
  win.addEventListener('keydown',captura,true);win.addEventListener('keyup',captura,true);win.addEventListener('blur',limpiar);
  doc.addEventListener('visibilitychange',limpiar);
  const down=k=>teclas.has(k)||pulsos.has(k);
- return {get activa(){return entrada},actualizarEntrada(){if(!entrada)trigger.hidden=!puedeEntrar()},abrir,cerrar,paso(dt){
+ return {get activa(){return entrada},abrir,cerrar,paso(dt){
   if(!entrada)return;sim.paso(dt,{avance:+down('KeyW')- +down('KeyS'),lateral:+down('KeyD')- +down('KeyA'),vertical:+down('Space')- +down('KeyC'),giro:+down('ArrowRight')- +down('ArrowLeft')});if(!sim.activa){cerrar();return}
   t+=Number.isFinite(dt)?Math.min(dt,.1):0;const e=sim.estado,[h,d]=sim.cerca(true);
   const rumbo=Math.atan2(-(h.x-e.x),-(h.z-e.z));const delta=Math.atan2(Math.sin(rumbo-e.rumbo),Math.cos(rumbo-e.rumbo));
@@ -89,3 +87,17 @@ export function crearMar32({T,R,num,storage,puedeEntrar,alEntrar,alSalir,doc=doc
   esc.actualizar(e,t,win.innerWidth,win.innerHeight);
  },dibujar(){if(!entrada||!esc)return false;R.setRenderTarget(null);R.clear();R.render(esc.S,esc.cam);return true}};
 }
+
+ // Entrada sólo desde orilla seca; no presume que una piscina o mapa sin cobertura es océano.
+ export function orillaMar32({pos,real,muelle=false}={}){
+   const {x,y,z}=pos||{};if(![x,y,z].every(Number.isFinite))return false;
+   if(!real)return muelle&&Math.abs(y)<.25&&Math.abs(x)>=2.8&&Math.abs(x)<=4.5&&z>=8&&z<=17.5;
+   if(Math.abs(y)>.25||real.bajoTecho(pos)||!real.peatonLibre(x,z)||real.enAgua(x,z)||Math.abs(real.altura(x,z))>.25)return false;
+   for(let i=0;i<8;i++){
+     const a=i*Math.PI/4,dx=Math.cos(a),dz=Math.sin(a);
+     const agua=(d,l=0)=>{const px=x+dx*d-dz*l,pz=z+dz*d+dx*l;return real.enAgua(px,pz)&&real.altura(px,pz)<-.5};
+     if(agua(2.5)&&agua(5)&&agua(12)&&agua(20,4)&&agua(20,-4))return true;
+   }
+   return false;
+ }
+ 
