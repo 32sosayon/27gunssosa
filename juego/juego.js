@@ -199,8 +199,27 @@ const mAO = sm(`uniform sampler2D d;uniform mat4 ip;uniform vec2 px;uniform floa
 if (CFG.seco) lluvia?.geometry.setDrawRange(0, 0)
 let negro = 0, q = 1, W = 2, H = 2, enEsp = false, nube = 0, cargado = false, viaje = 0
 const esp = crearEspacio(R, TL)
-function talla() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, CFG.real ? AJ.calidad === 2 ? 2 : 1.75 : 1.5) * (AJ.calidad === 2 ? 1 : q); R.setPixelRatio(d); R.setSize(w, h, false); W = w * d | 0; H = h * d | 0; rt.setSize(W, H); br.forEach((b, i) => b.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); espejo.setSize(W >> 1, H >> 1); rAO.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); cam.aspect = w / h; cam.updateProjectionMatrix(); mF.uniforms.as.value = w / h }
-addEventListener('resize', talla)
+let ultimoAncho32=0,ultimoAlto32=0,ultimaEscala32=0,pendienteTam32=false
+function talla(){
+  pendienteTam32=false
+  const w=innerWidth,h=innerHeight
+  if(!(w>0&&h>0))return
+  const d=Math.min(devicePixelRatio||1,CFG.real?(AJ.calidad===2?2:1.75):1.5)*(AJ.calidad===2?1:q)
+  if(w===ultimoAncho32&&h===ultimoAlto32&&d===ultimaEscala32)return
+  const escala=Math.max(d,1/w,1/h)
+  R.setDrawingBufferSize(w,h,escala)
+  W=Math.floor(w*escala);H=Math.floor(h*escala)
+  rt.setSize(W,H)
+  br.forEach((b,i)=>b.setSize(Math.max(2,W>>(i+1)),Math.max(2,H>>(i+1))))
+  espejo.setSize(Math.max(1,W>>1),Math.max(1,H>>1))
+  rAO.setSize(Math.max(2,W>>1),Math.max(2,H>>1))
+  cam.aspect=w/h;cam.updateProjectionMatrix();mF.uniforms.as.value=w/h
+  ultimoAncho32=w;ultimoAlto32=h;ultimaEscala32=d
+}
+addEventListener('resize',()=>{if(!pendienteTam32){
+  pendienteTam32=true
+  requestAnimationFrame(()=>{if(pendienteTam32)talla()})
+}})
 const pase = (m, d) => { pant.material = m; R.setRenderTarget(d); R.render(ps, oc) }
 const bal = new T.Vector4(), clipP = new T.Plane(V3(0, 1, 0), -.03)
 function espejar() { if (SUP) return; const f = V3(0, 0, -1).applyQuaternion(cam.quaternion), u = V3(0, 1, 0).applyQuaternion(cam.quaternion), p = cam.position; camE.fov = cam.fov; camE.near = .1; camE.far = 220; camE.aspect = cam.aspect; camE.position.set(p.x, -p.y, p.z); f.y *= -1; u.y *= -1; camE.up.copy(u); camE.lookAt(camE.position.clone().add(f)); camE.updateProjectionMatrix(); camE.updateMatrixWorld()
@@ -694,12 +713,45 @@ function colocar(r, lat, lon) {
   cielo.poner(lat,lon);REAL = true; real.mostrar(true); cielo.mostrar(true); vida.g.visible = true; crimen.activar(true); if (AJ.sonido && navigator.userActivation?.hasBeenActive !== false) cielo.suena(); J.alt = J.vy = 0; aviso(CFG.real ? cielo.texto() : ''); BAJA[0] = lat; BAJA[1] = lon; S.fog.density = .0052; cam.far = 900; OV.visible = false; OV.userData.no = 0; reloj = 0
   const c = Math.cos(r.dir), s = Math.sin(r.dir), l = r.ancho / 2; J.enAuto = false; J.sec = J.silla = null; J.vel.set(0, 0, 0); J.pos.set(r.px,0,r.pz); J.dir = r.dir; mira.y = r.dir + Math.PI; mira.p = .06; C.pos.set(r.x + s * 6 + c * (l - 1.3), 0, r.z + c * 6 - s * (l - 1.3)); C.dir = r.dir; C.v = 0; cp.set(J.pos.x - s * 2.3, 1.8, J.pos.z - c * 2.3); cm.set(J.pos.x + s * 3, 1.4, J.pos.z + c * 3); nube = 1; $('ini').hidden = true; $('nav').hidden = true; libre(); aviso('Punto seleccionado: '+lat.toFixed(5)+', '+lon.toFixed(5)+' · Llegada cartográfica a '+Math.round(r.desvio)+' m. © OpenStreetMap / OpenFreeMap.',7);return r }
 function salirReal() { REAL = false; real.mostrar(false); cielo.mostrar(false); vida.g.visible = false; crimen.activar(false); solL.intensity = 0; amb.color.copy(casaB.amb[0]); amb.groundColor.copy(casaB.amb[1]); amb.intensity = casaB.amb[2]; S.fog.color.copy(casaB.fog); lluvia?.geometry.setDrawRange(0, CFG.seco ? 0 : Infinity); for (const o of ocultos) o.visible = true; S.fog.density = casaB.niebla; cam.far = casaB.far; BAJA[0] = casaB.baja[0]; BAJA[1] = casaB.baja[1]; FR.position.x = FR.userData.x; FR.position.y = 0; calB.hidden = true; C.pos.set(...(CFG.cpos || [3.1, 0, -9.2])); C.dir = CFG.cdir ?? 2.75; C.v = 0; OV.visible = false }
-let ant = 0, med = 16, cu = 0
+let ant=null,med=0,tiempoRapido32=0,tiempoLento32=0,espera32=0
+function reiniciarReloj32(){
+  ant=null;med=0;tiempoRapido32=tiempoLento32=0;espera32=400
+}
+document.addEventListener('visibilitychange',reiniciarReloj32)
+addEventListener('pageshow',reiniciarReloj32)
+function adaptar32(ms){
+  if(AJ.calidad===2||cargaMapa32||ms<=0||ms>150){
+    med=tiempoRapido32=tiempoLento32=0;return
+  }
+  if(espera32>0){espera32-=ms;return}
+  med=med?lerp(med,ms,1-Math.exp(-ms/350)):ms
+  tiempoLento32=med>36?tiempoLento32+ms:0
+  tiempoRapido32=med<18?tiempoRapido32+ms:0
+  if(tiempoLento32<850&&tiempoRapido32<3000)return
+  const nuevo=cl(Math.round((q+(tiempoLento32>=850?-.1:.05))*100)/100,.4,1)
+  tiempoRapido32=tiempoLento32=0
+  if(nuevo!==q){q=nuevo;med=0;espera32=600;talla()}
+}
+function simular32(dt){
+  const n=dt>.050001?2:1
+  for(let i=0;i<n;i++){
+    if(enEsp||mar32.activa||cargaMapa32||!cargado)break
+    paso(dt*TR.lento/n)
+  }
+}
 const puedeMar32=()=>cargado&&!cargaMapa32&&!bajando&&modo==='juego'&&!enEsp&&!sube&&!sis?.abierto&&!J.enAuto&&!J.sec&&!J.silla&&Math.abs(J.alt||0)<.1&&!SUP&&(REAL&&J.pos.y<-.5||orillaMar32({pos:J.pos,real:REAL?real:null,muelle:!!CFG.mar&&String(NUM)==='32'}));
 const mar32 = crearMar32({T,R,num:String(NUM),storage:(()=>{try{return localStorage}catch{return null}})(),puedeEntrar:puedeMar32,alEntrar:()=>{modo='mar32';J.vel.set(0,0,0);for(const k in K)K[k]=0;limpiaTouch32();document.exitPointerLock?.()},alSalir:()=>{if(modo==='mar32')modo='juego';for(const k in K)K[k]=0;toque.x=toque.y=0}});
 let mvX = 0, mvY = 0, eV = -1
 function pasoEsp(dt) { esp.paso(dt); pasoBum(dt); minimapa(dt); if (nave) { nave.paso(dt, esp.cam, esp.est.ojo, esp.viajando(), mvX, mvY); mvX *= Math.exp(-6 * dt); mvY *= Math.exp(-6 * dt); coh.paso(dt) } const v = esp.viajando() ? 1 : 0; if (v !== eV) { eV = v; bloqueos() } }
-function bucle(t) { requestAnimationFrame(bucle); const r = t - ant; ant = t; if (r > 0 && r < 300) med = lerp(med, r, .05); const dt = Math.min(.05, r / 1000 || .016); actualizaTelefono32();if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { paso(dt * TR.lento); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibuja(); if (++cu > 70) { cu = 0; const o = q; if (med > 36 && q > .45) q -= .12; else if (med < 18 && q < 1) q += .06; q = cl(q, .4, 1); if (o !== q) talla() } }
+function bucle(t){
+ requestAnimationFrame(bucle)
+ if(document.hidden){reiniciarReloj32();return}
+ const r=ant===null?0:t-ant
+ ant=t
+ if(pendienteTam32)talla()
+ adaptar32(r)
+ const dt=r>0&&r<=200?Math.min(.1,r/1000):1/60
+ actualizaTelefono32();if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { simular32(dt); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibuja(); }
 const num = (x, d = 0) => x.toLocaleString('es-CL', { maximumFractionDigits: d })
 const GRU = [['sistema', 'Sistema solar'], ['estrellas', 'Estrellas y otros planetas'], ['raros', 'Agujeros negros y supernova'], ['galaxias', 'Galaxias']], bEsp = {}
 const lejosTxt = al => al >= 1e6 ? num(al / 1e6, al < 1e7 ? 2 : 0) + ' millones de años luz' : num(al, al < 100 ? 1 : 0) + ' años luz'
