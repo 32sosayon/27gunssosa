@@ -96,9 +96,80 @@ const sombraDe = o => { const l = []; o.traverse(m => m.isMesh && l.push(m)); fo
       T.Object3D.prototype.updateMatrix.call(this)
     }
     m.parent.add(s); s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale) } }
+// Taller local. Los créditos son del personaje, no del saldo de la ciudad.
+const taller32 = (() => {
+  const catalogo = {
+    '27': [['Cancha','#174638','#e6daba','#ebad36'],['Asfalto','#282c30','#10141c','#efca5a']],
+    '509': [['Granate','#811731','#191519','#f9c8ab'],['Medianoche','#151223','#292139','#ff668c']],
+    '32': [['Órbita','#382766','#191e32','#7de6ee'],['Bruma','#b6c7cf','#29344b','#b99aff']]
+  }[NUM] || []
+  const clave = 'taller.v1.' + NUM
+  let saldo = 1, compras = 0, metros = 0, persistente = true
+  try {
+    const d = JSON.parse(localStorage.getItem(clave))
+    if (d && Number.isInteger(d.saldo) && d.saldo >= 0 && d.saldo <= 9 &&
+        Number.isInteger(d.compras) && d.compras >= 0 && d.compras <= 3) {
+      saldo = d.saldo
+      compras = d.compras
+    }
+  } catch { persistente = false }
+  function guardar() {
+    try { localStorage.setItem(clave, JSON.stringify({saldo, compras})) }
+    catch { persistente = false }
+  }
+  const preparados = new WeakSet()
+  function material(m) {
+    if (!m?.normalMap || !m.normalScale || preparados.has(m)) return
+    preparados.add(m)
+    // GLTFLoader puede haber invertido Y para mallas sin tangentes.
+    const fuerza = ({Poleron:.62, Pantalon:.56, JockeyTela:.45})[m.name] ?? .5
+    m.normalScale.multiplyScalar(fuerza)
+  }
+  function caminar(d) {
+    if (compras === 3 || saldo >= 9 || !(d > 0 && d <= 2)) return
+    metros += d
+    if (metros >= 100) { metros -= 100; saldo++; guardar() }
+  }
+  function panel(c) {
+    if (!catalogo.length) return
+    const caja = document.createElement('div')
+    caja.className = 'f'
+    caja.style.flexWrap = 'wrap'
+    const titulo = document.createElement('small')
+    titulo.style.width = '100%'
+    titulo.textContent = (compras === 3 ? 'Colección completa' : 'Taller · '+saldo+' fichas · +1 cada 100 m a pie') + (persistente ? '' : ' · Solo sesión')
+    caja.append(titulo)
+    catalogo.forEach(([nombre,top,base,acento],i) => {
+      const b = document.createElement('button'), bit = 1 << i
+      b.type = 'button'
+      b.style.borderBottom = '3px solid '+acento
+      b.textContent = nombre + (compras & bit ? ' · Usar' : ' · Comprar 1')
+      b.disabled = !(compras & bit) && !saldo
+      b.onclick = () => {
+        if (!(compras & bit)) {
+          if (!saldo) return
+          saldo--
+          compras |= bit
+          guardar()
+        }
+        Object.assign(ropa.c,{Poleron:top,Pantalon:base,Estampa:acento,JockeyTela:base,
+          JockeyLinea1:acento,JockeyLinea2:top,ZapatillaA:base,ZapatillaB:acento})
+        ropa.numero = 'si'
+        rp.cabeza = 0
+        vestir()
+        guardarRopa()
+        pintarRopero()
+      }
+      caja.append(b)
+    })
+    c.append(caja)
+  }
+  return {material, caminar, panel}
+})()
+
 async function cargar() {
   const G = new GLTFLoader(), [p, a] = await Promise.all([G.loadAsync('./sosa.glb'), G.loadAsync('./auto.glb')])
-  J.obj.add(p.scene); p.scene.traverse(o => { if (o.isBone) J.h[o.name.replace('mixamorig', '')] = o; if (o.isMesh) { o.frustumCulled = false; o.material.envMap = cubo.texture; o.material.envMapIntensity = o.material.name === 'Metal' ? 1.6 : .22; o.material.normalScale?.setScalar(.5) } })
+  J.obj.add(p.scene); p.scene.traverse(o => { if (o.isBone) J.h[o.name.replace('mixamorig', '')] = o; if (o.isMesh) { o.frustumCulled = false; o.material.envMap = cubo.texture; o.material.envMapIntensity = o.material.name === 'Metal' ? 1.6 : .22; taller32.material(o.material) } })
   J.huesos32=Object.values(J.h); for (const b of J.huesos32) b.userData.q = b.quaternion.clone(); p.scene.updateWorldMatrix(true, true); sombraDe(p.scene); prepararRopa(p.scene);telefonoMano32=crearTelefonoMano32(T,J)
   const ms = (c, r, m, e = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, envMap: cubo.texture, envMapIntensity: 1.5, ...e })
   const M = { pintura: new T.MeshPhysicalMaterial({ color: CFG.auto || 0x8b9396, roughness: .31, metalness: .62, clearcoat: 1, clearcoatRoughness: .13, envMap: cubo.texture, envMapIntensity: 1.4 }), negro: ms(0x0a0b0c, .35, .3), vidrio: ms(0x10181c, .07, 0, { transparent: true, depthWrite: false, opacity: .42, envMapIntensity: 1.35 }), goma: ms(0x0b0b0c, .85, 0), llanta: ms(0x8d9498, .3, 1), cromo: ms(0xd5dadd, .1, 1), interior: ms(0x121314, .8, .1), rojo: ms(0x3a0508, .7, 0), freno: ms(0x2a0204, .3, 0, { emissive: 0xff0818, emissiveIntensity: 5 }), foco: ms(0xffffff, .2, 0, { emissive: 0xdff2ff, emissiveIntensity: 6 }), senal: ms(0x3a1a02, .4, 0, { emissive: 0xff8a10, emissiveIntensity: .6 }) }; C.freno = M.freno
@@ -145,7 +216,7 @@ function locomocion32(){
   if(d>.00001)s.fase+=tau*d/ciclo;return s;
  }};
 }return {avanceValido32,ciclo32:locomocion32()};})();
-function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) { const ciclo=ciclo32.paso(dt,distancia32,pasos32&&!sent&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18)); const v=ciclo.vel,k=ciclo.peso,run=ciclo.run; const am=(.27+.32*run)*k; J.fase=ciclo.fase; J.gi = lerp(J.gi || 0, cl(Math.atan2(Math.sin(J.dir - (J.d0 ?? J.dir)), Math.cos(J.dir - (J.d0 ?? J.dir))) / Math.max(.001, dt), -4, 4) * v, 1 - Math.exp(-6 * dt)); J.d0 = J.dir; J.ac = lerp(J.ac || 0, (v - (J.v0 ?? v)) / Math.max(.001, dt), 1 - Math.exp(-5 * dt)); J.v0 = v; const flota = (REAL || SUP) && !J.enAuto && !J.sec && (TR.vuela && J.alt > .6 || REAL && J.pos.y < -.5 && !(J.alt > .3)), air = flota ? 0 : cl((J.alt || 0) * 3, 0, 1); const f = J.fase, s = Math.sin(f), t = performance.now() / 1000, re = Math.sin(t * 1.5) * .012, w = Math.sin(t * .45) * (1 - k)
+function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false) { const pie32=pasos32&&!sent&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18); if(pie32 && modo==="juego" && !TR.vuela) taller32.caminar(distancia32); const ciclo=ciclo32.paso(dt,distancia32,pie32); const v=ciclo.vel,k=ciclo.peso,run=ciclo.run; const am=(.27+.32*run)*k; J.fase=ciclo.fase; J.gi = lerp(J.gi || 0, cl(Math.atan2(Math.sin(J.dir - (J.d0 ?? J.dir)), Math.cos(J.dir - (J.d0 ?? J.dir))) / Math.max(.001, dt), -4, 4) * v, 1 - Math.exp(-6 * dt)); J.d0 = J.dir; J.ac = lerp(J.ac || 0, (v - (J.v0 ?? v)) / Math.max(.001, dt), 1 - Math.exp(-5 * dt)); J.v0 = v; const flota = (REAL || SUP) && !J.enAuto && !J.sec && (TR.vuela && J.alt > .6 || REAL && J.pos.y < -.5 && !(J.alt > .3)), air = flota ? 0 : cl((J.alt || 0) * 3, 0, 1); const f = J.fase, s = Math.sin(f), t = performance.now() / 1000, re = Math.sin(t * 1.5) * .012, w = Math.sin(t * .45) * (1 - k)
   for (const b of J.huesos32) b.quaternion.copy(b.userData.q); J.obj.updateMatrixWorld(true); const de = 1 - sent
   gira('Hips', 0, 1, 0, s * .09 * k * de); gira('Hips', 0, 0, 1, (-J.gi * .018 + Math.cos(f) * .035 * k * (1 - run)) * de); gira('Hips', 1, 0, 0, cl(J.ac * .012, -.10, .13) * de); gira('Hips', 0, 0, 1, w * .018 * de); gira('Spine1', 0, 1, 0, -s * .14 * k * de); gira('Spine', 1, 0, 0, (.02 + .05 * k + .16 * run) * de - .48 * sent); gira('Spine1', 1, 0, 0, re - .03 * de); gira('Neck', 1, 0, 0, .04 * de + .34 * sent)
   for (const [n, sg] of LD) { const q = sg > 0 ? s : -s, p = sg > 0 ? f : f + Math.PI, dob = Math.max(0, Math.sin(p + 2.1)); gira(n + 'UpLeg', 1, 0, 0, (-q * am + (sg > 0 ? -.75 : .15) * air) * de + .02); gira(n + 'Leg', 1, 0, 0, ((dob * (.95 + .7 * run) + .06) * k * (1 - air) + .04 + .95 * air * (sg > 0 ? 1 : .6)) * de); gira(n + 'Foot', 1, 0, 0, (q * (.10+.12*run) - dob * (.11+.14*run)) * k * de)
@@ -878,7 +949,7 @@ const PRENDAS_DESGASTE32=['Poleron','Polera','Pantalon','Puno','PunoRaya','Zapat
 function desgasteRopa32(){const mezcla=cosmetica32.mezclaRopaConPolvo();for(const k of PRENDAS_DESGASTE32)if(rp.mat[k]&&rp.ini[k])rp.mat[k].color.set(ropa.c[k]||rp.ini[k]).lerp(new T.Color('#898077'),mezcla)}
 function vestir() { rp.raiz.traverse(m => { if (!m.isMesh) return; const p = (m.userData.de || m).userData.prenda; m.visible = (!p || p === ropa.gorro || p === ropa.lentes) && (ropa.numero || !['Estampa', 'JockeyNumero'].includes((m.userData.de || m).material.name)) }); for (const k in rp.mat) rp.mat[k].color.set(ropa.c[k] || rp.ini[k]); rp.mat.JockeyNumero?.color.copy(rp.mat.Estampa && ropa.c.Estampa ? rp.mat.Estampa.color : new T.Color('#e8e8e4')); desgasteRopa32() }
 function guardarRopa() { try { localStorage.setItem('ropa' + NUM, JSON.stringify(ropa)) } catch { } }
-function pintarRopero() { const c = $('ropc'); c.textContent = ''; for (const k in PREN) { const f = document.createElement('div'); f.className = 'f'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', PREN[k].n); for (const v in PREN[k].op) { if (['Sombrero', 'Jockey', 'Lentes'].includes(v) && !rp.hay.has(v)) continue; const b = document.createElement('button'); b.textContent = PREN[k].op[v]; b.setAttribute('aria-pressed', ropa[k] === v); b.onclick = () => { ropa[k] = v; rp.cabeza = 1; vestir(); guardarRopa(); pintarRopero(); [...$('ropc').querySelectorAll('button')].find(x => x.textContent === PREN[k].op[v])?.focus() }; f.append(b) } c.append(f) }
+function pintarRopero() { const c = $('ropc'); c.textContent = ''; taller32.panel(c); for (const k in PREN) { const f = document.createElement('div'); f.className = 'f'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', PREN[k].n); for (const v in PREN[k].op) { if (['Sombrero', 'Jockey', 'Lentes'].includes(v) && !rp.hay.has(v)) continue; const b = document.createElement('button'); b.textContent = PREN[k].op[v]; b.setAttribute('aria-pressed', ropa[k] === v); b.onclick = () => { ropa[k] = v; rp.cabeza = 1; vestir(); guardarRopa(); pintarRopero(); [...$('ropc').querySelectorAll('button')].find(x => x.textContent === PREN[k].op[v])?.focus() }; f.append(b) } c.append(f) }
   const g = document.createElement('div'); g.id = 'col'; for (const [m, n, de] of PINT) { if (!rp.mat[m] || de && de !== ropa.gorro && de !== ropa.lentes && de !== ropa.numero) continue; const l = document.createElement('label'), i = document.createElement('input'); i.type = 'color'; i.value = ropa.c[m] || rp.ini[m]; i.oninput = () => { ropa.c[m] = i.value; rp.cabeza = de ? 1 : 0; vestir(); guardarRopa() }; i.onfocus = () => { rp.cabeza = de ? 1 : 0 }; l.append(i, CFG.prendas?.[m] || n); g.append(l) } c.append(g) }
 const TONOS = ['#0d0d0f', '#f1efe8', '#c4161c', '#0f6b3a', '#1c3f94', '#e8b21c', '#6b2fa0', '#e0669b', '#5a3a22', '#8d9296', '#0f8f94', '#e2601a']
 function azar() { const t = () => TONOS[Math.random() * TONOS.length | 0]; for (const [m] of PINT) if (m !== 'Metal' && m !== 'Gorro') ropa.c[m] = t(); ropa.c.Metal = Math.random() < .5 ? '#d9a441' : '#c9ccd1'; vestir(); guardarRopa(); pintarRopero() }
