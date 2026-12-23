@@ -93,7 +93,7 @@ async function cargar() {
   J.obj.add(p.scene); p.scene.traverse(o => { if (o.isBone) J.h[o.name.replace('mixamorig', '')] = o; if (o.isMesh) { o.frustumCulled = false; o.material.envMap = cubo.texture; o.material.envMapIntensity = o.material.name === 'Metal' ? 1.6 : .22; o.material.normalScale?.setScalar(.5) } })
   for (const b of Object.values(J.h)) b.userData.q = b.quaternion.clone(); p.scene.updateWorldMatrix(true, true); sombraDe(p.scene); prepararRopa(p.scene);telefonoMano32=crearTelefonoMano32(T,J)
   const ms = (c, r, m, e = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, envMap: cubo.texture, envMapIntensity: 1.5, ...e })
-  const M = { pintura: new T.MeshPhysicalMaterial({ color: CFG.auto || 0x8b9396, roughness: .34, metalness: .85, clearcoat: 1, clearcoatRoughness: .05, envMap: cubo.texture, envMapIntensity: 2.2 }), negro: ms(0x0a0b0c, .35, .3), vidrio: ms(0x05080a, .05, .2, { transparent: true, depthWrite: false, opacity: .42, envMapIntensity: 2.4 }), goma: ms(0x0b0b0c, .85, 0), llanta: ms(0x8d9498, .3, 1), cromo: ms(0xd5dadd, .1, 1), interior: ms(0x121314, .8, .1), rojo: ms(0x3a0508, .7, 0), freno: ms(0x2a0204, .3, 0, { emissive: 0xff0818, emissiveIntensity: 5 }), foco: ms(0xffffff, .2, 0, { emissive: 0xdff2ff, emissiveIntensity: 6 }), senal: ms(0x3a1a02, .4, 0, { emissive: 0xff8a10, emissiveIntensity: .6 }) }; C.freno = M.freno
+  const M = { pintura: new T.MeshPhysicalMaterial({ color: CFG.auto || 0x8b9396, roughness: .31, metalness: .62, clearcoat: 1, clearcoatRoughness: .13, envMap: cubo.texture, envMapIntensity: 1.4 }), negro: ms(0x0a0b0c, .35, .3), vidrio: ms(0x10181c, .07, 0, { transparent: true, depthWrite: false, opacity: .42, envMapIntensity: 1.35 }), goma: ms(0x0b0b0c, .85, 0), llanta: ms(0x8d9498, .3, 1), cromo: ms(0xd5dadd, .1, 1), interior: ms(0x121314, .8, .1), rojo: ms(0x3a0508, .7, 0), freno: ms(0x2a0204, .3, 0, { emissive: 0xff0818, emissiveIntensity: 5 }), foco: ms(0xffffff, .2, 0, { emissive: 0xdff2ff, emissiveIntensity: 6 }), senal: ms(0x3a1a02, .4, 0, { emissive: 0xff8a10, emissiveIntensity: .6 }) }; C.freno = M.freno
   C.pint = M.pintura; uniformePolvo32=instalarPolvoAuto32(C.pint);actualizaPolvo32(); a.scene.rotation.y = 0; C.obj.add(a.scene); a.scene.traverse(o => { if (o.isMesh) o.material = M[o.material.name] || (/^Paint 1/.test(o.material.name) ? M.pintura : /^Paint 2/.test(o.material.name) ? M.negro : M.interior) }); for (const n of ['FL', 'FR', 'RL', 'RR']) { const r = a.scene.getObjectByName(n), e = new T.Group(); r.parent.add(e); e.position.copy(r.position); e.add(r); r.position.set(0, 0, 0); C.ruedas.push([e, r, n[0] === 'F']) } C.puerta = { 1: a.scene.getObjectByName('PL'), '-1': a.scene.getObjectByName('PR') }; sombraDe(a.scene)
   // haz de luz de los focos sobre el suelo
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (const x of [100, 156]) { const q = g.createRadialGradient(x, 210, 4, x, 120, 120); q.addColorStop(0, 'rgba(225,240,255,.85)'); q.addColorStop(1, 'rgba(225,240,255,0)'); g.fillStyle = q; g.globalCompositeOperation = 'lighter'; g.fillRect(0, 0, 256, 256) }
@@ -419,15 +419,67 @@ if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null },
 const pal = $('pal'), pm = e => { const r = pal.getBoundingClientRect(); toque.x = cl((e.clientX - r.left - 60) / 50, -1, 1); toque.y = cl((e.clientY - r.top - 60) / 50, -1, 1) }; pal.onpointerdown = e => { pal.setPointerCapture(e.pointerId); pm(e); pal.onpointermove = pm }; pal.onpointerup = pal.onpointercancel = () => { pal.onpointermove = null; toque.x = toque.y = 0 }; $('acc').onclick = subir
 // choques: cajas en planta [x0,z0,x1,z1]
 let cosas = null; const caja = CFG.cajas || [[-64, 8.55, 64, 20], [-64, -40, -24.3, -8.5], [24.3, -40, 64, -8.5], [-25, -40, 25, -37.4], [-9.6, -34, -5, -26.9], [2.1, -34, 9.6, -26.9], [-6.1, -18.4, -5.1, -9.6], [5.1, -18.4, 6.1, -9.6], [19.2, -8.6, 19.8, -6.6], [23.2, -26, 23.6, -6], [-23.6, -27, -23.2, -13]]
+
+// Paso corto para conducción terrestre. Unidades en metros y segundos.
+function rodar32(dt, f, l, freno, lluvia, limite, libre) {
+  const n = Math.max(1, Math.ceil(dt * 90)), h = dt / n
+  const agarre = 9.81 * (.96 - .36 * lluvia)
+  let impacto = 0
+  for (let i=0; i<n; ++i) {
+    const u = Math.abs(C.v), opuesto = f * C.v < 0
+    const motor = freno || opuesto ? 0 : f * (C.ac || 5.5)
+    const resist = .14 + .00036 * u*u + (freno ? .9*agarre : opuesto ? .9*agarre*Math.abs(f) : 0)
+    const ax = cl(motor, -.85*agarre, .85*agarre)
+    const v = C.v + ax*h
+    const nueva = Math.sign(v)*Math.max(0, Math.abs(v)-resist*h)
+    const longitudinal = Math.min(agarre, Math.abs(nueva-C.v)/h)
+    const lateral = Math.sqrt(Math.max(0, agarre*agarre-longitudinal*longitudinal))
+    C.v = cl(nueva, -Math.min(5,limite), limite)
+    C.giro = lerp(C.giro, -l*.55/(1+u*.07), 1-Math.exp(-6*h))
+    const curvatura = lateral/Math.max(.01,C.v*C.v)
+    C.dir += cl(Math.tan(C.giro)/2.8,-curvatura,curvatura)*C.v*h
+    const dx = Math.sin(C.dir), dz = Math.cos(C.dir)
+    C.pos.x += dx*C.v*h
+    C.pos.z += dz*C.v*h
+    if (libre) continue
+    const x=C.pos.x, y=C.pos.y, z=C.pos.z
+    choca(C.pos,1.25)
+    C.pos.y=y
+    const nx=C.pos.x-x, nz=C.pos.z-z, d=Math.hypot(nx,nz)
+    if (d>1e-6) {
+      const normal=-(dx*nx+dz*nz)/d
+      const entrada=C.v*normal
+      if (entrada>0) {
+        impacto=Math.max(impacto,entrada)
+        C.v *= Math.sqrt(Math.max(0,1-normal*normal))
+      }
+    }
+  }
+  return impacto
+}
+
 function choca(p, r, camara) { if (!camara && TR.fant && p === J.pos) return; if (SUP) { mundos.choca(p, r, camara); if (!camara) coh.choca(p, r); return } if (!camara) coh?.choca(p, r); if (REAL) return real.choca(p, r, camara); p.x = cl(p.x, -60, 60); for (const [a, b, c, d, bajo] of cosas ? caja.concat(cosas.cajas) : caja) { if (camara && bajo) continue; const x = cl(p.x, a, c), z = cl(p.z, b, d), dx = p.x - x, dz = p.z - z, l = Math.hypot(dx, dz); if (l < r) { if (l > 1e-4) { p.x = x + dx / l * r; p.z = z + dz / l * r } else { const s = [p.x - a, c - p.x, p.z - b, d - p.z], i = s.indexOf(Math.min(...s)); if (i < 2) p.x = i ? c + r : a - r; else p.z = i > 2 ? d + r : b - r } } } }
 const alturaSuelo = (x, z) => SUP ? mundos.altura(x, z) : REAL ? real.altura(x, z) : CFG.alturas ? CFG.alturas.reduce((h, b) => x > b[0] && x < b[2] && z > b[1] && z < b[3] ? b[4] : h, 0) : CFG.lugares ? 0 : z > 5.1 || (z < -5 && Math.abs(x) > 24) ? .14 : z < -5 ? .012 : 0
 const ang = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t, cp = V3(4, 1.6, -4), cm = V3(0, 1.4, -12), v1 = V3(), v2 = V3(); let rol = 0
 function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - toque.y, l = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + toque.x, on = modo === 'juego' && !sis?.abierto, OTRO = REAL || !!SUP
   const cxPolvo32=C.pos.x,czPolvo32=C.pos.z;let distancia32=0; if (on && !J.enAuto && !J.sec && !J.silla) { const ax32=J.pos.x,az32=J.pos.z; const m = Math.min(1, Math.hypot(f, l)), vmax = (K.ShiftLeft || K.ShiftRight || m > .95 && toque.y < -.9 ? 5.4 : 1.75) * m * (REAL && J.pos.y < -.5 ? .55 : 1) * TR.vel * (TR.vuela && J.alt > .6 ? 3.2 : 1)*salud32.factorMovimiento(); let tx = 0, tz = 0; if (m > .08) { const a = Math.atan2(-l, f) + mira.y; tx = -Math.sin(a) * vmax; tz = -Math.cos(a) * vmax; J.dir = ang(J.dir, a + Math.PI, 1 - Math.exp(-9 * dt)) } const k = 1 - Math.exp(-(m > .08 ? 6 : 9) * dt); J.vel.x = lerp(J.vel.x, tx, k); J.vel.z = lerp(J.vel.z, tz, k); J.pos.addScaledVector(J.vel, dt); choca(J.pos, .32); const d = v1.copy(J.pos).sub(C.pos); d.y = 0; if (d.length() < 1.7) { d.setLength(1.7); J.pos.x = C.pos.x + d.x; J.pos.z = C.pos.z + d.z } distancia32=avanceValido32(J.pos.x-ax32,J.pos.z-az32,J.vel.x,J.vel.z,dt); }
-  if (on && J.enAuto && !J.sec) { if (REAL && !TR.autov && alturaSuelo(C.pos.x, C.pos.z) < -.5) { C.v *= Math.exp(-2.4 * dt); if ((C.hu = (C.hu || 0) + dt) > 2.6) { C.hu = 0; C.v = 0; J.enAuto = false; J.pos.set(C.pos.x + Math.cos(C.dir) * 2.6, -1.05, C.pos.z - Math.sin(C.dir) * 2.6); aviso('El auto se hundió. Pide otro desde el teléfono.', 5) } } else C.hu = 0; C.v += (f * (f * C.v < 0 ? 13 : C.ac || 5.5) - C.v * .32 - Math.sign(C.v) * Math.min(Math.abs(C.v), .5)) * dt; C.v = cl(C.v, -5, (C.vm || 20) * (REAL && crimen.dano >= 100 ? 0 : REAL ? 1 - crimen.dano * .004 : 1)); if (K.Space && !(REAL && TR.autov)) C.v *= Math.exp(-3 * dt); C.giro = lerp(C.giro, -l * .55 / (1 + Math.abs(C.v) * .07), 1 - Math.exp(-6 * dt)); C.dir += Math.tan(C.giro) * C.v / 2.8 * dt; C.pos.x += Math.sin(C.dir) * C.v * dt; C.pos.z += Math.cos(C.dir) * C.v * dt; v2.copy(C.pos); if (!(REAL && TR.autov && C.pos.y > 14)) choca(C.pos, 1.25); C.pos.y = v2.y; if (v2.distanceTo(C.pos) > .01) { trauma = Math.min(1, trauma + Math.abs(C.v) * .04); if (REAL) crimen.golpe(C.v); C.v *= .55 } mira.y = ang(mira.y, C.dir + Math.PI, 1 - Math.exp(-(arr || document.pointerLockElement ? .8 : 2) * dt)) }
+  if (on && J.enAuto && !J.sec) { if (REAL && !TR.autov && alturaSuelo(C.pos.x, C.pos.z) < -.5) { C.v *= Math.exp(-2.4 * dt); if ((C.hu = (C.hu || 0) + dt) > 2.6) { C.hu = 0; C.v = 0; J.enAuto = false; J.pos.set(C.pos.x + Math.cos(C.dir) * 2.6, -1.05, C.pos.z - Math.sin(C.dir) * 2.6); aviso('El auto se hundió. Pide otro desde el teléfono.', 5) } } else C.hu = 0; 
+    const vuelo=REAL && TR.autov
+    const humedad=SUP || vuelo ? 0 : REAL ? cl(cielo.est?.ll || 0,0,1) : CFG.lluvia ? 1 : 0
+    const vmax=(C.vm || 20)*(REAL && crimen.dano>=100 ? 0 : REAL ? 1-crimen.dano*.004 : 1)
+    const golpe=J.enAuto ? rodar32(dt,f,l,K.Space&&!vuelo,humedad,vmax,vuelo&&C.pos.y>14) : 0
+    if (golpe>.6) {
+      trauma=Math.min(1,trauma+golpe*.04)
+      if (REAL) crimen.golpe(golpe)
+    }
+    mira.y = ang(mira.y, C.dir + Math.PI, 1 - Math.exp(-(arr || document.pointerLockElement ? .8 : 2) * dt)) }
   salud32.paso(dt,{seguro:seguroSalud32(),descanso:!!J.silla,enConsulta:!!sis?.abierto});
   if(cosmetica32.paso(dt,{jugando:on,distancia:distancia32,distanciaAuto:on&&J.enAuto?Math.hypot(C.pos.x-cxPolvo32,C.pos.z-czPolvo32):0,seco:REAL?cielo?.est?.ll<.1:!!CFG.seco||!CFG.lluvia})){if(rp.raiz)desgasteRopa32();actualizaPolvo32()}
-  if (C.haz) C.haz.visible = J.enAuto; C.freno && (C.freno.emissiveIntensity = J.enAuto && f < 0 && C.v > .5 ? 16 : 4)
+  if (C.pint) {
+    const mojado=SUP ? 0 : REAL ? cl(cielo.est?.ll || 0,0,1) : CFG.lluvia ? 1 : 0
+    C.pint.clearcoatRoughness=lerp(C.pint.clearcoatRoughness,.13-.09*mojado,1-Math.exp(-dt*1.8))
+  }
+  if (C.haz) C.haz.visible = J.enAuto; C.freno && (C.freno.emissiveIntensity = J.enAuto && (f*C.v < 0 || (K.Space && !(REAL && TR.autov))) ? 16 : 4)
   if (!SUP) { if (REAL && TR.autov && J.enAuto) { C.vy = lerp(C.vy || 0, K.Space ? 11 : K.KeyC ? -11 : 0, 1 - Math.exp(-3 * dt)); C.pos.y = cl(C.pos.y + C.vy * dt, alturaSuelo(C.pos.x, C.pos.z), 380) } else { const y = alturaSuelo(C.pos.x, C.pos.z); if (C.pos.y > y + .6) { C.vy = (C.vy || 0) - 9.81 * dt; C.pos.y = Math.max(y, C.pos.y + C.vy * dt); if (C.pos.y === y) { if (REAL && C.vy < -7) crimen.golpe(-C.vy); C.vy = 0 } } else C.pos.y = lerp(C.pos.y, y, 1 - Math.exp(-10 * dt)) } } C.obj.position.copy(C.pos); C.obj.rotation.set(0, C.dir, 0); for (const [e, r, d] of C.ruedas) { if (d) e.rotation.y = C.giro; r.rotation.x += C.v * dt / .38 }
   let se = null; if (J.sec) se = secuencia(dt); else if (J.enAuto) { delAuto(ASI[0], ASI[1], J.pos); J.pos.y += ASI[2]; J.dir = C.dir; J.vel.set(0, 0, 0); se = [1, 0] } if (!J.silla) J.sk = 0; if (J.enAuto || J.sec) {} else if (J.silla) { J.vel.set(0, 0, 0); const q = J.silla; J.sk = Math.min(1, (J.sk || 0) + dt * 1.7); const k = suave(0, 1, J.sk); J.pos.set(lerp(J.pos.x, q.p[0], .12), lerp(J.pos.y, q.y * k, .3), lerp(J.pos.z, q.p[1], .12)); J.dir = ang(J.dir, q.dir, .14); se = [k, 0, 1] } else if (!sube) { J.pos.y -= J.alt || 0; J.pos.y = lerp(J.pos.y, alturaSuelo(J.pos.x, J.pos.z), 1 - Math.exp(-14 * dt)); const em = REAL && !real.bajoTecho(J.pos) ? cielo.empuje(J.pos) : null; if (em) { J.pos.x += em[0] * dt; J.pos.z += em[1] * dt; if (em[2]) J.vy = Math.min(9, (J.vy || 0) + 26 * dt); trauma = Math.max(trauma, em[3] * .5); real.choca(J.pos, .32) } if (TR.vuela) { const e = (on ? 1 : 0) * Math.sqrt(TR.vel), u = J.alt > .6 ? -Math.sin(mira.p - .10) * Math.hypot(J.vel.x, J.vel.z) * Math.sign(f || 0) : 0; J.vy = lerp(J.vy || 0, (K.Space || toque.v > 0 ? 9 : K.KeyC || toque.v < 0 ? -9 : 0) * e + u, 1 - Math.exp(-5 * dt)) } else J.vy = (J.vy || 0) - ((SUP ? mundos.dato.g : 9.81) * TR.grav + (OTRO && K.KeyC && J.alt > .3 ? 7 : 0)) * dt; J.alt = (J.alt || 0) + J.vy * dt; if (J.alt <= 0) { J.alt = 0; J.obj.scale.setScalar(OTRO ? TR.tam : 1); if (J.vy < -7) trauma = Math.min(1, trauma + .3); if (REAL && J.vy < -10.5 && !TR.vuela && J.pos.y > -.5) crimen.hiere((-J.vy - 10.5) * 7); J.vy = 0 } const te = REAL ? real.techo(J.pos) - 1.9 : CFG.techos ? 9 : 9; if (real?.bajoTecho(J.pos) && REAL && J.pos.y + J.alt > te) { J.alt = Math.max(0, te - J.pos.y); J.vy = Math.min(0, J.vy) } J.pos.y += J.alt } J.obj.position.copy(J.pos); J.obj.rotation.y = J.dir; andar(dt,se?.[0]??0,se?.[1]??0,se?.[2]??0,distancia32,on&&!sube); for (const k of [1, -1]) if (C.puerta?.[k]) C.puerta[k].rotation.y = lerp(C.puerta[k].rotation.y, Math.sign(C.ab || 0) === k ? -k * 1.15 * Math.abs(C.ab) : 0, 1 - Math.exp(-18 * dt))
   const t = performance.now() / 1000, foco = (J.enAuto || J.sec) && modo !== 'menu' ? C.pos : J.pos, vel = J.enAuto ? Math.abs(C.v) : Math.hypot(J.vel.x, J.vel.z), n = iluminar(v1.copy(foco).setY(1.2)); uS.value.set(n[0], n[1], n[2]); uL.t.value = t % 1000; uL.c.value.copy(cam.position)
