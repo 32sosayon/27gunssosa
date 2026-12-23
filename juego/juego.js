@@ -143,9 +143,25 @@ function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false
     const z = -q * am * .95 + .03; let A = [sg * .15, -1, z], B = [sg * .05, -1, z + .20 + (.35 + 1.5 * run) * k * .6 + Math.max(0, -q) * .35 * k], T_ = [-sg * .25, 0, 1]
     if (sent) { A = [lerp(A[0], sg * .22, sent), lerp(-1, -.62, sent), lerp(A[2], .7, sent)]; B = [lerp(B[0], -sg * .16, sent), lerp(-1, .12, sent), lerp(B[2], 1, sent)]; T_ = [-sg * .3, 1, .1]; if (rel) { A = [sg * .30, -1, .30 * sent]; B = [-sg * .10, -.55, 1]; T_ = [-sg, .5, 0] } }
     if (mano && Math.sign(mano) === sg) { const m = Math.abs(mano); A = [lerp(A[0], sg * .25, m), lerp(A[1], -.55, m), lerp(A[2], .8, m)]; B = [lerp(B[0], sg * .05, m), lerp(B[1], -.05, m), lerp(B[2], 1, m)] }
-    apunta(n + 'Arm', n + 'ForeArm', ...A); apunta(n + 'ForeArm', n + 'Hand', ...B); apunta(n + 'Hand', n + 'HandMiddle1', B[0] - sg * .03, B[1], B[2] - .06); muneca(n, ...T_); dedos(n, .26 + .22 * run + .55 * sent + .3 * Math.abs(mano)) }
+    // Guardia y extensión en el espacio del torso, sin sumar giros sobre el brazo.
+    const golpe=J.pu&&!sent&&!J.enAuto&&!J.sec&&!flota&&!sis?.abierto?J.pu:null
+    let cierre=0
+    if(golpe){
+      const u=cl(golpe.t/(golpe.k===3?.42:.28),0,1)
+      cierre=suave(0,.19,u)*(1-suave(.73,1,u))
+      const lanza=golpe.k===(sg>0?1:2)
+      const extension=lanza?suave(.12,.44,u)*(1-suave(.51,.92,u)):0
+      const hombro=[sg*.14,-.76+.87*extension,.64+.36*extension]
+      const codo=[-sg*.22+.13*sg*extension,.96-.89*extension,.4+.6*extension]
+      for(let i=0;i<3;i++){
+        A[i]=lerp(A[i],hombro[i],cierre)
+        B[i]=lerp(B[i],codo[i],cierre)
+      }
+      T_=[-sg*.6,.45,.35]
+    }
+    apunta(n + 'Arm', n + 'ForeArm', ...A); apunta(n + 'ForeArm', n + 'Hand', ...B); apunta(n + 'Hand', n + 'HandMiddle1', B[0] - sg * .03, B[1], B[2] - .06); muneca(n, ...T_); dedos(n, lerp(.26 + .22 * run + .55 * sent + .3 * Math.abs(mano),1.14,cierre)) }
   gira('Neck', 0, 1, 0, -s * .05 * k * de + w * .10); J.obj.scale.setScalar(REAL || SUP ? TR.tam : 1); if ((REAL || SUP) && !J.enAuto && !J.sec) { const na = REAL && J.pos.y < -.5 && !(J.alt > .3), vo = TR.vuela && J.alt > .6, mv = J.mv = lerp(J.mv || 0, cl(Math.hypot(J.vel.x, J.vel.z) / 2.2, 0, 1), 1 - Math.exp(-4 * dt)); if (na || vo && mv > .3) { J.br = (J.br || 0) + dt * (na ? 2.4 + mv * 2.4 : 0); gira('Hips', 1, 0, 0, 1.3 * mv); for (const [L, o] of [['Left', 0], ['Right', Math.PI]]) { gira(L + 'Arm', 1, 0, 0, na ? mv > .3 ? -(J.br + o) % 6.2832 : -.9 + .4 * Math.sin(J.br * 2 + o) : -2.8); gira(L + 'UpLeg', 1, 0, 0, na ? Math.sin(J.br * 4 + o) * .3 : 0); if (!na) { const a = 1.3 * mv, q = (L === 'Left' ? .05 : -.05) * (1 - mv * .6), w = Math.sin(performance.now() / 700 + o) * .05; apunta(L + 'UpLeg', L + 'Leg', q, -Math.cos(a + w), -Math.sin(a + w)); apunta(L + 'Leg', L + 'Foot', q * .5, -Math.cos(a + .14 + w), -Math.sin(a + .14 + w)); gira(L + 'Foot', 1, 0, 0, .5) } } if (!na) gira('Neck', 1, 0, 0, -.75 * mv) } } if(air && largo32 && !sent){gira('Spine',1,0,0,.23*air);gira('RightUpLeg',1,0,0,-.65*air);gira('RightLeg',1,0,0,.42*air)}
- if (J.pu && !J.enAuto) { const p = J.pu; p.t += dt; const d = p.k === 3 ? .42 : .28, w = Math.sin(Math.min(1, p.t / d) * Math.PI); if (p.k === 3) { gira('RightUpLeg', 1, 0, 0, -1.55 * w); gira('Spine', 1, 0, 0, -.25 * w) } else { const L = p.k === 1 ? 'Left' : 'Right'; gira('Spine', 0, 1, 0, (p.k === 1 ? -.4 : .4) * w); gira(L + 'Arm', 1, 0, 0, -1.5 * w) } if (p.t > d) J.pu = null } if (REAL && crimen?.arma && !J.enAuto && !J.sec) { gira('RightArm', 1, 0, 0, -1.35); gira('LeftArm', 1, 0, 0, -1.1) } const posaTelefono32=!!(sis?.telefonoAbierto&&modo==='juego'&&!enEsp&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18)&&!(REAL&&crimen?.arma));if(posaTelefono32){apunta('RightArm','RightForeArm',-.15,-.55,.65,.9);apunta('RightForeArm','RightHand',.12,.72,.48,.9);apunta('RightHand','RightHandMiddle1',.04,.88,.26,.9);muneca('Right',-.2,0,1);dedos('Right',.65)}telefonoMano32?.actualizar(posaTelefono32);const h0 = J.obj.children[0]; h0.position.y = (-(1 - Math.abs(Math.sin(f))) * (.028 + .03 * run) * k - .035 * run) * de; h0.position.x = Math.sin(f) * -.022 * k * (1 - run) * de; if (vuelta32 && v > .4 && !sent && !air && (REAL || SUP)) { const b = Math.floor(f / Math.PI + .5); if (b !== J.pi) { J.pi = b; if (SUP) mundos.huella(J.pos.x, J.pos.z, J.dir, b % 2 ? 1 : -1); pisada(v) } } }
+ if(J.enAuto||J.sec||sent||sis?.abierto)J.pu=null; if (J.pu && !J.enAuto) { const p = J.pu; p.t += dt; const d = p.k === 3 ? .42 : .28, w = Math.sin(Math.min(1, p.t / d) * Math.PI); if (p.k === 3) { gira('RightUpLeg', 1, 0, 0, -1.55 * w); gira('Spine', 1, 0, 0, -.25 * w) } else { const L = p.k === 1 ? 'Left' : 'Right'; gira('Spine', 0, 1, 0, (p.k === 1 ? -.4 : .4) * w); gira('Spine',1,0,0,.09*w) } if (p.t > d) J.pu = null } if (REAL && crimen?.arma && !J.enAuto && !J.sec) { gira('RightArm', 1, 0, 0, -1.35); gira('LeftArm', 1, 0, 0, -1.1) } const posaTelefono32=!!(sis?.telefonoAbierto&&modo==='juego'&&!enEsp&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18)&&!(REAL&&crimen?.arma));if(posaTelefono32){apunta('RightArm','RightForeArm',-.15,-.55,.65,.9);apunta('RightForeArm','RightHand',.12,.72,.48,.9);apunta('RightHand','RightHandMiddle1',.04,.88,.26,.9);muneca('Right',-.2,0,1);dedos('Right',.65)}telefonoMano32?.actualizar(posaTelefono32);const h0 = J.obj.children[0]; h0.position.y = (-(1 - Math.abs(Math.sin(f))) * (.028 + .03 * run) * k - .035 * run) * de; h0.position.x = Math.sin(f) * -.022 * k * (1 - run) * de; if (vuelta32 && v > .4 && !sent && !air && (REAL || SUP)) { const b = Math.floor(f / Math.PI + .5); if (b !== J.pi) { J.pi = b; if (SUP) mundos.huella(J.pos.x, J.pos.z, J.dir, b % 2 ? 1 : -1); pisada(v) } } }
 let vuelta32 = 1, acP = null, buP = null
 function pisada(v) { if (!AJ.sonido || SUP && mundos.sinAire()) return; if (!acP) { const X = window.AudioContext || window.webkitAudioContext; if (!X || !navigator.userActivation?.hasBeenActive) return; acP = new X(); buP = acP.createBuffer(1, 4000, acP.sampleRate); const d = buP.getChannelData(0); for (let i = 0; i < 4000; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 520) } const s = acP.createBufferSource(), k = acP.createBiquadFilter(), g = acP.createGain(); s.buffer = buP; const ag = cielo?.est.moj > .5; k.type = 'bandpass'; k.frequency.value = (ag ? 1900 : 620) * (.85 + Math.random() * .3); k.Q.value = .8; g.gain.value = (ag ? .10 : .16) * Math.min(1.3, .5 + v * .14); s.connect(k).connect(g).connect(acP.destination); s.start() }
 
@@ -373,7 +389,7 @@ const dedosGlobo32=new Map();let pinzaGlobo32=false,distPinza32=0;
 cv.addEventListener('pointerdown',e=>{if(!enEsp||modo!=='espacio'||e.pointerType!=='touch')return;dedosGlobo32.set(e.pointerId,[e.clientX,e.clientY]);if(dedosGlobo32.size===2){const [a,b]=[...dedosGlobo32.values()];distPinza32=Math.hypot(a[0]-b[0],a[1]-b[1]);pinzaGlobo32=true;arr=null;ini_=null;e.stopImmediatePropagation()}},true);
 addEventListener('pointermove',e=>{if(!dedosGlobo32.has(e.pointerId))return;dedosGlobo32.set(e.pointerId,[e.clientX,e.clientY]);if(pinzaGlobo32){if(dedosGlobo32.size===2){const [a,b]=[...dedosGlobo32.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d>4&&distPinza32>4)esp.zoom(Math.max(.8,Math.min(1.25,distPinza32/d)));distPinza32=d}e.stopImmediatePropagation()}},true);
 for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(!dedosGlobo32.delete(e.pointerId))return;if(pinzaGlobo32){arr=null;ini_=null;if(!dedosGlobo32.size){pinzaGlobo32=false;distPinza32=0}e.stopImmediatePropagation()}},true);
-addEventListener('mousemove', e => document.pointerLockElement === cv && mover(e.movementX, e.movementY, .0022)); cv.addEventListener('wheel', e => { if (enEsp && modo === 'espacio') return esp.zoom(Math.exp(e.deltaY * .0012)); if (modo === 'ropero') rp.z = cl(rp.z * Math.exp(e.deltaY * .001), .6, 1.7) }, { passive: true }); cv.onpointerdown = e => { ini_ = { x: e.clientX, y: e.clientY, t: performance.now() }; if (sis && e.pointerType === 'touch' && modo === 'juego') return dedo(e); if (e.pointerType !== 'mouse' || modo === 'ropero' || enEsp) arr = { id: e.pointerId, x: e.clientX, y: e.clientY } }; addEventListener('pointermove', e => { if (arr?.id === e.pointerId) { mover(e.clientX - arr.x, e.clientY - arr.y, .006); arr.x = e.clientX; arr.y = e.clientY } }); addEventListener('pointerup', e => { if (arr?.id === e.pointerId) arr = null; if (enEsp && modo === 'espacio' && e.target === cv && ini_ && Math.hypot(e.clientX - ini_.x, e.clientY - ini_.y) < 6) tocarGlobo(e) })
+addEventListener('mousemove', e => document.pointerLockElement === cv && mover(e.movementX, e.movementY, .0022)); cv.addEventListener('wheel', e => { if (enEsp && modo === 'espacio') return esp.zoom(Math.exp(e.deltaY * .0012)); if (modo === 'ropero') rp.z = cl(rp.z * Math.exp(e.deltaY * .001), .6, 1.7) }, { passive: true }); cv.onpointerdown = e => { ini_ = { x: e.clientX, y: e.clientY, t: performance.now() }; if (sis && e.pointerType === 'touch' && modo === 'juego') return dedo(e); if (e.pointerType !== 'mouse' || modo === 'ropero' || enEsp) arr = { id: e.pointerId, x: e.clientX, y: e.clientY } }; addEventListener('pointermove', e => { if (arr?.id === e.pointerId) { mirarDedo32(e) } }); addEventListener('pointerup', e => { if (arr?.id === e.pointerId) arr = null; if (enEsp && modo === 'espacio' && e.target === cv && ini_ && Math.hypot(e.clientX - ini_.x, e.clientY - ini_.y) < 6) tocarGlobo(e) })
 // Dos toques quietos y simultáneos. No abrir al mover la cámara o el joystick.
 let par32=null,tap32=null
 function cancelarTap32(){if(tap32)clearTimeout(tap32.timer);tap32=null}
@@ -391,20 +407,20 @@ function parFin32(d,e,corto){
  if(!corto||e.timeStamp-p.a.t>275||p.a.m>=9||p.b.m>=9){par32=null;return false}
  if(++p.fin===2){
    par32=null
-   if(!dd.size&&modo==='juego'&&!sis.abierto)botonTelefono32.click()
+   if(!dd.size&&modo==='juego'&&!sis.abierto){J.pu=null;botonTelefono32.click()}
  }
  return true
 }
 function accionTap32(d,e){
  if(REAL&&TR.ki&&!cercaR(J.pos))return crimen.ki()
  if(REAL&&crimen.arma&&!puedeMar32()&&!cercaR(J.pos)&&J.pos.distanceTo(C.pos)>3.4)return crimen.ataca()
- if(d.iz||!aPie32())return subir()
+ if(J.alt>.1&&!J.enAuto)return; if(d.iz||!aPie32())return subir()
  if(tap32&&e.timeStamp-tap32.t<=290&&Math.hypot(d.x-tap32.x,d.y-tap32.y)<64){
    cancelarTap32();pelea32();return
  }
  cancelarTap32()
  tap32={x:d.x,y:d.y,t:e.timeStamp,timer:setTimeout(()=>{
-   tap32=null;if(aPie32()&&!dd.size)subir()
+   tap32=null;if(aPie32()&&(!dd.size||(dd.size===1&&palO)))subir()
  },295)}
 }
 let ini_=null,palO=null,apuntaTactil=false;const dd=new Map();
@@ -412,6 +428,18 @@ function limpiaTouch32(){par32=null;cancelarTap32();
   if(dd.has(arr?.id))arr=null;
   const ids=[...dd.keys()];dd.clear();palO=null;apuntaTactil=false;toque.x=toque.y=0;
   for(const id of ids)try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id)}catch{}
+}
+function mirarDedo32(e){
+  const d=dd.get(e.pointerId)
+  if(d&&!d.camara){
+    const x=e.clientX-d.x,y=e.clientY-d.y
+    if(Math.hypot(x,y)<9)return
+    // Reservar sólo el barrido vertical rápido. En conducción, giro libre.
+    if(!J.enAuto&&!J.silla&&!J.sec&&(y<0||TR.vuela)&&Math.abs(x)<Math.abs(y)*.6&&e.timeStamp-d.t<210)return
+    d.camara=true
+  }
+  mover(e.clientX-arr.x,e.clientY-arr.y,.006)
+  arr.x=e.clientX;arr.y=e.clientY
 }
 function dedo(e){
   if(sis.abierto){limpiaTouch32();return}
@@ -429,7 +457,7 @@ addEventListener('pointermove',e=>{
   if(modo!=='juego'||sis?.abierto){limpiaTouch32();return}
   d.m=Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y));
   if(palO?.id===e.pointerId){toque.x=cl((e.clientX-palO.x)/62,-1,1);toque.y=cl((e.clientY-palO.y)/62,-1,1)}
-  if(d.m>=10)cancelarTap32();if(d.rol==='mirar'&&d.m>=4){apuntaTactil=true;d.apunto=true}
+  if(d.rol!=='mover'&&d.m>=10)cancelarTap32();if(d.rol==='mirar'&&d.camara){apuntaTactil=true;d.apunto=true}
 });
 function terminaTouch32(e){
   const d=dd.get(e.pointerId);if(!d)return;
@@ -438,7 +466,7 @@ function terminaTouch32(e){
   if(d.rol==='mirar'){if(arr?.id===d.id)arr=null;apuntaTactil=false}
   const corto=e.type==='pointerup'&&Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y))<10&&e.timeStamp-d.t<260;
   if(parFin32(d,e,corto))return;
-  if(d.rol!=='mover'&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto&&e.timeStamp-d.t<330){const dy=e.clientY-d.y;if(Math.abs(dy)>70&&Math.abs(e.clientX-d.x)<Math.abs(dy)*.6){if(TR.vuela){toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700)}else if(dy<0)saltar();return}}
+  if(!d.camara&&d.rol!=='mover'&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto&&e.timeStamp-d.t<330){const dy=e.clientY-d.y;if(Math.abs(dy)>70&&Math.abs(e.clientX-d.x)<Math.abs(dy)*.6){if(TR.vuela){toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700)}else if(dy<0)saltar();return}}
   if(modo==='juego'&&!sis.abierto&&permiteTap32(d,corto,dd.size)){accionTap32(d,e)}
 }
 const sinHud32=document.createElement('style')
