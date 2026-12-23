@@ -108,11 +108,25 @@ $('copy32').onclick=async()=>{
 }
 let guard32
 function vigilar32(){clearTimeout(guard32);guard32=setTimeout(()=>{if(busy)fail()},180000)}
-function ask(t){
+let cola32='',precarga32=false
+function pedir32(){try{return localStorage.getItem('ia32-modelo-v1')}catch{return null}}
+function permiso32(v){try{localStorage.setItem('ia32-modelo-v1',v)}catch{}}
+async function preparar32(){
+ const red=navigator.connection
+ if(worker||busy||document.hidden||pedir32()==='off'||red?.saveData||/2g|3g/.test(red?.effectiveType||''))return
+ if(!['wifi','ethernet'].includes(red?.type)||navigator.deviceMemory<4)return
+ try{const e=await navigator.storage?.estimate?.();if(e&&e.quota-e.usage<850000000)return}catch{}
+ if(!worker&&!busy&&!document.hidden&&pedir32()!=='off')ask('',true)
+}
+const reposo32=()=>window.requestIdleCallback?window.requestIdleCallback(preparar32,{timeout:8000}):setTimeout(preparar32,3500)
+if(document.readyState==='complete')reposo32();else addEventListener('load',reposo32,{once:true})
+function ask(t,auto=false){
  if(busy)return
  pending=t
  if(!worker){
- if(!confirm('¿Descargar Qwen local (varios cientos de MB)? Usa Wi-Fi. Se intentará conservar en este navegador.'))return
+ if(!auto&&!confirm('Preparar Qwen local. Si no está en caché, la descarga ocupa varios cientos de MB. ¿Continuar?')){if(t)$('q').value=t;return}
+ precarga32=!t
+ if(precarga32)$('model').textContent='Cancelar carga'
  navigator.storage?.persist?.().catch(()=>{})
  try{worker=new Worker('./ia32-chat.js',{type:'module'})}catch{return fail()}
  const actual=worker
@@ -121,20 +135,22 @@ function ask(t){
  if(worker!==actual)return
  if(data.error)return fail()
  if(data.status)vigilar32();else clearTimeout(guard32)
- if(data.status){status.textContent=data.status;return}
- busy=false;status.textContent='Qwen local · caché del navegador'
+ if(data.status){status.textContent=(cola32?'Pregunta en espera · ':'')+data.status;return}
+ busy=false;precarga32=false;permiso32('ok');$('model').textContent='Qwen listo';status.textContent='Qwen local listo'
+ if(cola32){const next=cola32;cola32='';ask(next);return}
  if(data.answer){history.push({role:'user',content:pending},{role:'assistant',content:data.answer});history=history.slice(-6);say(data.answer)}
  }
  }
  busy=true;status.textContent='Preparando Qwen…'
  vigilar32();try{worker.postMessage({artist,t,history})}catch{fail()}
 }
-function fail(){clearTimeout(guard32);if(pending&&!$('q').value)$('q').value=pending;worker?.terminate();worker=null;busy=false;status.textContent='No se pudo cargar o ejecutar Qwen. Reintenta con conexión y memoria disponible.'}
-$('model').onclick=()=>ask("")
+function fail(){clearTimeout(guard32);precarga32=false;$('model').textContent='Preparar Qwen';if(cola32){pending=cola32;cola32=''};if(pending&&!$('q').value)$('q').value=pending;worker?.terminate();worker=null;busy=false;status.textContent='No se pudo cargar o ejecutar Qwen. Reintenta con conexión y memoria disponible.'}
+$('model').onclick=()=>{if(precarga32){permiso32('off');fail();status.textContent='Precarga cancelada';return}if(!worker)ask("")}
 if(new URLSearchParams(location.search).get('ia32')==='radio'){open(true);if(!own)$('play').click()}
 function chat(t){
  open(true)
  if(/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return}
+ if(precarga32&&!cola32){cola32=t;status.textContent='Pregunta guardada hasta que Qwen esté listo';return}
  if(busy){status.textContent='Espera a que termine la respuesta actual.';return}
  if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,'')))return say('¡Buenas! Soy '+name+'. ¿Cómo va tu día? Podemos conversar o escuchar a '+artist+'.')
  if(/^(radio|música|musica)$/.test(t.toLowerCase()))return $('play').click()
@@ -142,5 +158,5 @@ function chat(t){
  ask(t)
 }
 document.addEventListener('ia32-talk',e=>chat(e.detail))
-$('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&!busy){$('q').value='';chat(t)}}
+$('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&(!busy||(precarga32&&!cola32))){$('q').value='';chat(t)}}
 })()
