@@ -1,6 +1,58 @@
 import {colocarPeaton32,avanzarPeaton32,recuperarRuta32} from './peatones32.mjs'
 // Vida en la calle: gente, trafico, perros, aves, aviones, arboles y pasto. Todo se dibuja en grupo para que corra fluido.
 import { LUZ } from './cielo.js'
+// Render-only compact batches: original instances remain the simulation's stable slots.
+function compactarVida32(T, fuentes, grupo){
+  const fr=[new T.Frustum(),new T.Frustum()], m=new T.Matrix4(),im=new T.Matrix4(),wm=new T.Matrix4(),s=new T.Sphere();
+  const lotes=fuentes.map(origen=>{
+    const geo=new T.BufferGeometry();geo.setIndex(origen.geometry.index);
+    const campos=[];
+    for(const [nombre,a] of Object.entries(origen.geometry.attributes)){
+      if(a.isInstancedBufferAttribute){
+        if(a.meshPerAttribute!==1||a.isInterleavedBufferAttribute)throw Error('vida32 atributo instanciado incompatible');
+        const copia=new T.InstancedBufferAttribute(new a.array.constructor(a.array.length),a.itemSize,a.normalized);
+        copia.setUsage(T.DynamicDrawUsage);geo.setAttribute(nombre,copia);campos.push([a,copia]);
+      }else geo.setAttribute(nombre,a);
+    }
+    geo.setDrawRange(origen.geometry.drawRange.start,origen.geometry.drawRange.count);
+    for(const gr of origen.geometry.groups)geo.addGroup(gr.start,gr.count,gr.materialIndex);
+    origen.geometry.computeBoundingSphere();
+    const copia=new T.InstancedMesh(geo,origen.material,origen.count);
+    copia.instanceMatrix.setUsage(T.DynamicDrawUsage);copia.frustumCulled=false;
+    copia.name='vida32-render';copia.visible=false;copia.count=0;copia.renderOrder=origen.renderOrder;
+    grupo.add(copia);return{origen,copia,campos,ids:[]};
+  });
+  function restaurar(){for(const l of lotes){l.origen.visible=true;l.copia.visible=false}}
+  function actualizar(principal,espejo,punto){
+    if(!principal||!espejo||!punto||!grupo.visible){restaurar();return null}
+    try{
+      for(let i=0;i<2;i++){const c=i?espejo:principal;c.updateMatrixWorld(true);fr[i].setFromProjectionMatrix(m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse))}
+      grupo.updateMatrixWorld(true);
+      for(const l of lotes){
+        const {origen,copia,campos,ids}=l;ids.length=0;
+        for(let i=0;i<origen.count;i++){
+          origen.getMatrixAt(i,im);wm.multiplyMatrices(origen.matrixWorld,im);
+          const a=wm.elements;
+          if(!a.every(Number.isFinite))throw Error('vida32 matriz inválida');
+          const scale=Math.max(Math.hypot(a[0],a[1],a[2]),Math.hypot(a[4],a[5],a[6]),Math.hypot(a[8],a[9],a[10]));
+          // Only the engine's explicit hidden sentinel, not arbitrary inactive IDs.
+          if(a[13]<-40&&scale<=.0011)continue;
+          s.copy(origen.geometry.boundingSphere).applyMatrix4(wm);s.radius+=2;
+          const near=Math.hypot(a[12]-punto.x,a[14]-punto.z)<=20;
+          if(!near&&!fr[0].intersectsSphere(s)&&!fr[1].intersectsSphere(s))continue;
+          const n=ids.length;ids.push(i);copia.setMatrixAt(n,im);
+          for(const [src,dst] of campos){const z=src.itemSize;dst.array.set(src.array.subarray(i*z,(i+1)*z),n*z)}
+        }
+        copia.position.copy(origen.position);copia.quaternion.copy(origen.quaternion);copia.scale.copy(origen.scale);copia.matrixAutoUpdate=origen.matrixAutoUpdate;if(!origen.matrixAutoUpdate)copia.matrix.copy(origen.matrix);
+        copia.count=ids.length;copia.instanceMatrix.needsUpdate=true;for(const [,dst] of campos)dst.needsUpdate=true;
+        origen.visible=false;copia.visible=copia.count>0;
+      }
+      return lotes.map(l=>({fuente:l.origen.uuid,render:l.copia.uuid,ids:l.ids.slice(),total:l.origen.count}));
+    }catch(e){restaurar();return null}
+  }
+  return {actualizar,restaurar};
+}
+
 export async function crearVida({ T, S, R, real, cielo, tex, J, C, Cargador, NUM }) {
   const V = (x, y, z) => new T.Vector3(x, y, z), g = new T.Group(); S.add(g); const [h, b] = await Promise.all([fetch('./vida.json').then(r => r.json()), fetch('./vida.bin').then(r => r.arrayBuffer())]), rn = Math.random, D = new T.Object3D()
   const geo = k => { const e = h[k], q = new T.BufferGeometry(); let o = e.o; const pos = new Float32Array(b, o, e.n * 3); o += e.n * 12; const ix = new Uint16Array(b, o, e.t); o += Math.ceil(e.t * 2 / 4) * 4; const no = new Int8Array(b, o, e.n * 4); o += e.n * 4; q.setAttribute('position', new T.BufferAttribute(pos, 3)); q.setIndex(new T.BufferAttribute(ix, 1)); const nn = new Float32Array(e.n * 3); for (let i = 0; i < e.n; i++) nn.set([no[i * 4] / 127, no[i * 4 + 1] / 127, no[i * 4 + 2] / 127], i * 3); q.setAttribute('normal', new T.BufferAttribute(nn, 3)); q.setAttribute('aW', new T.BufferAttribute(new Uint8Array(b, o, e.n * 4), 4)); return q }
@@ -49,8 +101,26 @@ export async function crearVida({ T, S, R, real, cielo, tex, J, C, Cargador, NUM
   const hG = (() => { const P = [], U = []; for (let i = 0; i < 7; i++) { const a = rn() * 6.28, x = (rn() - .5) * .22, z = (rn() - .5) * .22, l = .14 + rn() * .16, w = .010, c = Math.cos(a), s = Math.sin(a), k = (rn() - .5) * .12; P.push(x - c * w, 0, z - s * w, x + c * w, 0, z + s * w, x + s * k, l, z - c * k); U.push(0, 0, 1, 0, .5, 1) } const q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); q.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); return q })(), NP = 9000, pasto = inst(hG, mat(['uniform float uTi,uVi;', 'float hy=uv.y;vec3 wo=vec3(instanceMatrix[3].x,0.,instanceMatrix[3].z);transformed.x+=hy*uVi*.045*(1.+sin(uTi*2.3+wo.x*.8+wo.z*.5));vD=vec4(hy,fract(wo.x*3.7+wo.z*1.3),0.,0.);'], ['', 'vec3 co=mix(vec3(.05,.085,.025),mix(vec3(.19,.29,.07),vec3(.32,.33,.11),vD.y*.6),vD.x);co=mix(co,vec3(.85),uNi*.8*vD.x);diffuseColor.rgb=co*(luz(vW,vec3(0.,1.,0.))+noc(vW,vec3(0.,1.,0.)));'], { k: 'pasto', m: { side: T.DoubleSide } }), NP); pasto.count = 0; pasto.userData.sombra = 1
   let pp = V(1e9, 0, 0), tg = 0, tv = 0, arr = []; const FR = { calor: ['¡Qué calor, hermano!', 'Está rico para la playa.'], lluvia: ['Se largó a llover, ¿andas sin paraguas?', 'Con esta lluvia no pasa ni una micro.'], nieve: ['¡Está nevando!', 'Se me congelaron las manos.'], tormenta: ['¿Viste ese relámpago?', 'Mejor entremos, esto se pone feo.'], noche: ['Cuidado a esta hora.', '¿Sabes si hay algo abierto?'], dia: ['Buena, ¿cómo va?', 'Bonita chaqueta.', '¿Tú eres 32SOSAYON?', 'Ese tema está pegado, lo escuché en la radio.', '¿Eres de por acá?'] }
   const tornado = { x: 0, z: 0 }
-  function plantar(p) { pp.copy(p); let n = 0; const ps = []; for (const c of real.celdas.values()) if (c.o && Math.abs(c.x - p.x) < 78 && Math.abs(c.z - p.z) < 78) ps.push(...c.pa); if (real.campo || ps.length) for (let i = 0; i < NP * 1.6 && n < NP; i++) { const a = rn() * 6.2832, r = 1 + Math.pow(rn(), .7) * 26, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (!(real.campo && !real.duro(x, z)) && !ps.some(q => real.dentro(q, x, z)) || real.duro(x, z)) continue; D.position.set(x, 0, z); D.rotation.set(0, a * 7, 0); D.scale.setScalar(.8 + rn() * .9); D.updateMatrix(); pasto.setMatrixAt(n++, D.matrix) } pasto.count = n; pasto.instanceMatrix.needsUpdate = true }
-  const A = { pinta: (q, c) => { au.geometry.attributes.aP.setXYZ(q.i, ...c); au.geometry.attributes.aP.needsUpdate = true }, color: q => { const a = au.geometry.attributes.aP; return [a.getX(q.i), a.getY(q.i), a.getZ(q.i)] }, g, especies, mAr, gente, autos, perros,
+  // Las cintas viales renderizadas cruzan límites de celdas: no plantar dentro de su huella rectangular.
+  function vialPasto32(celdas,p,radio=27) {
+    const f=[];
+    for(const c of celdas.values()) if(c.o&&c.os) for(const q of [...c.ca,...c.ve]){
+      const [x,z,X,Z,w]=q,h=w*.5,e=h*.9,dx=X-x,dz=Z-z,L=Math.hypot(dx,dz);
+      if(!(L>0&&h>0))continue;
+      const ux=dx/L,uz=dz/L,ex=Math.abs(ux)*e+Math.abs(uz)*h,ez=Math.abs(uz)*e+Math.abs(ux)*h;
+      const xmin=Math.min(x,X)-ex,xmax=Math.max(x,X)+ex,zmin=Math.min(z,Z)-ez,zmax=Math.max(z,Z)+ez;
+      if(xmin>p.x+radio||xmax<p.x-radio||zmin>p.z+radio||zmax<p.z-radio)continue;
+      f.push({x,z,ux,uz,L,h,e,xmin,xmax,zmin,zmax});
+    }
+    return (x,z)=>f.some(q=>{
+      if(x<q.xmin||x>q.xmax||z<q.zmin||z>q.zmax)return false;
+      const dx=x-q.x,dz=z-q.z,t=dx*q.ux+dz*q.uz;
+      return t>=-q.e&&t<=q.L+q.e&&Math.abs(dx*q.uz-dz*q.ux)<=q.h;
+    });
+  }
+  function plantar(p) { pp.copy(p); let n = 0, visibles32=0; const vial32=vialPasto32(real.celdas,p),ps = []; for (const c of real.celdas.values()) if (c.o && Math.abs(c.x - p.x) < 78 && Math.abs(c.z - p.z) < 78) ps.push(...c.pa); if (real.campo || ps.length) for (let i = 0; i < NP * 1.6 && n < NP; i++) { const a = rn() * 6.2832, r = 1 + Math.pow(rn(), .7) * 26, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (!(real.campo && !real.duro(x, z)) && !ps.some(q => real.dentro(q, x, z)) || real.duro(x, z)) continue; D.position.set(x, 0, z); D.rotation.set(0, a * 7, 0); D.scale.setScalar(.8 + rn() * .9); D.updateMatrix(); if(!vial32(x,z))pasto.setMatrixAt(visibles32++, D.matrix);n++ } pasto.count = visibles32; pasto.instanceMatrix.needsUpdate = true }
+  const lotesRender32=compactarVida32(T,[...tipos.map(t=>t.o),au],g);
+  const A = { renderVida32:lotesRender32, pinta: (q, c) => { au.geometry.attributes.aP.setXYZ(q.i, ...c); au.geometry.attributes.aP.needsUpdate = true }, color: q => { const a = au.geometry.attributes.aP; return [a.getX(q.i), a.getY(q.i), a.getZ(q.i)] }, g, especies, mAr, gente, autos, perros,
     reiniciar() { nodo.clear(); for (const q of [...gente, ...autos]) { q.seg = null; q.x = 1e5 } for (const q of perros) { q.x = 1e5; q.meta = null } pp.x = 1e9; av.userData.t = 6 },
     choca(p, r) { for (const a of autos) { const d = Math.hypot(p.x - a.x, p.z - a.z), m = r + 1.5; if (d < m && d > .01) { p.x = a.x + (p.x - a.x) / d * m; p.z = a.z + (p.z - a.z) / d * m } } for (const a of gente) { const d = Math.hypot(p.x - a.x, p.z - a.z), m = r + .28; if (d < m && d > .01 && r < 1) { p.x = a.x + (p.x - a.x) / d * m; p.z = a.z + (p.z - a.z) / d * m } } },
     cerca(p) { for (const q of perros) if (Math.hypot(q.x - p.x, q.z - p.z) < 1.3 && !q.amigo) return { texto: () => 'acariciar al perro', usar: () => { q.amigo = 40; q.v = 0 } }; for (const q of gente) if (Math.hypot(q.x - p.x, q.z - p.z) < 1.5 && !q.dice) return { texto: () => 'conversar', usar: () => { const e = cielo.est, k = e.to > .5 ? 'tormenta' : e.ll > .2 ? 'lluvia' : e.ni > .2 ? 'nieve' : cielo.u.uDi.value < .3 && rn() < .5 ? 'noche' : (cielo.dato?.temp ?? 15) > 27 && rn() < .6 ? 'calor' : 'dia'; q.dice = az(FR[k]); q.esp = 5; q.dir = Math.atan2(p.x - q.x, p.z - q.z); A.charla?.(q) } }; return null },
