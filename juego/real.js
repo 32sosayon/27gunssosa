@@ -1,11 +1,48 @@
 import {crearTerrenoPeaton32} from './peatones32.mjs'
 // Mundo real: calles y edificios de OpenStreetMap alrededor del personaje. Cada edificio se puede abrir y recorrer por dentro.
 import { LUZ } from './cielo.js'
+function colisionArbol32(p,r,arboles,prev=null){
+ if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(r)||r<0)return null;
+ const x=p.x,z=p.z,sx=Number.isFinite(prev?.x)?prev.x:x,sz=Number.isFinite(prev?.z)?prev.z:z,dx=x-sx,dz=z-sz,D=dx*dx+dz*dz;
+ let hit=null;
+ for(const a of arboles){if(!Array.isArray(a)||!Number.isFinite(a[0])||!Number.isFinite(a[1])||!Number.isFinite(a[2])||a[2]<=0)continue;
+  const R=r+(a[4]===2?.17:.19)*a[2],X=sx-a[0],Z=sz-a[1],X2=x-a[0],Z2=z-a[1],q=X*X+Z*Z-R*R, dot=X*dx+Z*dz;
+  let t=Infinity;
+  if(q< -1e-9){if(X2*X2+Z2*Z2<R*R)t=0}
+  else if(D>1e-10&&dot<0){const d=dot*dot-D*q;if(d>=0)t=(-dot-Math.sqrt(d))/D}
+  else if(X2*X2+Z2*Z2<R*R)t=1;
+  if(t>=0&&t<=1&&(!hit||t<hit.t)){hit={a,t,R}}
+ }
+ if(!hit)return null;
+ const {a,t,R}=hit,px=t===0?x:sx+dx*t,pz=t===0?z:sz+dz*t;
+ let nx=px-a[0],nz=pz-a[1],N=Math.hypot(nx,nz);if(N<1e-8){nx=-dx;nz=-dz;N=Math.hypot(nx,nz);if(N<1e-8){nx=1;nz=0;N=1}}
+ nx/=N;nz/=N;p.x=a[0]+nx*(R+.002);p.z=a[1]+nz*(R+.002);return{...hit,nx,nz,frente:D>1e-10?Math.max(0,-(dx*nx+dz*nz)/Math.sqrt(D)):0};
+}
+function impactoTronco32(a,h,v,now){
+ if(!Array.isArray(a)||!h||!Number.isFinite(v)||!Number.isFinite(now)||!Number.isFinite(a[2])||a[2]<=0||!Number.isFinite(h.frente)||!Number.isFinite(h.nx)||!Number.isFinite(h.nz))return false;
+ const d=a[6]??={daño:0,t:-Infinity,caido:false,nx:0,nz:0};if(d.caido||now-d.t<350||Math.abs(v)<2||h.frente<.15)return false;
+ const fuerza=Math.min(1.8,(Math.abs(v)/18)**2*h.frente*h.frente/Math.max(.25,a[2]*a[2]));
+ d.daño=Math.min(1,d.daño+fuerza*.65);d.t=now;d.nx=h.nx;d.nz=h.nz;d.caido=d.daño>=1;return true;
+}
+function proxiesTronco32(a,y){
+ const d=a[6];if(!d?.caido)return y<2.4*a[2]?[a]:[];
+ if(y>.6*a[2])return[];
+ const len=([2.5,2.5,8.6,7.35][a[4]]??3.4)*a[2],n=Math.min(64,Math.max(1,Math.ceil(len/.24)));
+ return Array.from({length:n+1},(_,i)=>{const f=i/n*len;const q=[a[0]-d.nx*f,a[1]-d.nz*f,a[2],a[3],a[4]];q.origen32=a;return q})
+}
+function matrizTronco32(T,a){
+ const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),a[3]),d=a[6];
+ if(d?.daño>0){const eje=new T.Vector3(-d.nz,0,d.nx).normalize();if(eje.lengthSq()>0)q.premultiply(new T.Quaternion().setFromAxisAngle(eje,d.caido?Math.PI/2:.18*d.daño))}
+ return new T.Matrix4().compose(new T.Vector3(a[0],0,a[1]),q,new T.Vector3(a[2],a[2],a[2]))
+}
+function actualizarTronco32(T,a,refs){
+ for(const {q,i} of refs??[]){q.setMatrixAt(i,matrizTronco32(T,a));q.instanceMatrix.needsUpdate=true;q.computeBoundingSphere()}
+}
 import { marco32,coord32,tesX32,llegada32,conPlazo32,transaccion32 } from './descenso32.mjs'
 // Sin calles cerca (campo, desierto, hielo o mar) se baja igual, en el punto pedido o en el claro mas proximo.
 function abierta32(ce) { const en = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > z !== r[j][1] > z && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c }; for (let r = 0; r <= 72; r += 6) for (let a = 0; a < (r ? 12 : 1); a++) { const x = Math.cos(a * .5236) * r, z = Math.sin(a * .5236) * r; if (!ce.some(c => c.ed?.some(b => en(b.r, x, z)))) return { x, z, dir: 0, ancho: 6, desvio: r, px: x, pz: z } } return null }
 export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo }) {
-  let vida = null, campo = false, dirU = null
+  const arbolRefs32=new WeakMap();let vida = null, campo = false, dirU = null
   const V = (x, y, z) => new T.Vector3(x, y, z), cl = (x, a, b) => Math.min(b, Math.max(a, x)), PISO = 3, CEL = 96, RAD = 430; let sueloPeaton32=crearTerrenoPeaton32(CEL)
   const azar = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
   const g = new T.Group(), gs = new T.Group(); g.visible = gs.visible = false; S.add(g); suelos.add(gs)
@@ -25,7 +62,7 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
       if(ab&&ve&&y>uE.y&&y<uE.z)discard;
       float kd=fract(vB.a*13.7);bool cri=pis>11.&&kd>.35;if(cri&&!pb){w2=cw*.5-.05;ve=fl<pis&&w2>.2&&fy>.42&&abs(fx)<w2;lo=.42;hi=3.;}
       vec3 al=diffuseColor.rgb;if(kd>.72)al=texture2D(tLa,vec2(u,y)*.33).rgb*1.25;else if(kd>.46)al=texture2D(tHo,vec2(u,y)*.16).rgb*1.1;vec3 tn=mix(vec3(dot(vB.rgb,vec3(.33))),vB.rgb,.62);vec3 mu=al*mix(tn,vec3(1.),kd>.72?.55:0.)*1.35;float ban=(1.-smoothstep(0.,.10,fy))*step(.5,fl);mu*=1.-.35*ban;mu*=1.-.5*(1.-smoothstep(0.,.16,max(abs(fx)-w2,max(lo-fy,fy-hi))))*float(fl<pis&&w2>.25&&!cp);
-      vec3 P_=vW+N*.05;float so_=som(P_,N),no_=1.-uDi;vec3 lz=uAm*(.62+.18*N.x*.5)*(.72+.28*smoothstep(0.,5.,y))+uSo*max(dot(N,uL),0.)*so_+uRe*vec3(.75,.85,1.1)+no_*vec3(1.,.66,.36)*(.30*exp(-y/3.6)+.035*exp(-y/14.));float hum=clamp(uHu,0.,1.)*(1.-clamp(uNi,0.,1.));float dampMask=clamp(.45+.35*(1.-smoothstep(.15,3.,y))+.20*(1.-clamp(dot(al,vec3(.2126,.7152,.0722)),0.,1.)),0.,1.);mu*=1.-.22*hum*dampMask;vec3 co=mu*lz;
+      vec3 P_=vW+N*.05;float so_=som(P_,N),no_=1.-uDi;vec3 hem32=mix(uAm*vec3(.42,.36,.31),uAm*vec3(.90,.98,1.),clamp(.5+.5*N.y,0.,1.));vec3 lz=hem32*(.72+.28*smoothstep(0.,5.,y))+uSo*max(dot(N,uL),0.)*so_+uRe*vec3(.75,.85,1.1)+no_*vec3(1.,.66,.36)*(.30*exp(-y/3.6)+.035*exp(-y/14.));float hum=clamp(uHu,0.,1.)*(1.-clamp(uNi,0.,1.));float dampMask=clamp(.45+.35*(1.-smoothstep(.15,3.,y))+.20*(1.-clamp(dot(al,vec3(.2126,.7152,.0722)),0.,1.)),0.,1.);mu*=1.-.22*hum*dampMask;vec3 co=mu*lz;
       if(ve){vec3 I=normalize(vW-cameraPosition),X=normalize(cross(N,vec3(0.,1.,0.)));vec3 d=vec3(dot(I,X),I.y,-dot(I,N));d.z=max(d.z,.05);
         vec3 o=vec3(fx,fy-1.5,0.);
         vec3 b=vec3(cw*.5,1.45,3.6),t3=vec3((sign(d.x)*b.x-o.x)/(abs(d.x)<1e-4?1e-4:d.x),(sign(d.y)*b.y-o.y)/(abs(d.y)<1e-4?1e-4:d.y),b.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 h=o+d*t;
@@ -98,7 +135,8 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
     plano(c.pa, mPas, .002, .25); cinta(c.ve, mVer, .008, .25, 1); plano(c.ag, mAg, .012, .1); cinta(c.ca, mCal, .02, .12, 1)
     const li = []; for (const [x0, z0, x1, z1] of c.li) { const L = Math.hypot(x1 - x0, z1 - z0); for (let s = 1; s + 2 < L; s += 6) li.push([x0 + (x1 - x0) * s / L, z0 + (z1 - z0) * s / L, x0 + (x1 - x0) * (s + 2) / L, z0 + (z1 - z0) * (s + 2) / L, .13]) } cinta(li, mLin, .026, 1)
     const M = new T.Matrix4(), Q = new T.Quaternion(), Y = V(0, 1, 0), inst = (gm, m, l, e, gr = o) => { if (!l.length) return; const q = new T.InstancedMesh(gm, m, l.length); l.forEach((a, i) => { const s = e ? a[2] : 1; q.setMatrixAt(i, M.compose(V(a[0], 0, a[1]), Q.setFromAxisAngle(Y, e ? a[3] : a[2]), V(s, s, s))) }); q.computeBoundingSphere(); gr.add(q); return q }
-    const libres = c.fa.filter(f => !c.ed.some(b => dentro(b.r, f[0], f[1]))); c.fa = libres; poste.forEach(q => inst(q, mPo, libres)); inst(foco, mFo, libres); { const m = inst(charco, mCh, libres, 0, os); if (m) m.userData.sombra = 1 }; c.ar = c.ar.filter(a => !c.ed.some(b => dentro(b.r, a[0], a[1])) && !(a[5] && c.ca.some(q => q[4] > 5 && dseg(q, a[0], a[1]) < q[4] / 2 + .6))); if (vida) vida.especies.forEach((q, i) => inst(q, vida.mAr, c.ar.filter(a => a[4] === i), 1)); else { copa.forEach(q => inst(q, mHo, c.ar, 1)); inst(tronco, mTr, c.ar, 1) }
+    const instArbol32=(gm,m,l)=>{const q=inst(gm,m,l,1);if(!q)return;for(let i=0;i<l.length;i++){const a=l[i],ref={q,i};arbolRefs32.get(a).push(ref);q.setMatrixAt(i,matrizTronco32(T,a))}q.instanceMatrix.needsUpdate=true;q.computeBoundingSphere();return q}
+    const libres = c.fa.filter(f => !c.ed.some(b => dentro(b.r, f[0], f[1]))); c.fa = libres; poste.forEach(q => inst(q, mPo, libres)); inst(foco, mFo, libres); { const m = inst(charco, mCh, libres, 0, os); if (m) m.userData.sombra = 1 }; c.ar = c.ar.filter(a => !c.ed.some(b => dentro(b.r, a[0], a[1])) && !(a[5] && c.ca.some(q => q[4] > 5 && dseg(q, a[0], a[1]) < q[4] / 2 + .6))); c.ar.forEach(a=>arbolRefs32.set(a,[])); if (vida) vida.especies.forEach((q, i) => instArbol32(q, vida.mAr, c.ar.filter(a => a[4] === i))); else { copa.forEach(q => instArbol32(q, mHo, c.ar)); instArbol32(tronco, mTr, c.ar) }
     o.traverse(m => m.matrixAutoUpdate = false); (escenaCarga32?.g||g).add(o); (escenaCarga32?.gs||gs).add(os); c.o = o; c.os = os; sueloPeaton32.cargar(c) }
   const soltar = (c,indice=sueloPeaton32) => { indice.quitar(c); for (const o of [c.o, c.os]) { o?.traverse(m => { if (m.isMesh && !m.isInstancedMesh) m.geometry.dispose(); m.isInstancedMesh && m.dispose() }); o?.removeFromParent() } c.o = c.os = null }
   async function tesela(tx, ty) { const k = tx + ',' + ty; if (tes.has(k)) return tes.get(k); if(ty<0||ty>=16384)return false;const m = gen, q = pedir(url.replace('{z}', 14).replace('{x}', tesX32(tx)).replace('{y}', ty)).then(L => { if (m === gen) { repartir(tx, ty, L);tesListas.add(k); return true } }).catch(e => { if (m === gen) tes.delete(k); throw e }); tes.set(k, q); return q }
@@ -163,12 +201,13 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
   const adentro = p => ab && dentro(ab.B.r, p.x, p.z)
   const segmento = (p, r, x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1e-6, t = cl(((p.x - x0) * dx + (p.z - z0) * dz) / l2, 0, 1), ex = p.x - x0 - dx * t, ez = p.z - z0 - dz * t, d = Math.hypot(ex, ez); if (d < r) { if (d > 1e-4) { p.x += ex / d * (r - d); p.z += ez / d * (r - d) } else { const l = Math.sqrt(l2); p.x += -dz / l * r; p.z += dx / l * r } } }
   const vecinas = (x, z, fn) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = celdas.get((Math.floor(x / CEL) + i) + ',' + (Math.floor(z / CEL) + j)); if (c?.seg) fn(c) } }
-  function choca(p, r, camara) { if (!camara && vida && p === J.pos && !(ab && ab.f)) vida.choca(p, r); const arriba = ab && ab.f > 0 && Number.isFinite(p.y) && p.y>=ab.f*PISO-.2 && adentro(p)
+  function choca(p, r, camara, anterior32) { if (!camara && vida && p === J.pos && !(ab && ab.f)) vida.choca(p, r); const arriba = ab && ab.f > 0 && Number.isFinite(p.y) && p.y>=ab.f*PISO-.2 && adentro(p)
     if (!arriba) vecinas(p.x, p.z, c => { for (const [x0, z0, x1, z1, B, du, l] of c.seg) { if (Math.min(x0, x1) - r > p.x || Math.max(x0, x1) + r < p.x || Math.min(z0, z1) - r > p.z || Math.max(z0, z1) + r < p.z) continue; if (ab?.B === B && du >= 0) { const dx = (x1 - x0) / l, dz = (z1 - z0) / l, a = du - .55, b = du + .55; segmento(p, r, x0, z0, x0 + dx * a, z0 + dz * a); segmento(p, r, x0 + dx * b, z0 + dz * b, x1, z1) } else segmento(p, r, x0, z0, x1, z1) } })
+    if(!camara&&!arriba&&Number.isFinite(p.y)&&p.y<4.2){const arboles=new Set();const recoge=c=>{if(c.o)for(const a of c.ar)arboles.add(a)};vecinas(p.x,p.z,recoge);if(anterior32)vecinas(anterior32.x,anterior32.z,recoge);const hit=colisionArbol32(p,r,[...arboles].flatMap(a=>proxiesTronco32(a,p.y)),anterior32);if(hit&&p===C.pos){const a=hit.a.origen32||hit.a;if(impactoTronco32(a,hit,C.v,performance.now()))actualizarTronco32(T,a,arbolRefs32.get(a))}}
     if (ab && (ab.f===0||arriba) && Math.abs(p.x - ab.B.cx) < 300) { for (const s of ab.seg) segmento(p, r, ...s); for (const [a, b, c, d, lo, ba] of ab.cajas) { if (camara && ba) continue; const q = lo ? ab.loc([p.x, p.z]) : [p.x, p.z], x = cl(q[0], a, c), z = cl(q[1], b, d), dx = q[0] - x, dz = q[1] - z, l = Math.hypot(dx, dz); if (l < r) { if (l > 1e-4) { q[0] = x + dx / l * r; q[1] = z + dz / l * r } else { const s = [q[0] - a, c - q[0], q[1] - b, d - q[1]], i = s.indexOf(Math.min(...s)); if (i < 2) q[0] = i ? c + r : a - r; else q[1] = i > 2 ? d + r : b - r } const w = lo ? ab.mun(q) : q; p.x = w[0]; p.z = w[1] } } } }
   const luces = [0, 1, 2, 3].map(i => [900 + i, 5, 0, 0, 1, 1, 1]); let tl = 0
   const A = {
-    g, gs, choca, get celdas(){return celdas}, dentro, peatonLibre:(x,z)=>sueloPeaton32.libre(x,z,.34), set vida(v) { vida = v }, get campo() { return campo }, duro: (x, z) => { const c = celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)); return !c ? !campo : c.ca.some(q => dseg(q, x, z) < q[4] / 2 + (q[4] > 5 ? 2.4 : .2)) || c.ve.some(q => dseg(q, x, z) < q[4] / 2) || c.ed.some(b => dentro(b.r, x, z)) || c.ag.some(b => dentro(b, x, z)) }, enAgua: (x, z) => !!celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL))?.ag.some(b => dentro(b, x, z)), get activo() { return g.visible }, get abierto() { return ab }, get nombre() { return nombre }, uE,
+    g, gs, choca, get celdas(){return celdas}, dentro, peatonLibre:(x,z)=>sueloPeaton32.libre(x,z,.34), set vida(v) { vida = v }, get campo() { return campo }, duro: (x, z) => { const c = celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)); return !c ? !campo : c.ca.some(q => dseg(q, x, z) < q[4] / 2 + (q[4] > 5 ? 2.4 : .2)) || c.ve.some(q => dseg(q, x, z) < q[4] / 2) || c.ed.some(b => dentro(b.r, x, z)) || c.ag.some(b => dentro(b, x, z)) }, enEdificio: (x, z) => { let r = false; vecinas(x, z, c => { r ||= c.ed.some(b => dentro(b.r, x, z)) }); return r }, enCalle: (x, z) => { let r = false; vecinas(x, z, c => { r ||= c.ca.some(q => dseg(q, x, z) < q[4] / 2 + .25) }); return r }, enAgua: (x, z) => !!celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL))?.ag.some(b => dentro(b, x, z)), get activo() { return g.visible }, get abierto() { return ab }, get nombre() { return nombre }, uE,
     altura: (x, z) => ab && dentro(ab.B.r, x, z) ? ab.f * PISO : A.enAgua(x, z) && !(celdas.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL)).ca.some(q => dseg(q, x, z) < q[4] / 2 + 2.4)) ? -1.05 : 0,
     techo: p => ab && ab.f < ab.B.n && dentro(ab.B.r, p.x, p.z) ? ab.f * PISO + 2.62 : 1e9,
     bajoTecho: p => !!(ab && ab.f < ab.B.n && dentro(ab.B.r, p.x, p.z)),
