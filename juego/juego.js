@@ -144,7 +144,8 @@ function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false
     if (sent) { A = [lerp(A[0], sg * .22, sent), lerp(-1, -.62, sent), lerp(A[2], .7, sent)]; B = [lerp(B[0], -sg * .16, sent), lerp(-1, .12, sent), lerp(B[2], 1, sent)]; T_ = [-sg * .3, 1, .1]; if (rel) { A = [sg * .30, -1, .30 * sent]; B = [-sg * .10, -.55, 1]; T_ = [-sg, .5, 0] } }
     if (mano && Math.sign(mano) === sg) { const m = Math.abs(mano); A = [lerp(A[0], sg * .25, m), lerp(A[1], -.55, m), lerp(A[2], .8, m)]; B = [lerp(B[0], sg * .05, m), lerp(B[1], -.05, m), lerp(B[2], 1, m)] }
     apunta(n + 'Arm', n + 'ForeArm', ...A); apunta(n + 'ForeArm', n + 'Hand', ...B); apunta(n + 'Hand', n + 'HandMiddle1', B[0] - sg * .03, B[1], B[2] - .06); muneca(n, ...T_); dedos(n, .26 + .22 * run + .55 * sent + .3 * Math.abs(mano)) }
-  gira('Neck', 0, 1, 0, -s * .05 * k * de + w * .10); J.obj.scale.setScalar(REAL || SUP ? TR.tam : 1); if ((REAL || SUP) && !J.enAuto && !J.sec) { const na = REAL && J.pos.y < -.5 && !(J.alt > .3), vo = TR.vuela && J.alt > .6, mv = J.mv = lerp(J.mv || 0, cl(Math.hypot(J.vel.x, J.vel.z) / 2.2, 0, 1), 1 - Math.exp(-4 * dt)); if (na || vo && mv > .3) { J.br = (J.br || 0) + dt * (na ? 2.4 + mv * 2.4 : 0); gira('Hips', 1, 0, 0, 1.3 * mv); for (const [L, o] of [['Left', 0], ['Right', Math.PI]]) { gira(L + 'Arm', 1, 0, 0, na ? mv > .3 ? -(J.br + o) % 6.2832 : -.9 + .4 * Math.sin(J.br * 2 + o) : -2.8); gira(L + 'UpLeg', 1, 0, 0, na ? Math.sin(J.br * 4 + o) * .3 : 0); if (!na) { const a = 1.3 * mv, q = (L === 'Left' ? .05 : -.05) * (1 - mv * .6), w = Math.sin(performance.now() / 700 + o) * .05; apunta(L + 'UpLeg', L + 'Leg', q, -Math.cos(a + w), -Math.sin(a + w)); apunta(L + 'Leg', L + 'Foot', q * .5, -Math.cos(a + .14 + w), -Math.sin(a + .14 + w)); gira(L + 'Foot', 1, 0, 0, .5) } } if (!na) gira('Neck', 1, 0, 0, -.75 * mv) } } if (J.pu && !J.enAuto) { const p = J.pu; p.t += dt; const d = p.k === 3 ? .42 : .28, w = Math.sin(Math.min(1, p.t / d) * Math.PI); if (p.k === 3) { gira('RightUpLeg', 1, 0, 0, -1.55 * w); gira('Spine', 1, 0, 0, -.25 * w) } else { const L = p.k === 1 ? 'Left' : 'Right'; gira('Spine', 0, 1, 0, (p.k === 1 ? -.4 : .4) * w); gira(L + 'Arm', 1, 0, 0, -1.5 * w) } if (p.t > d) J.pu = null } if (REAL && crimen?.arma && !J.enAuto && !J.sec) { gira('RightArm', 1, 0, 0, -1.35); gira('LeftArm', 1, 0, 0, -1.1) } const posaTelefono32=!!(sis?.telefonoAbierto&&modo==='juego'&&!enEsp&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18)&&!(REAL&&crimen?.arma));if(posaTelefono32){apunta('RightArm','RightForeArm',-.15,-.55,.65,.9);apunta('RightForeArm','RightHand',.12,.72,.48,.9);apunta('RightHand','RightHandMiddle1',.04,.88,.26,.9);muneca('Right',-.2,0,1);dedos('Right',.65)}telefonoMano32?.actualizar(posaTelefono32);const h0 = J.obj.children[0]; h0.position.y = (-(1 - Math.abs(Math.sin(f))) * (.028 + .03 * run) * k - .035 * run) * de; h0.position.x = Math.sin(f) * -.022 * k * (1 - run) * de; if (vuelta32 && v > .4 && !sent && !air && (REAL || SUP)) { const b = Math.floor(f / Math.PI + .5); if (b !== J.pi) { J.pi = b; if (SUP) mundos.huella(J.pos.x, J.pos.z, J.dir, b % 2 ? 1 : -1); pisada(v) } } }
+  gira('Neck', 0, 1, 0, -s * .05 * k * de + w * .10); J.obj.scale.setScalar(REAL || SUP ? TR.tam : 1); if ((REAL || SUP) && !J.enAuto && !J.sec) { const na = REAL && J.pos.y < -.5 && !(J.alt > .3), vo = TR.vuela && J.alt > .6, mv = J.mv = lerp(J.mv || 0, cl(Math.hypot(J.vel.x, J.vel.z) / 2.2, 0, 1), 1 - Math.exp(-4 * dt)); if (na || vo && mv > .3) { J.br = (J.br || 0) + dt * (na ? 2.4 + mv * 2.4 : 0); gira('Hips', 1, 0, 0, 1.3 * mv); for (const [L, o] of [['Left', 0], ['Right', Math.PI]]) { gira(L + 'Arm', 1, 0, 0, na ? mv > .3 ? -(J.br + o) % 6.2832 : -.9 + .4 * Math.sin(J.br * 2 + o) : -2.8); gira(L + 'UpLeg', 1, 0, 0, na ? Math.sin(J.br * 4 + o) * .3 : 0); if (!na) { const a = 1.3 * mv, q = (L === 'Left' ? .05 : -.05) * (1 - mv * .6), w = Math.sin(performance.now() / 700 + o) * .05; apunta(L + 'UpLeg', L + 'Leg', q, -Math.cos(a + w), -Math.sin(a + w)); apunta(L + 'Leg', L + 'Foot', q * .5, -Math.cos(a + .14 + w), -Math.sin(a + .14 + w)); gira(L + 'Foot', 1, 0, 0, .5) } } if (!na) gira('Neck', 1, 0, 0, -.75 * mv) } } if(air && largo32 && !sent){gira('Spine',1,0,0,.23*air);gira('RightUpLeg',1,0,0,-.65*air);gira('RightLeg',1,0,0,.42*air)}
+ if (J.pu && !J.enAuto) { const p = J.pu; p.t += dt; const d = p.k === 3 ? .42 : .28, w = Math.sin(Math.min(1, p.t / d) * Math.PI); if (p.k === 3) { gira('RightUpLeg', 1, 0, 0, -1.55 * w); gira('Spine', 1, 0, 0, -.25 * w) } else { const L = p.k === 1 ? 'Left' : 'Right'; gira('Spine', 0, 1, 0, (p.k === 1 ? -.4 : .4) * w); gira(L + 'Arm', 1, 0, 0, -1.5 * w) } if (p.t > d) J.pu = null } if (REAL && crimen?.arma && !J.enAuto && !J.sec) { gira('RightArm', 1, 0, 0, -1.35); gira('LeftArm', 1, 0, 0, -1.1) } const posaTelefono32=!!(sis?.telefonoAbierto&&modo==='juego'&&!enEsp&&!J.enAuto&&!J.sec&&!J.silla&&!(J.alt>.18)&&!(REAL&&crimen?.arma));if(posaTelefono32){apunta('RightArm','RightForeArm',-.15,-.55,.65,.9);apunta('RightForeArm','RightHand',.12,.72,.48,.9);apunta('RightHand','RightHandMiddle1',.04,.88,.26,.9);muneca('Right',-.2,0,1);dedos('Right',.65)}telefonoMano32?.actualizar(posaTelefono32);const h0 = J.obj.children[0]; h0.position.y = (-(1 - Math.abs(Math.sin(f))) * (.028 + .03 * run) * k - .035 * run) * de; h0.position.x = Math.sin(f) * -.022 * k * (1 - run) * de; if (vuelta32 && v > .4 && !sent && !air && (REAL || SUP)) { const b = Math.floor(f / Math.PI + .5); if (b !== J.pi) { J.pi = b; if (SUP) mundos.huella(J.pos.x, J.pos.z, J.dir, b % 2 ? 1 : -1); pisada(v) } } }
 let vuelta32 = 1, acP = null, buP = null
 function pisada(v) { if (!AJ.sonido || SUP && mundos.sinAire()) return; if (!acP) { const X = window.AudioContext || window.webkitAudioContext; if (!X || !navigator.userActivation?.hasBeenActive) return; acP = new X(); buP = acP.createBuffer(1, 4000, acP.sampleRate); const d = buP.getChannelData(0); for (let i = 0; i < 4000; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 520) } const s = acP.createBufferSource(), k = acP.createBiquadFilter(), g = acP.createGain(); s.buffer = buP; const ag = cielo?.est.moj > .5; k.type = 'bandpass'; k.frequency.value = (ag ? 1900 : 620) * (.85 + Math.random() * .3); k.Q.value = .8; g.gain.value = (ag ? .10 : .16) * Math.min(1.3, .5 + v * .14); s.connect(k).connect(g).connect(acP.destination); s.start() }
 
@@ -279,8 +280,39 @@ function secuencia(dt) { const q = J.sec, s = q.s; q.t += dt; J.vel.set(0, 0, 0)
   if (!q.baja && q.t < q.c) { let d = q.t / q.c * q.L, i = 1; const R_ = q.ruta; for (; i < R_.length - 1; i++) { const l = Math.hypot(R_[i][0] - R_[i - 1][0], R_[i][1] - R_[i - 1][1]); if (d < l) break; d -= l } const a = R_[i - 1], b = R_[i], l = Math.max(.001, Math.hypot(b[0] - a[0], b[1] - a[1])), k = Math.min(1, d / l); x = lerp(a[0], b[0], k); z = lerp(a[1], b[1], k); const w = Math.atan2(b[0] - a[0], b[1] - a[1]); J.vel.set(1.7, 0, 0); dir = ang(J.dir, C.dir + w, 1 - Math.exp(-10 * dt)) }
   else { u = q.baja ? 2.5 - q.t : q.t - q.c; const ab = suave(.35, .95, u) * (1 - suave(1.95, 2.45, u)), en = suave(.95, 1.85, u); mano = Math.min(suave(0, .35, u), 1 - suave(.75, 1.05, u)) * -s; sent = en; C.ab = ab * s; const ret = .28 * suave(.35, .9, u) * (1 - en); x = lerp(s * (1.62 + ret), ASI[0], en); z = lerp(.05 - ret, ASI[1], en); y = ASI[2] * en; dir = ang(C.dir - s * Math.PI / 2, C.dir, suave(.9, 1.6, u)); if (q.baja ? u <= 0 : u >= 2.5) { J.sec = null; C.ab = 0; J.enAuto = !q.baja; if (q.baja) { delAuto(s * 1.75, .05, J.pos); J.dir = C.dir - s * Math.PI / 2 + Math.PI } } }
   if (J.sec || J.enAuto) { delAuto(x, z, J.pos); J.pos.y += y; J.dir = dir } return [sent, mano] }
-function saltar() { if (modo !== 'juego' || J.enAuto || J.sec || J.silla || J.alt) return; J.vy = TR.salto; J.alt = .01 }
-addEventListener('keydown', e => { if (e.target.id === 'gq' || e.target.id === 'mrq') return; if (modo === 'intro') return; if (entradaPortada && modo === 'cine' && e.code === 'Escape') return introducir(); if (modo === 'ropero') { if (e.code === 'Escape') cerrarRopero(); return }  if (sis?.abierto) { if (e.code === 'Escape' || e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(e.target.tagName)) sis.cerrar(); return } if (e.code === 'KeyT' && !escr && sis && !enEsp && modo === 'juego') return e.preventDefault(), sis.alternar(); if (e.code === 'KeyQ' && J.enAuto && radio) return radio.cambiar(); if (e.code === 'Space' && modo === 'juego' && !J.enAuto && !J.sec && !J.silla && !J.alt) { e.preventDefault(); saltar() } if (e.code === 'KeyR' && !escr && modo === 'juego') return abrirRopero(); if (REAL && /^Digit[1-4]$/.test(e.code)) crimen.cambia(+e.code[5] - 1); if (REAL && e.code === 'KeyF' && !escr) crimen.ataca(); K[e.code] = 1; if (e.code === 'KeyE' && !(escr && pref(3))&&!e.repeat) subir(); if (e.code === 'Escape' && modo !== 'sube' && modo !== 'baja') enEsp ? volver() : menu(); if (modo === 'cine' && e.code === 'Space') libre() }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0 })
+let pared32=null,rebote32=false, largo32=false, impulso32=0, limpio32=true
+function aPie32(){
+ return cargado && modo==='juego' && !enEsp && !sube && !bajando && !cargaMapa32 &&
+ !sis?.abierto && !J.enAuto && !J.sec && !J.silla && !TR.vuela && !(REAL && J.pos.y<-.5)
+}
+function saltar(){
+ if(!aPie32())return
+ if(J.alt>0){
+   if(rebote32||!pared32||performance.now()-pared32.t>140||J.alt<.14)return
+   J.vel.x=pared32.x*4.8;J.vel.z=pared32.z*4.8
+   J.dir=Math.atan2(J.vel.x,J.vel.z)
+   J.vy=Math.max(TR.salto,4.15);impulso32=.26;rebote32=true;pared32=null
+   return
+ }
+ rebote32=false;pared32=null;impulso32=0
+ largo32=Math.hypot(J.vel.x,J.vel.z)>3.6
+ J.vy=largo32?Math.max(4.35,TR.salto):TR.salto
+ J.alt=.01
+}
+function paredContacto32(x,z){
+ const nx=J.pos.x-x,nz=J.pos.z-z,d=Math.hypot(nx,nz)
+ if(J.alt>.05&&!rebote32&&d>.0001&&d<.5&&J.vel.x*nx+J.vel.z*nz<0)
+   pared32={x:nx/d,z:nz/d,t:performance.now()}
+}
+let combo32=0,ultimo32=-2000
+function pelea32(){
+ if(!aPie32()||J.alt>.1||J.pu)return
+ if(REAL){if(crimen.arma)crimen.cambia(0);crimen.ataca();return}
+ const ahora=performance.now()
+ combo32=ahora-ultimo32<950?combo32%3+1:1
+ ultimo32=ahora;J.pu={k:combo32,t:0}
+}
+addEventListener('keydown', e => { if (e.target.id === 'gq' || e.target.id === 'mrq') return; if (modo === 'intro') return; if (entradaPortada && modo === 'cine' && e.code === 'Escape') return introducir(); if (modo === 'ropero') { if (e.code === 'Escape') cerrarRopero(); return }  if (sis?.abierto) { if (e.code === 'Escape' || e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(e.target.tagName)) sis.cerrar(); return } if (e.code === 'KeyT' && !escr && sis && !enEsp && modo === 'juego') return e.preventDefault(), sis.alternar(); if (e.code === 'KeyQ' && J.enAuto && radio) return radio.cambiar(); if(e.code==='Space' && modo==='juego'&&!J.enAuto){e.preventDefault();if(!e.repeat)saltar()} if(e.code==='KeyH'&&!e.repeat&&modo==='juego')limpio32=!limpio32; if (e.code === 'KeyR' && !escr && modo === 'juego') return abrirRopero(); if (REAL && /^Digit[1-4]$/.test(e.code)) crimen.cambia(+e.code[5] - 1); if(e.code==='KeyF'&&!escr&&!e.repeat)pelea32(); K[e.code] = 1; if (e.code === 'KeyE' && !(escr && pref(3))&&!e.repeat) subir(); if (e.code === 'Escape' && modo !== 'sube' && modo !== 'baja') enEsp ? volver() : menu(); if (modo === 'cine' && e.code === 'Space') libre() }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0 })
 // ropero: prendas que se ponen y se sacan, y color de cada pieza. Se guarda en este navegador.
 const PREN = { gorro: { n: 'Gorro', op: { Sombrero: 'Sombrero', Jockey: 'Jockey', '': 'Sin gorro' } }, lentes: { n: 'Lentes', op: { '': 'Sin lentes', Lentes: 'Con lentes' } }, numero: { n: 'Número', op: { '': 'Sin número', si: 'Con ' + NUM } } }
 const PINT = [['JockeyTela', 'Jockey', 'Jockey'], ['JockeyLinea1', 'Línea 1', 'Jockey'], ['JockeyLinea2', 'Línea 2', 'Jockey'], ['Gorro', 'Sombrero', 'Sombrero'], ['LentesMarco', 'Marco', 'Lentes'], ['Poleron', 'Polerón'], ['Estampa', 'Número', 'si'], ['Puno', 'Puños y cuello'], ['PunoRaya', 'Rayas'], ['Polera', 'Polera'], ['Pantalon', 'Pantalón'], ['ZapatillaA', 'Zapatillas'], ['ZapatillaB', 'Detalle'], ['Suela', 'Suela'], ['Metal', 'Cadena']]
@@ -330,7 +362,7 @@ function partir(l) {
   cv.addEventListener('click',e=>{if(!ini_){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,once:true});
   J.enAuto=false;J.vel.set(0,0,0);mira.y=Number.isFinite(l.y)?l.y:0;
   libre();$('ini').hidden=true;
-  aviso(tactil() ? 'Izquierda: caminar. Arrastra derecha para mirar y apuntar. Botón Teléfono: abrir o cerrar.' : 'Haz clic para mirar · E usa · T saca el teléfono',9)
+  if(!limpio32)aviso(tactil() ? 'Dos dedos: teléfono · Desliza hacia arriba: saltar · Doble toque derecho: pelea' : 'E usa · T teléfono · F pelea · H interfaz',5)
 }
 const tt = t => sis && tactil() ? t.replace(/^E: /, 'Toca: ') : t
 const tactil = () => matchMedia('(pointer:coarse)').matches
@@ -342,9 +374,41 @@ cv.addEventListener('pointerdown',e=>{if(!enEsp||modo!=='espacio'||e.pointerType
 addEventListener('pointermove',e=>{if(!dedosGlobo32.has(e.pointerId))return;dedosGlobo32.set(e.pointerId,[e.clientX,e.clientY]);if(pinzaGlobo32){if(dedosGlobo32.size===2){const [a,b]=[...dedosGlobo32.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d>4&&distPinza32>4)esp.zoom(Math.max(.8,Math.min(1.25,distPinza32/d)));distPinza32=d}e.stopImmediatePropagation()}},true);
 for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(!dedosGlobo32.delete(e.pointerId))return;if(pinzaGlobo32){arr=null;ini_=null;if(!dedosGlobo32.size){pinzaGlobo32=false;distPinza32=0}e.stopImmediatePropagation()}},true);
 addEventListener('mousemove', e => document.pointerLockElement === cv && mover(e.movementX, e.movementY, .0022)); cv.addEventListener('wheel', e => { if (enEsp && modo === 'espacio') return esp.zoom(Math.exp(e.deltaY * .0012)); if (modo === 'ropero') rp.z = cl(rp.z * Math.exp(e.deltaY * .001), .6, 1.7) }, { passive: true }); cv.onpointerdown = e => { ini_ = { x: e.clientX, y: e.clientY, t: performance.now() }; if (sis && e.pointerType === 'touch' && modo === 'juego') return dedo(e); if (e.pointerType !== 'mouse' || modo === 'ropero' || enEsp) arr = { id: e.pointerId, x: e.clientX, y: e.clientY } }; addEventListener('pointermove', e => { if (arr?.id === e.pointerId) { mover(e.clientX - arr.x, e.clientY - arr.y, .006); arr.x = e.clientX; arr.y = e.clientY } }); addEventListener('pointerup', e => { if (arr?.id === e.pointerId) arr = null; if (enEsp && modo === 'espacio' && e.target === cv && ini_ && Math.hypot(e.clientX - ini_.x, e.clientY - ini_.y) < 6) tocarGlobo(e) })
-// Dos contactos simultáneos son roles de movimiento y mirada, no un gesto de teléfono.
+// Dos toques quietos y simultáneos. No abrir al mover la cámara o el joystick.
+let par32=null,tap32=null
+function cancelarTap32(){if(tap32)clearTimeout(tap32.timer);tap32=null}
+function parInicio32(d){
+ if(dd.size!==2){par32=null;return}
+ const a=dd.values().next().value
+ if(d.t-a.t>125||a.m>=9)return
+ a.noTap=d.noTap=true
+ cancelarTap32()
+ par32={a,b:d,fin:0}
+}
+function parFin32(d,e,corto){
+ const p=par32
+ if(!p||d!==p.a&&d!==p.b)return false
+ if(!corto||e.timeStamp-p.a.t>275||p.a.m>=9||p.b.m>=9){par32=null;return false}
+ if(++p.fin===2){
+   par32=null
+   if(!dd.size&&modo==='juego'&&!sis.abierto)botonTelefono32.click()
+ }
+ return true
+}
+function accionTap32(d,e){
+ if(REAL&&TR.ki&&!cercaR(J.pos))return crimen.ki()
+ if(REAL&&crimen.arma&&!puedeMar32()&&!cercaR(J.pos)&&J.pos.distanceTo(C.pos)>3.4)return crimen.ataca()
+ if(d.iz||!aPie32())return subir()
+ if(tap32&&e.timeStamp-tap32.t<=290&&Math.hypot(d.x-tap32.x,d.y-tap32.y)<64){
+   cancelarTap32();pelea32();return
+ }
+ cancelarTap32()
+ tap32={x:d.x,y:d.y,t:e.timeStamp,timer:setTimeout(()=>{
+   tap32=null;if(aPie32()&&!dd.size)subir()
+ },295)}
+}
 let ini_=null,palO=null,apuntaTactil=false;const dd=new Map();
-function limpiaTouch32(){
+function limpiaTouch32(){par32=null;cancelarTap32();
   if(dd.has(arr?.id))arr=null;
   const ids=[...dd.keys()];dd.clear();palO=null;apuntaTactil=false;toque.x=toque.y=0;
   for(const id of ids)try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id)}catch{}
@@ -355,7 +419,7 @@ function dedo(e){
   const iz=e.clientX<innerWidth*.45;
   const r=rolTouch32({iz,mueve:!!palO,mira:!!arr,n:dd.size});
   const d=marcarTouch32({id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,m:0,iz,...r},dd.values());
-  dd.set(e.pointerId,d);
+  dd.set(e.pointerId,d);parInicio32(d);
   try{cv.setPointerCapture(e.pointerId)}catch{}
   if(d.rol==='mover')palO=d;
   else if(d.rol==='mirar')arr={id:d.id,x:d.x,y:d.y};
@@ -365,7 +429,7 @@ addEventListener('pointermove',e=>{
   if(modo!=='juego'||sis?.abierto){limpiaTouch32();return}
   d.m=Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y));
   if(palO?.id===e.pointerId){toque.x=cl((e.clientX-palO.x)/62,-1,1);toque.y=cl((e.clientY-palO.y)/62,-1,1)}
-  if(d.rol==='mirar'&&d.m>=4){apuntaTactil=true;d.apunto=true}
+  if(d.m>=10)cancelarTap32();if(d.rol==='mirar'&&d.m>=4){apuntaTactil=true;d.apunto=true}
 });
 function terminaTouch32(e){
   const d=dd.get(e.pointerId);if(!d)return;
@@ -373,15 +437,24 @@ function terminaTouch32(e){
   if(palO?.id===d.id){palO=null;toque.x=toque.y=0}
   if(d.rol==='mirar'){if(arr?.id===d.id)arr=null;apuntaTactil=false}
   const corto=e.type==='pointerup'&&Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y))<10&&e.timeStamp-d.t<260;
+  if(parFin32(d,e,corto))return;
   if(d.rol!=='mover'&&e.type==='pointerup'&&modo==='juego'&&!sis.abierto&&e.timeStamp-d.t<330){const dy=e.clientY-d.y;if(Math.abs(dy)>70&&Math.abs(e.clientX-d.x)<Math.abs(dy)*.6){if(TR.vuela){toque.v=dy<0?1:-1;clearTimeout(toque._);toque._=setTimeout(()=>toque.v=0,700)}else if(dy<0)saltar();return}}
-  if(modo==='juego'&&!sis.abierto&&permiteTap32(d,corto,dd.size)){if(REAL&&TR.ki&&!cercaR(J.pos))return crimen.ki();
-    if(REAL&&crimen.arma&&!puedeMar32()&&!cercaR(J.pos)&&J.pos.distanceTo(C.pos)>3.4)crimen.ataca();else subir();
-  }
+  if(modo==='juego'&&!sis.abierto&&permiteTap32(d,corto,dd.size)){accionTap32(d,e)}
 }
+const sinHud32=document.createElement('style')
+sinHud32.textContent='body.limpio32 #cal,body.limpio32 #ay,body.limpio32 #telefonoControl32,body.limpio32 [data-regreso32]{display:none!important}'
+document.head.append(sinHud32)
+function detectarRegreso32(){
+ for(const el of document.querySelectorAll('a,button'))if(el.textContent.trim().toLowerCase()==='volver a la web')el.dataset.regreso32='1'
+}
+detectarRegreso32()
+addEventListener('load',detectarRegreso32)
 const botonTelefono32=document.createElement('button');botonTelefono32.id='telefonoControl32';botonTelefono32.type='button';botonTelefono32.hidden=true;botonTelefono32.textContent='Teléfono';botonTelefono32.setAttribute('aria-label','Abrir teléfono');botonTelefono32.setAttribute('aria-pressed','false');botonTelefono32.style.cssText='position:fixed;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));z-index:21;min-height:44px;min-width:44px;border:1px solid #9ba8b8;background:#151d2bd9;color:#fff;border-radius:10px;padding:8px;touch-action:manipulation;font:600 13px system-ui';document.body.append(botonTelefono32);
 botonTelefono32.onclick=()=>{if(modo==='juego'&&!enEsp&&!cargaMapa32&&!bajando&&sis){limpiaTouch32();sis.alternar();actualizaTelefono32()}};
 function actualizaTelefono32(){
- const visible=!!(cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==='juego'&&sis&&tactil());if(botonTelefono32.hidden===visible)botonTelefono32.hidden=!visible;
+ const limpio=limpio32&&modo==='juego'&&!enEsp&&!sis?.abierto&&!sube
+ if(document.body.classList.contains('limpio32')!==limpio)document.body.classList.toggle('limpio32',limpio)
+ const visible=!!(!limpio&&cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==='juego'&&sis&&tactil());if(botonTelefono32.hidden===visible)botonTelefono32.hidden=!visible;
  const abierto=!!sis?.abierto,et=abierto?'Cerrar teléfono':'Abrir teléfono';
  if(botonTelefono32.getAttribute('aria-label')!==et){botonTelefono32.textContent=abierto?'Cerrar':'Teléfono';botonTelefono32.setAttribute('aria-label',et);botonTelefono32.setAttribute('aria-pressed',String(abierto))}
 }
@@ -412,7 +485,7 @@ function globo() { if(mar32.activa||cargaMapa32||bajando||sube||enEsp||!cargado)
 // plano del telefono
 const mmC = document.createElement('canvas'), mmT = document.createElement('div'); mmC.width = mmC.height = 280; mmC.setAttribute('aria-label', 'Minimapa'); for (const [k, v] of Object.entries({ position: 'fixed', inset: 'auto auto 18px 18px', width: 'clamp(110px,17vw,180px)', height: 'auto', 'aspect-ratio': '1', 'border-radius': CFG.num === '27' ? '8px' : '50%', border: `3px solid ${CFG.num === '27' ? '#ffd23e' : CFG.num === '509' ? '#ff5b86' : '#fff'}`, 'z-index': 3, 'pointer-events': 'none' })) mmC.style.setProperty(k, v, 'important'); mmT.style.cssText = 'position:fixed;left:calc(clamp(110px,17vw,180px) + 34px);bottom:22px;font:700 13px/1.45 system-ui;color:#fff;text-shadow:0 0 3px #000,0 1px 5px #000;white-space:pre;pointer-events:none;z-index:3'; document.body.append(mmC, mmT); mmC.hidden = mmT.hidden = true; let tMm = 0, apu = 0
 addEventListener('mousedown', e => { if (e.button === 2 && REAL && document.pointerLockElement) apu = 1 }); addEventListener('mouseup', e => { if (e.button === 2) apu = 0 }); addEventListener('contextmenu', e => { if (REAL) e.preventDefault() }); addEventListener('wheel', e => { if (REAL && modo === 'juego' && !sis?.abierto && !J.enAuto) crimen.rueda(e.deltaY > 0 ? 1 : -1) }, { passive: true })
-function minimapa(dt) { const v = REAL && modo === 'juego' && !enEsp && !sis?.abierto; if (mmC.hidden === v) mmC.hidden = mmT.hidden = !v; crimen?.hud(REAL && !enEsp && modo === 'juego'); const z = v && (apu || apuntaTactil) && crimen.arma && !J.enAuto ? 1.7 : v && TR.tam < 1 ? 1.5 : 1; if (Math.abs(cam.zoom - z) > .004) { cam.zoom = lerp(cam.zoom, z, 1 - Math.exp(-12 * dt)); cam.updateProjectionMatrix() } if (v && (apu || apuntaTactil) && crimen.arma && !J.enAuto) J.dir = ang(J.dir, mira.y + Math.PI, 1 - Math.exp(-14 * dt)); if (v && (tMm -= dt) < 0) { tMm = .12; plano(mmC, 230); mmT.textContent = J.enAuto && Math.abs(C.v) > 3 ? Math.round(Math.abs(C.v) * 3.6) + ' km/h' : crimen.dado() } }
+function minimapa(dt) { const v = REAL && modo === 'juego' && !enEsp && !sis?.abierto; const hud=v&&!limpio32;if(mmC.hidden===hud)mmC.hidden=mmT.hidden=!hud; crimen?.hud(hud); const z = v && (apu || apuntaTactil) && crimen.arma && !J.enAuto ? 1.7 : v && TR.tam < 1 ? 1.5 : 1; if (Math.abs(cam.zoom - z) > .004) { cam.zoom = lerp(cam.zoom, z, 1 - Math.exp(-12 * dt)); cam.updateProjectionMatrix() } if (v && (apu || apuntaTactil) && crimen.arma && !J.enAuto) J.dir = ang(J.dir, mira.y + Math.PI, 1 - Math.exp(-14 * dt)); if (hud && (tMm -= dt) < 0) { tMm = .12; plano(mmC, 230); mmT.textContent = J.enAuto && Math.abs(C.v) > 3 ? Math.round(Math.abs(C.v) * 3.6) + ' km/h' : crimen.dado() } }
 function plano(c, m = 420) { const x = c.getContext('2d'), w = c.width, e = w / m, f = J.enAuto ? C.pos : J.pos, X = v => w / 2 + (v - f.x) * e, Z = v => w / 2 + (v - f.z) * e; x.fillStyle = '#23272f'; x.fillRect(0, 0, w, w); const ce = [...real.celdas.values()].filter(q => Math.abs(q.x - f.x) < 270 && Math.abs(q.z - f.z) < 270), po = (l, k) => { x.fillStyle = k; x.beginPath(); for (const r of l) { r.forEach((p, i) => i ? x.lineTo(X(p[0]), Z(p[1])) : x.moveTo(X(p[0]), Z(p[1]))); x.closePath() } x.fill() }; for (const q of ce) po(q.pa, '#2f5a36'); for (const q of ce) po(q.ag, '#2b5f8f'); x.lineCap = 'round'; x.strokeStyle = '#8a909c'; for (const q of ce) for (const s of q.ca) { x.lineWidth = Math.max(2, s[4] * e); x.beginPath(); x.moveTo(X(s[0]), Z(s[1])); x.lineTo(X(s[2]), Z(s[3])); x.stroke() } for (const q of ce) po(q.ed.map(b => b.r), '#4b5160'); x.fillStyle = '#ffd166'; for (const a of vida.gente) x.fillRect(X(a.x) - 2, Z(a.z) - 2, 4, 4); crimen.mapa(x, X, Z); const t = cielo.tornado; if (t) { x.strokeStyle = '#ff4d6d'; x.lineWidth = 4; for (const r of [8, 16, 24]) { x.beginPath(); x.arc(X(t.position.x), Z(t.position.z), r, 0, 7); x.stroke() } } x.save(); x.translate(w / 2, w / 2); x.rotate(Math.PI - (J.enAuto ? C.dir : J.dir)); x.fillStyle = '#ff7a3d'; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -17); x.lineTo(11, 13); x.lineTo(0, 7); x.lineTo(-11, 13); x.closePath(); x.stroke(); x.fill(); x.restore() }
 async function buscarLugar(q, est) { const viaja = async (la, lo, n) => { try { return await entrarReal(la, lo, n, est) } catch (x) { est('No se pudo abrir ese lugar: ' + x.message); return null } }; try { const j = await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&q=' + encodeURIComponent(q))).json(); if (!j.length) { est('No encontré ese lugar. Prueba con calle, comuna y país.'); return null } est('Viajando…'); return await viaja(+j[0].lat, +j[0].lon, j[0].display_name.split(',').slice(0, 2).join(',')) } catch { est('El buscador no respondió.'); return null } }
 const visitasPortada32=visita32({
@@ -490,7 +563,7 @@ function choca(p, r, camara) { if (!camara && TR.fant && p === J.pos) return; if
 const alturaSuelo = (x, z) => SUP ? mundos.altura(x, z) : REAL ? real.altura(x, z) : CFG.alturas ? CFG.alturas.reduce((h, b) => x > b[0] && x < b[2] && z > b[1] && z < b[3] ? b[4] : h, 0) : CFG.lugares ? 0 : z > 5.1 || (z < -5 && Math.abs(x) > 24) ? .14 : z < -5 ? .012 : 0
 const ang = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t, cp = V3(4, 1.6, -4), cm = V3(0, 1.4, -12), v1 = V3(), v2 = V3(); let rol = 0
 function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - toque.y, l = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + toque.x, on = modo === 'juego' && !sis?.abierto, OTRO = REAL || !!SUP
-  const cxPolvo32=C.pos.x,czPolvo32=C.pos.z;let distancia32=0; if (on && !J.enAuto && !J.sec && !J.silla) { const ax32=J.pos.x,az32=J.pos.z; const m = Math.min(1, Math.hypot(f, l)), vmax = (K.ShiftLeft || K.ShiftRight || m > .95 && toque.y < -.9 ? 5.4 : 1.75) * m * (REAL && J.pos.y < -.5 ? .55 : 1) * TR.vel * (TR.vuela && J.alt > .6 ? 3.2 : 1)*salud32.factorMovimiento(); let tx = 0, tz = 0; if (m > .08) { const a = Math.atan2(-l, f) + mira.y; tx = -Math.sin(a) * vmax; tz = -Math.cos(a) * vmax; J.dir = ang(J.dir, a + Math.PI, 1 - Math.exp(-9 * dt)) } const k = 1 - Math.exp(-(m > .08 ? 6 : 9) * dt); J.vel.x = lerp(J.vel.x, tx, k); J.vel.z = lerp(J.vel.z, tz, k); J.pos.addScaledVector(J.vel, dt); choca(J.pos, .32); const d = v1.copy(J.pos).sub(C.pos); d.y = 0; if (d.length() < 1.7) { d.setLength(1.7); J.pos.x = C.pos.x + d.x; J.pos.z = C.pos.z + d.z } distancia32=avanceValido32(J.pos.x-ax32,J.pos.z-az32,J.vel.x,J.vel.z,dt); }
+  const cxPolvo32=C.pos.x,czPolvo32=C.pos.z;let distancia32=0; if (on && !J.enAuto && !J.sec && !J.silla) { const ax32=J.pos.x,az32=J.pos.z; const m = Math.min(1, Math.hypot(f, l)), vmax = (K.ShiftLeft || K.ShiftRight || m > .95 && toque.y < -.9 ? 5.4 : 1.75) * m * (REAL && J.pos.y < -.5 ? .55 : 1) * TR.vel * (TR.vuela && J.alt > .6 ? 3.2 : 1)*salud32.factorMovimiento(); let tx = 0, tz = 0; if (m > .08) { const a = Math.atan2(-l, f) + mira.y; tx = -Math.sin(a) * vmax; tz = -Math.cos(a) * vmax; J.dir = ang(J.dir, a + Math.PI, 1 - Math.exp(-9 * dt)) } impulso32=Math.max(0,impulso32-dt);const k = 1 - Math.exp(-(impulso32>0?.35:J.alt>.05&&largo32?2.4:m > .08 ? 6 : 9) * dt); J.vel.x = lerp(J.vel.x, tx, k); J.vel.z = lerp(J.vel.z, tz, k); J.pos.addScaledVector(J.vel, dt); const antesX=J.pos.x,antesZ=J.pos.z; choca(J.pos, .32); paredContacto32(antesX,antesZ); const d = v1.copy(J.pos).sub(C.pos); d.y = 0; if (d.length() < 1.7) { d.setLength(1.7); J.pos.x = C.pos.x + d.x; J.pos.z = C.pos.z + d.z } distancia32=avanceValido32(J.pos.x-ax32,J.pos.z-az32,J.vel.x,J.vel.z,dt); }
   if (on && J.enAuto && !J.sec) { if (REAL && !TR.autov && alturaSuelo(C.pos.x, C.pos.z) < -.5) { C.v *= Math.exp(-2.4 * dt); if ((C.hu = (C.hu || 0) + dt) > 2.6) { C.hu = 0; C.v = 0; J.enAuto = false; J.pos.set(C.pos.x + Math.cos(C.dir) * 2.6, -1.05, C.pos.z - Math.sin(C.dir) * 2.6); aviso('El auto se hundió. Pide otro desde el teléfono.', 5) } } else C.hu = 0; 
     const vuelo=REAL && TR.autov
     const humedad=SUP || vuelo ? 0 : REAL ? cl(cielo.est?.ll || 0,0,1) : CFG.lluvia ? 1 : 0
@@ -509,7 +582,7 @@ function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.Arrow
   }
   if (C.haz) C.haz.visible = J.enAuto; C.freno && (C.freno.emissiveIntensity = J.enAuto && (f*C.v < 0 || (K.Space && !(REAL && TR.autov))) ? 16 : 4)
   if (!SUP) { if (REAL && TR.autov && J.enAuto) { C.vy = lerp(C.vy || 0, K.Space ? 11 : K.KeyC ? -11 : 0, 1 - Math.exp(-3 * dt)); C.pos.y = cl(C.pos.y + C.vy * dt, alturaSuelo(C.pos.x, C.pos.z), 380) } else { const y = alturaSuelo(C.pos.x, C.pos.z); if (C.pos.y > y + .6) { C.vy = (C.vy || 0) - 9.81 * dt; C.pos.y = Math.max(y, C.pos.y + C.vy * dt); if (C.pos.y === y) { if (REAL && C.vy < -7) crimen.golpe(-C.vy); C.vy = 0 } } else C.pos.y = lerp(C.pos.y, y, 1 - Math.exp(-10 * dt)) } } C.obj.position.copy(C.pos); C.obj.rotation.set(0, C.dir, 0); for (const [e, r, d] of C.ruedas) { if (d) e.rotation.y = C.giro; r.rotation.x += C.v * dt / .38 }
-  let se = null; if (J.sec) se = secuencia(dt); else if (J.enAuto) { delAuto(ASI[0], ASI[1], J.pos); J.pos.y += ASI[2]; J.dir = C.dir; J.vel.set(0, 0, 0); se = [1, 0] } if (!J.silla) J.sk = 0; if (J.enAuto || J.sec) {} else if (J.silla) { J.vel.set(0, 0, 0); const q = J.silla; J.sk = Math.min(1, (J.sk || 0) + dt * 1.7); const k = suave(0, 1, J.sk); J.pos.set(lerp(J.pos.x, q.p[0], .12), lerp(J.pos.y, q.y * k, .3), lerp(J.pos.z, q.p[1], .12)); J.dir = ang(J.dir, q.dir, .14); se = [k, 0, 1] } else if (!sube) { J.pos.y -= J.alt || 0; J.pos.y = lerp(J.pos.y, alturaSuelo(J.pos.x, J.pos.z), 1 - Math.exp(-14 * dt)); const em = REAL && !real.bajoTecho(J.pos) ? cielo.empuje(J.pos) : null; if (em) { J.pos.x += em[0] * dt; J.pos.z += em[1] * dt; if (em[2]) J.vy = Math.min(9, (J.vy || 0) + 26 * dt); trauma = Math.max(trauma, em[3] * .5); real.choca(J.pos, .32) } if (TR.vuela) { const e = (on ? 1 : 0) * Math.sqrt(TR.vel), u = J.alt > .6 ? -Math.sin(mira.p - .10) * Math.hypot(J.vel.x, J.vel.z) * Math.sign(f || 0) : 0; J.vy = lerp(J.vy || 0, (K.Space || toque.v > 0 ? 9 : K.KeyC || toque.v < 0 ? -9 : 0) * e + u, 1 - Math.exp(-5 * dt)) } else J.vy = (J.vy || 0) - ((SUP ? mundos.dato.g : 9.81) * TR.grav + (OTRO && K.KeyC && J.alt > .3 ? 7 : 0)) * dt; J.alt = (J.alt || 0) + J.vy * dt; if (J.alt <= 0) { J.alt = 0; J.obj.scale.setScalar(OTRO ? TR.tam : 1); if (J.vy < -7) trauma = Math.min(1, trauma + .3); if (REAL && J.vy < -10.5 && !TR.vuela && J.pos.y > -.5) crimen.hiere((-J.vy - 10.5) * 7); J.vy = 0 } const te = REAL ? real.techo(J.pos) - 1.9 : CFG.techos ? 9 : 9; if (real?.bajoTecho(J.pos) && REAL && J.pos.y + J.alt > te) { J.alt = Math.max(0, te - J.pos.y); J.vy = Math.min(0, J.vy) } J.pos.y += J.alt } J.obj.position.copy(J.pos); J.obj.rotation.y = J.dir; andar(dt,se?.[0]??0,se?.[1]??0,se?.[2]??0,distancia32,on&&!sube); for (const k of [1, -1]) if (C.puerta?.[k]) C.puerta[k].rotation.y = lerp(C.puerta[k].rotation.y, Math.sign(C.ab || 0) === k ? -k * 1.15 * Math.abs(C.ab) : 0, 1 - Math.exp(-18 * dt))
+  let se = null; if (J.sec) se = secuencia(dt); else if (J.enAuto) { delAuto(ASI[0], ASI[1], J.pos); J.pos.y += ASI[2]; J.dir = C.dir; J.vel.set(0, 0, 0); se = [1, 0] } if (!J.silla) J.sk = 0; if (J.enAuto || J.sec) {} else if (J.silla) { J.vel.set(0, 0, 0); const q = J.silla; J.sk = Math.min(1, (J.sk || 0) + dt * 1.7); const k = suave(0, 1, J.sk); J.pos.set(lerp(J.pos.x, q.p[0], .12), lerp(J.pos.y, q.y * k, .3), lerp(J.pos.z, q.p[1], .12)); J.dir = ang(J.dir, q.dir, .14); se = [k, 0, 1] } else if (!sube) { J.pos.y -= J.alt || 0; J.pos.y = lerp(J.pos.y, alturaSuelo(J.pos.x, J.pos.z), 1 - Math.exp(-14 * dt)); const em = REAL && !real.bajoTecho(J.pos) ? cielo.empuje(J.pos) : null; if (em) { J.pos.x += em[0] * dt; J.pos.z += em[1] * dt; if (em[2]) J.vy = Math.min(9, (J.vy || 0) + 26 * dt); trauma = Math.max(trauma, em[3] * .5); real.choca(J.pos, .32) } if (TR.vuela) { const e = (on ? 1 : 0) * Math.sqrt(TR.vel), u = J.alt > .6 ? -Math.sin(mira.p - .10) * Math.hypot(J.vel.x, J.vel.z) * Math.sign(f || 0) : 0; J.vy = lerp(J.vy || 0, (K.Space || toque.v > 0 ? 9 : K.KeyC || toque.v < 0 ? -9 : 0) * e + u, 1 - Math.exp(-5 * dt)) } else J.vy = (J.vy || 0) - ((SUP ? mundos.dato.g : 9.81) * TR.grav + (OTRO && K.KeyC && J.alt > .3 ? 7 : 0)) * dt; J.alt = (J.alt || 0) + J.vy * dt; if (J.alt <= 0) { largo32=false;rebote32=false;impulso32=0;pared32=null;J.alt = 0; J.obj.scale.setScalar(OTRO ? TR.tam : 1); if (J.vy < -7) trauma = Math.min(1, trauma + .3); if (REAL && J.vy < -10.5 && !TR.vuela && J.pos.y > -.5) crimen.hiere((-J.vy - 10.5) * 7); J.vy = 0 } const te = REAL ? real.techo(J.pos) - 1.9 : CFG.techos ? 9 : 9; if (real?.bajoTecho(J.pos) && REAL && J.pos.y + J.alt > te) { J.alt = Math.max(0, te - J.pos.y); J.vy = Math.min(0, J.vy) } J.pos.y += J.alt } J.obj.position.copy(J.pos); J.obj.rotation.y = J.dir; andar(dt,se?.[0]??0,se?.[1]??0,se?.[2]??0,distancia32,on&&!sube); for (const k of [1, -1]) if (C.puerta?.[k]) C.puerta[k].rotation.y = lerp(C.puerta[k].rotation.y, Math.sign(C.ab || 0) === k ? -k * 1.15 * Math.abs(C.ab) : 0, 1 - Math.exp(-18 * dt))
   const t = performance.now() / 1000, foco = (J.enAuto || J.sec) && modo !== 'menu' ? C.pos : J.pos, vel = J.enAuto ? Math.abs(C.v) : Math.hypot(J.vel.x, J.vel.z), n = iluminar(v1.copy(foco).setY(1.2)); uS.value.set(n[0], n[1], n[2]); uL.t.value = t % 1000; uL.c.value.copy(cam.position)
   if (cine?.portada) {
     if(!movRed32.matches&&!pausaPortada)cine.t=(cine.t+dt/cine.d)%2;
@@ -521,7 +594,7 @@ function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.Arrow
   else if (sube?.como === 'cohete' || sube?.como === 'posa') camCohete(dt)
   else if (modo === 'sube') { v1.set(foco.x + 2.8, Math.max(1.2, foco.y * .75 + .6), foco.z + 4.2); cp.lerp(v1, 1 - Math.exp(-1.5 * dt)); cm.lerp(v2.set(foco.x, foco.y + 1.2, foco.z), 1 - Math.exp(-4 * dt)) }
   else if (modo === 'ropero') { const an = innerWidth > innerHeight, di = (rp.cabeza ? .98 : 2.5) * rp.z * (an ? 1 : rp.cabeza ? 1.35 : 2), al = J.pos.y + (rp.cabeza ? 1.62 : .98), a = J.dir + rp.a, la = an ? .20 * di : 0, ba = an ? 0 : .165 * di; v1.set(J.pos.x + Math.sin(a) * di * Math.cos(rp.p) + Math.cos(a) * la, al + Math.sin(rp.p) * di - ba, J.pos.z + Math.cos(a) * di * Math.cos(rp.p) - Math.sin(a) * la); v1.y = Math.max(.25, v1.y); const k = 1 - Math.exp(-7 * dt); cp.lerp(v1, k); cm.lerp(v2.set(J.pos.x + Math.cos(a) * la, al - ba, J.pos.z - Math.sin(a) * la), k) }
-  else { const di = J.enAuto ? 5.3 : 2.35, al = J.enAuto ? 1.35 : 1.52, la = J.enAuto ? 0 : .42, py = mira.p + (J.enAuto ? .06 : 0), dx = Math.sin(mira.y) * Math.cos(py), dz = Math.cos(mira.y) * Math.cos(py); v1.set(foco.x + dx * di + Math.cos(mira.y) * la, foco.y + al + Math.sin(py) * di, foco.z + dz * di - Math.sin(mira.y) * la); v1.y = SUP ? Math.max(mundos.altura(v1.x, v1.z) + .32, v1.y) : REAL ? Math.min(real.techo(foco), Math.max(foco.y + .35, v1.y)) : Math.max(.35, v1.y); 
+  else { const vertical32=cam.aspect<.85, di = J.enAuto ? (vertical32?7:5.3) : (vertical32?3.15:2.35), al = J.enAuto ? 1.35 : (vertical32?1.28:1.52), la = J.enAuto ? 0 : (vertical32?.19:.42), py = mira.p + (J.enAuto ? .06 : 0), dx = Math.sin(mira.y) * Math.cos(py), dz = Math.cos(mira.y) * Math.cos(py); v1.set(foco.x + dx * di + Math.cos(mira.y) * la, foco.y + al + Math.sin(py) * di, foco.z + dz * di - Math.sin(mira.y) * la); v1.y = SUP ? Math.max(mundos.altura(v1.x, v1.z) + .32, v1.y) : REAL ? Math.min(real.techo(foco), Math.max(foco.y + .35, v1.y)) : Math.max(.35, v1.y); 
     cp.lerp(v1, 1 - Math.exp(-(J.enAuto ? 6 : 9) * dt))
     // Comprobar la trayectoria ya interpolada, también al doblar esquinas.
     if (!(J.enAuto && REAL && TR.autov && foco.y > 14)) {
