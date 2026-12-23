@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>27 Madrugada</title>
+<meta name="claude:search" content="Juego 3D nocturno en tercera persona: una bencinera de madrugada, un auto que se maneja y un hotel con neón rojo. Se camina, se corre y se conduce. Imagen oscura con grano y halos de luz, como grabada con cámara en mano.">
+<style>html,body{margin:0;height:100%;background:#040807;color:#f3f7e4;font:16px/1.4 system-ui,sans-serif;overflow:hidden;color-scheme:dark}canvas{position:fixed;inset:0;width:100%!important;height:100%!important;touch-action:none}
+#ini{position:fixed;inset:0;display:grid;align-content:end;gap:14px;padding:clamp(18px,5vw,64px);background:linear-gradient(0deg,#020605e8,#02060500 70%)}#ini h1{font:900 clamp(44px,9vw,104px)/.9 Impact,"Arial Black",sans-serif;margin:0}#ini p{margin:0;max-width:52ch}.f{display:flex;flex-wrap:wrap;gap:10px}
+button{font:700 16px system-ui;min-height:48px;padding:10px 20px;border:0;border-radius:6px;background:#ffd23e;color:#141000;cursor:pointer}button:disabled{opacity:.5}button:focus-visible{outline:3px solid #fff}
+#ay{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);padding:8px 14px;background:#020605b8;border-radius:6px;pointer-events:none}#ay:empty{display:none}.cine:before,.cine:after{content:"";position:fixed;left:0;right:0;height:11vh;background:#000;z-index:2}.cine:before{top:0}.cine:after{bottom:0}
+#tac{display:none}@media(pointer:coarse){#tac{display:block}}#pal,#acc{position:fixed;bottom:26px;border-radius:50%;touch-action:none}#pal{left:22px;width:120px;height:120px;background:#ffffff1c;border:2px solid #ffffff50}#acc{right:26px;width:84px;height:84px;padding:0;background:#ffd23ecc}[hidden]{display:none!important}#cre{font-size:13px;color:#b9c7b4}#cre a{color:inherit}</style></head><body>
+<div id="ini"><h1>27 Madrugada</h1><p id="est" role="status">Cargando la noche…</p><div class="f" id="lug"></div><p id="cre">Moverse: WASD. Correr: Mayús. Mirar: ratón. Subir o bajar del auto: E. Menú: Esc.<br>Auto: Car Concept, de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplificado y repintado.</p></div>
+<div id="ay" role="status"></div><div id="tac" hidden><div id="pal"></div><button id="acc">E</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./juego.js"></script></body></html>
