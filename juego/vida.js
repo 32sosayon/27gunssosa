@@ -16,7 +16,7 @@ export async function crearVida({ T, S, R, real, cielo, tex, J, C, Cargador, NUM
         else{float th=sin(q)*(.26+.42*ru)*am,el=-(.18+(.25+1.35*ru)*am);if(mod(pa,2.)<.5){transformed=gx(transformed,eL,el*w);no=gn(no,el*w);w=1.;}th-=aF.w*step(6.5,pa)*2.4;transformed=gx(transformed,sL,th*w);no=gn(no,th*w);}}
       transformed.y+=(abs(cos(ph))-1.)*.035*am;transformed.x+=sin(ph)*.018*am;transformed=gx(transformed,vec3(0.),(.03+.14*ru)*am);vC=aW.x;vP=aP;vR=aR;vT=aT;vD=vec4(position,0.);`],
       ['varying vec3 vP,vR,vT;varying float vC;', `vec3 c=vC<.5?vP:vC<1.5?vT:vC<2.5?vR:vC<3.5?mix(vec3(.04,.045,.06),vR.zxy*.5,.35):vC<4.5?vec3(.5,.49,.47):vC<5.5?vec3(.62):vC<6.5?vR*.55:vC<7.5?vec3(.6,.55,.45):vec3(.08);
-      if(vC<.5&&vD.y>1.2){float k=smoothstep(.05,.0,abs(vD.y-1.52))*.0;c*=1.-k;}diffuseColor.rgb=c*(luz(vW,N)+noc(vW,N));`], { u, k: 'gente' }); const n = 24, o = inst(geo(k), m, n, { aF: 4, aP: 3, aR: 3, aT: 3 }); return { o, n, alto: k === 'mujer' ? 1 : .97 } })
+      diffuseColor.rgb=c*(luz(vW,N)+noc(vW,N));`], { u, k: 'gente' }); const n = 24, o = inst(geo(k), m, n, { aF: 4, aP: 3, aR: 3, aT: 3 }); return { o, n, alto: k === 'mujer' ? 1 : .97 } })
   const color = (o, k, i, c) => { o.geometry.attributes[k].setXYZ(i, ...c); o.geometry.attributes[k].needsUpdate = true }, az = a => a[rn() * a.length | 0]
   const gente = []; tipos.forEach((t, ti) => { for (let i = 0; i < t.n; i++) { gente.push({ t, i, x: 1e5, z: 0, dir: 0, fase: rn() * 6, v: 0, vm: .95 + rn() * .6, k: .93 + rn() * .13, seg: null, lado: rn() < .5 ? 1 : -1, esp: 0, ti }); color(t.o, 'aP', i, az(PIEL)); color(t.o, 'aR', i, az(ROPA)); color(t.o, 'aT', i, az(PELO)) } })
   // ---- autos
