@@ -425,6 +425,42 @@ const enCiudad = f => () => { if (REAL) return f(); aviso('Ese truco es para la 
 const actos32=['Eclipse','Sobrecarga','Dimensión negra','Ascensión','Recuerdo','Mutación','Pulso infinito']
 const pulso32=60/140
 let directo32=null, lente32=false
+// Partitura original de 112 pulsos (48 s), repetida en sesiones de 16 min.
+// El reloj UTC permite incorporar oyentes a la fase en curso sin un servidor.
+const DURACION_DIRECTO32=112*pulso32
+const SESION_DIRECTO32=20*DURACION_DIRECTO32
+const moduloDirecto32=(x,m)=>((x%m)+m)%m
+function relojDirecto32(ms=Date.now()){
+ const t=ms/1000, sesion=Math.floor(t/SESION_DIRECTO32)
+ const total=moduloDirecto32(t,SESION_DIRECTO32), fase=moduloDirecto32(total,DURACION_DIRECTO32)
+ return {sesion,total,fase,acto:Math.min(6,Math.floor(fase/(16*pulso32)))}
+}
+function diferenciaDirecto32(a,b){
+ return moduloDirecto32(a-b+DURACION_DIRECTO32/2,DURACION_DIRECTO32)-DURACION_DIRECTO32/2
+}
+let ultimoIngresoDirecto32=null,ultimoAvisoDirecto32=null,ultimoChequeoDirecto32=-Infinity,bufferMusicalDirecto32=null
+function puedeDirecto32(){
+ return cargado&&modo==='juego'&&!SUP&&!enEsp&&!sube&&!bajando&&!cargaMapa32&&!mar32.activa&&!instancia32
+}
+function avisoDirecto32(){
+ const ahora=performance.now()
+ if(ahora-ultimoChequeoDirecto32<1000)return
+ ultimoChequeoDirecto32=ahora
+ if(!sis||sis.abierto||directo32||!puedeDirecto32()||J.enAuto||J.sec||J.alt>.18)return
+ const {sesion}=relojDirecto32()
+ if(ultimoAvisoDirecto32===sesion||ultimoIngresoDirecto32===sesion)return
+ ultimoAvisoDirecto32=sesion
+ aviso('Siete mareas en curso · abre tu teléfono para unirte',5)
+}
+const conciertoTelefono32={
+ estado(){const t=relojDirecto32();return {sesion:t.sesion,movimiento:actos32[t.acto],activo:!!directo32,puede:puedeDirecto32(),auto:AJ.conciertoAuto===true}},
+ entrar(){if(directo32){sis?.cerrar();return true}return iniciarDirecto32()},
+ salir(){finDirecto32()},
+ activarAuto(v){AJ.conciertoAuto=!!v;try{localStorage.setItem('ajustes32',JSON.stringify(AJ))}catch{}},
+ entradaAutomatica(){return AJ.conciertoAuto===true&&!directo32&&ultimoIngresoDirecto32!==relojDirecto32().sesion&&iniciarDirecto32()},
+ habilitarSonido(){if(directo32&&AJ.sonido)audioDirecto32(directo32)}
+}
+
 function musica32(ctx,id){
  const hz=22050,N=Math.round(112*pulso32*hz),buf=ctx.createBuffer(1,N,hz)
  const out=buf.getChannelData(0),tau=Math.PI*2
@@ -530,17 +566,65 @@ function escenario32(id){
  }
  return {raiz,animar,liberar(){raiz.removeFromParent();bandas.dispose();bosque.dispose();for(const r of [tallo,corteza,geo,mat,aro,halo,disco.geometry,disco.material])r.dispose()}}
 }
+function soltarFuenteDirecto32(d){
+ const src=d.src;d.src=null
+ if(src){try{src.stop()}catch{};try{src.disconnect()}catch{}}
+}
 function finDirecto32(){
  const d=directo32;if(!d)return
  directo32=null
  d.esc.liberar()
- if(d.src){d.src.stop();d.src.disconnect()}
+ soltarFuenteDirecto32(d)
  if(d.radio&&J.enAuto&&AJ.sonido&&modo==="juego"&&!enEsp)radio?.prender(true)
  if(d.ctx)d.ctx.close().catch(()=>{})
 }
+function sincronizarDirecto32(d,r=relojDirecto32()){
+ if(directo32!==d||!d.ctx||d.ctx.state!=='running'||!d.buffer)return false
+ soltarFuenteDirecto32(d)
+ const src=d.ctx.createBufferSource()
+ src.buffer=d.buffer;src.loop=true;src.connect(d.fft)
+ const offset=moduloDirecto32(r.fase,d.buffer.duration)
+ const ahora=d.ctx.currentTime
+ try{src.start(ahora,offset)}catch(e){src.disconnect();throw e}
+ d.src=src;d.inicio=ahora-r.fase;d.t=r.total
+ d.revision=ahora
+ return true
+}
+function audioDirecto32(d){
+ if(directo32!==d||d.abriendo)return
+ try{
+   if(!d.ctx){
+     const Audio=window.AudioContext||window.webkitAudioContext
+     if(!Audio)return
+     const ctx=d.ctx=new Audio()
+     d.buffer=bufferMusicalDirecto32??=musica32(ctx,String(NUM))
+     d.fft=ctx.createAnalyser();d.fft.fftSize=512;d.fft.smoothingTimeConstant=.58
+     d.gain=ctx.createGain();d.gain.gain.value=AJ.sonido?.37:0
+     d.audible=AJ.sonido
+     d.fft.connect(d.gain);d.gain.connect(ctx.destination)
+   }
+   if(d.ctx.state==='running'){
+     if(!d.src)sincronizarDirecto32(d)
+     return
+   }
+   d.abriendo=true
+   d.ctx.resume().then(()=>{
+     d.abriendo=false
+     if(directo32===d&&!document.hidden)sincronizarDirecto32(d)
+     else if(directo32===d&&document.hidden)d.ctx.suspend().catch(()=>{})
+   }).catch(()=>{d.abriendo=false;if(directo32===d)aviso('Toca Sonido en el teléfono para activar el audio')})
+ }catch{
+   if(d.ctx)d.ctx.close().catch(()=>{})
+   d.ctx=d.src=d.buffer=null;d.abriendo=false
+ }
+}
 function alternarDirecto32(){
- if(directo32){finDirecto32();return}
- if(modo!=='juego'||SUP||enEsp||sube||cargaMapa32)return false
+ if(directo32){finDirecto32();return true}
+ return iniciarDirecto32()
+}
+function iniciarDirecto32(){
+ if(directo32)return true
+ if(!puedeDirecto32())return false
  sis?.cerrar()
  const esc=escenario32(String(NUM)),p=J.enAuto?C.pos:J.pos
  const x=p.x-16*Math.sin(mira.y),z=p.z-16*Math.cos(mira.y)
@@ -548,37 +632,42 @@ function alternarDirecto32(){
  esc.raiz.position.set(x,Number.isFinite(suelo)?suelo:p.y-(J.alt||0),z)
  esc.raiz.rotation.y=mira.y
  S.add(esc.raiz)
- const d=directo32={esc,real:REAL,t:0,acto:-1,datos:new Uint8Array(256)}
+ const r=relojDirecto32(),d=directo32={esc,real:REAL,t:r.total,acto:r.acto,datos:new Uint8Array(256)}
+ ultimoIngresoDirecto32=ultimoAvisoDirecto32=r.sesion
  d.radio=!!radio?.on
  if(d.radio)radio.prender(false)
- if(AJ.sonido)try{
-   const Audio=window.AudioContext||window.webkitAudioContext
-   const ctx=d.ctx=new Audio(),src=d.src=ctx.createBufferSource()
-   src.buffer=musica32(ctx,String(NUM));src.loop=true
-   d.fft=ctx.createAnalyser();d.fft.fftSize=512;d.fft.smoothingTimeConstant=.58
-   d.gain=ctx.createGain();d.gain.gain.value=.37
-   src.connect(d.fft);d.fft.connect(d.gain);d.gain.connect(ctx.destination)
-   d.inicio=ctx.currentTime;src.start(d.inicio)
-   ctx.resume().catch(()=>{if(directo32===d)aviso('Audio pausado por el navegador')})
- }catch{if(d.ctx)d.ctx.close().catch(()=>{});d.ctx=d.src=null}
+ if(AJ.sonido)audioDirecto32(d)
+ aviso('Siete mareas · '+actos32[r.acto],2)
+ return true
 }
 function avanzarDirecto32(dt){
  const d=directo32;if(!d)return
  if(enEsp||SUP||sube||mar32.activa||d.real!==REAL||cargaMapa32||modo!=='juego'){finDirecto32();return}
+ const r=relojDirecto32()
  let bajos=0,altos=0
  if(d.ctx&&d.ctx.state==='running'){
-   d.t=d.ctx.currentTime-d.inicio
-   if(d.audible!==AJ.sonido){d.audible=AJ.sonido;d.gain.gain.setTargetAtTime(AJ.sonido ? .37 : 0,d.ctx.currentTime,.035)}
-   d.fft.getByteFrequencyData(d.datos)
-   bajos=(d.datos[0]+d.datos[1]+d.datos[2])/765
-   for(let i=12;i<60;i++)altos+=d.datos[i]/12240
- }else{d.t+=dt;bajos=Math.exp(-7*(d.t/pulso32%1));altos=.25}
- const n=d.esc.animar(d.t,bajos,altos,movRed32.matches)
+   const ahora=d.ctx.currentTime
+   // Si el reloj salta o el navegador suspende el sonido, retoma la posición global.
+   if(!d.src||ahora-d.revision>4&&Math.abs(diferenciaDirecto32(ahora-d.inicio,r.fase))>.35){
+     try{sincronizarDirecto32(d,r)}catch{soltarFuenteDirecto32(d)}
+   }else if(ahora-d.revision>4)d.revision=ahora
+   if(d.audible!==AJ.sonido){d.audible=AJ.sonido;d.gain.gain.setTargetAtTime(AJ.sonido?.37:0,ahora,.035)}
+   if(d.src){
+     d.t=r.total+diferenciaDirecto32(ahora-d.inicio,r.fase)
+     d.fft.getByteFrequencyData(d.datos)
+     bajos=(d.datos[0]+d.datos[1]+d.datos[2])/765
+     for(let i=12;i<60;i++)altos+=d.datos[i]/12240
+   }else d.t=r.total
+ }else{d.t=r.total;bajos=Math.exp(-7*(d.t/pulso32%1));altos=.25}
+ const n=d.esc.animar(Math.max(0,d.t),bajos,altos,movRed32.matches)
  if(d.acto!==n){if(d.acto>=0)aviso(actos32[n],1.4);d.acto=n}
 }
 document.addEventListener('visibilitychange',()=>{
- const ctx=directo32?.ctx
- if(ctx)(document.hidden?ctx.suspend():ctx.resume()).catch(()=>{})
+ const d=directo32;if(!d?.ctx)return
+ if(document.hidden){
+   soltarFuenteDirecto32(d)
+   d.ctx.suspend().catch(()=>{})
+ }else audioDirecto32(d)
 })
 addEventListener('pagehide',finDirecto32)
 let apoyoVista32 = 0
@@ -1213,7 +1302,7 @@ ir:k=>ir(k),
 restaura:o=>{J.pos.copy(o.j);J.dir=o.dir;Object.assign(mira,o.m);J.enAuto=o.auto;J.sec=J.silla=null;J.alt=J.vy=0;J.vel.set(0,0,0);C.pos.copy(o.c);C.dir=o.cd;C.v=0;cp.copy(o.cp);cm.copy(o.cm);libre()}});
 const anclaHogar32=()=>LUG.hotel||LUG.motel||LUG.muelle||Object.values(LUG).find(l=>!l.auto&&l.j&&l.n);
 const hogar32=crearHogar32({ed:NUM,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},punto:()=>anclaHogar32()?.n||'barrio',puedeLavar:tipo=>{const l=anclaHogar32();return tipo==='ropa'||!!(tipo==='auto'&&l&&Math.abs(C.v)<.3&&Math.hypot(C.pos.x-J.pos.x,C.pos.z-J.pos.z)<3.5&&Math.hypot(C.pos.x-l.j[0],C.pos.z-l.j[1])<5)},limpiarObjeto:tipo=>{if(!cosmetica32.limpiarPolvo(tipo))return false;if(rp.raiz)desgasteRopa32();actualizaPolvo32();return true},puede:()=>{const l=anclaHogar32();return !!(l&&cargado&&!cargaMapa32&&!bajando&&!REAL&&!enEsp&&!sube&&modo==='juego'&&!J.enAuto&&!J.sec&&!J.silla&&(J.alt||0)<.08&&Math.hypot(J.pos.x-l.j[0],J.pos.z-l.j[1])<3.2)}});
-if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null }, tema: CFG.tema, lugar: () => REAL ? real.nombre.split(',')[0] : CFG.tema?.lugar || 'el puerto', muestra: t => aviso(t, 4) }); sis = crearSistema({ hogar:NUM==='32'?hogar32:null,salud32:NUM==='32'?salud32:null,cosmetica32:NUM==='32'?cosmetica32:null,seguroSalud32, TR, TR0, motor: () => motor, cohete: { llamar: llamarCohete, estado: () => coh?.estado, mundo: () => SUP, mundos: () => Object.keys(esp.cuerpos).filter(n => mundos?.puede(n)), ir: irMundo }, mar: () => mar32.abrir() || aviso('Acércate a la orilla, o nada en el agua, para bajar al mar.', 5), hora: v => cielo?.ponerHora(v), horaV: () => cielo?.hora,vidaActual32:()=>REAL?crimen?.sal:null,repintarRopa32:()=>{if(rp.raiz)vestir();actualizaPolvo32()},portadas:()=>fichas32(NUM,LUG),marcador:marcador32,visita:visitasPortada32,trucos: TRU, truco, crimen: () => REAL ? crimen : null, tema: CFG.tema, enReal: () => REAL, cielo: () => REAL ? cielo : null, radio, ajustes: AJ, otro: CFG.otro, tactil: () => tactil(), propios: Object.entries(LUG).filter(q => q[1].n).map(([k, l]) => [k, l.n]), get lugares() { return LUGR }, donde: () => [real.calle(J.pos), real.nombre].filter(Boolean).join(', '), coord: () => real.coord(J.pos), pos: () => J.pos, buscar: buscarLugar, ir: async (a, b, n, e) => { try { return await entrarReal(a, b, n, e) } catch (x) { e('No se pudo abrir ese lugar: ' + x.message); return null } }, plano, globo, propio: k => ir(k), ropa: abrirRopero, auto: () => { if (J.enAuto) return; const d = J.dir, p = V3(J.pos.x + Math.sin(d) * 4.5, 0, J.pos.z + Math.cos(d) * 4.5); choca(p, 1.4); if (REAL && real.bajoTecho(p)) return aviso('Sal a la calle para pedir tu auto.'); C.pos.copy(p); C.dir = d + Math.PI / 2; C.v = 0; aviso('Tu auto está al frente.') }, horaTxt: () => REAL ? cielo.local() : new Date().toTimeString().slice(0, 5), pausa: v => { for (const k in K) K[k] = 0; limpiaTouch32() }, guardar: () => { try { localStorage.setItem('ajustes32', JSON.stringify(AJ)) } catch { } if (cielo) { cielo.sonido = AJ.sonido; AJ.sonido && cielo.suena() } if (!AJ.sonido) radio.prender(false); talla() } }) }
+if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null }, tema: CFG.tema, lugar: () => REAL ? real.nombre.split(',')[0] : CFG.tema?.lugar || 'el puerto', muestra: t => aviso(t, 4) }); sis = crearSistema({ concierto:conciertoTelefono32,hogar:NUM==='32'?hogar32:null,salud32:NUM==='32'?salud32:null,cosmetica32:NUM==='32'?cosmetica32:null,seguroSalud32, TR, TR0, motor: () => motor, cohete: { llamar: llamarCohete, estado: () => coh?.estado, mundo: () => SUP, mundos: () => Object.keys(esp.cuerpos).filter(n => mundos?.puede(n)), ir: irMundo }, mar: () => mar32.abrir() || aviso('Acércate a la orilla, o nada en el agua, para bajar al mar.', 5), hora: v => cielo?.ponerHora(v), horaV: () => cielo?.hora,vidaActual32:()=>REAL?crimen?.sal:null,repintarRopa32:()=>{if(rp.raiz)vestir();actualizaPolvo32()},portadas:()=>fichas32(NUM,LUG),marcador:marcador32,visita:visitasPortada32,trucos: TRU, truco, crimen: () => REAL ? crimen : null, tema: CFG.tema, enReal: () => REAL, cielo: () => REAL ? cielo : null, radio, ajustes: AJ, otro: CFG.otro, tactil: () => tactil(), propios: Object.entries(LUG).filter(q => q[1].n).map(([k, l]) => [k, l.n]), get lugares() { return LUGR }, donde: () => [real.calle(J.pos), real.nombre].filter(Boolean).join(', '), coord: () => real.coord(J.pos), pos: () => J.pos, buscar: buscarLugar, ir: async (a, b, n, e) => { try { return await entrarReal(a, b, n, e) } catch (x) { e('No se pudo abrir ese lugar: ' + x.message); return null } }, plano, globo, propio: k => ir(k), ropa: abrirRopero, auto: () => { if (J.enAuto) return; const d = J.dir, p = V3(J.pos.x + Math.sin(d) * 4.5, 0, J.pos.z + Math.cos(d) * 4.5); choca(p, 1.4); if (REAL && real.bajoTecho(p)) return aviso('Sal a la calle para pedir tu auto.'); C.pos.copy(p); C.dir = d + Math.PI / 2; C.v = 0; aviso('Tu auto está al frente.') }, horaTxt: () => REAL ? cielo.local() : new Date().toTimeString().slice(0, 5), pausa: v => { for (const k in K) K[k] = 0; limpiaTouch32() }, guardar: () => { try { localStorage.setItem('ajustes32', JSON.stringify(AJ)) } catch { } if (cielo) { cielo.sonido = AJ.sonido; AJ.sonido && cielo.suena() } if (!AJ.sonido) radio.prender(false); talla() } }) }
 const pal = $('pal')
 let dedoPal32 = null
 function soltarPal32(e) {
@@ -1442,7 +1531,7 @@ function bucle(t){
    try{instancia32.paso(dt)}catch(err){dejarSaga32();console.error(err);aviso('Regresaste al juego.')}
    return
  }
- actualizaTelefono32();avanzarDirecto32(dt);if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { simular32(dt); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibujarVista32(); }
+ actualizaTelefono32();avisoDirecto32();avanzarDirecto32(dt);if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { simular32(dt); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibujarVista32(); }
 const num = (x, d = 0) => x.toLocaleString('es-CL', { maximumFractionDigits: d })
 const GRU = [['sistema', 'Sistema solar'], ['estrellas', 'Estrellas y otros planetas'], ['raros', 'Agujeros negros y supernova'], ['galaxias', 'Galaxias']], bEsp = {}
 const lejosTxt = al => al >= 1e6 ? num(al / 1e6, al < 1e7 ? 2 : 0) + ' millones de años luz' : num(al, al < 100 ? 1 : 0) + ' años luz'
