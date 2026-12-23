@@ -533,6 +533,13 @@ document.addEventListener('visibilitychange',()=>{
  if(ctx)(document.hidden?ctx.suspend():ctx.resume()).catch(()=>{})
 })
 addEventListener('pagehide',finDirecto32)
+let apoyoVista32 = 0
+function apoyoCamara32(anterior,dt,vel,activo,aire){
+  if (!activo) return 0
+  const meta = aire ? 0 : Math.min(1,vel / 3)
+  const tasa = meta < anterior ? 22 : 12
+  return anterior + (meta - anterior) * -Math.expm1(-tasa * dt)
+}
 function primera32(){
  return lente32&&modo==='juego'&&!cine&&!enEsp&&!sube&&!SUP&&!J.silla&&!J.enAuto&&!J.sec&&!sis?.abierto&&TR.tam===1&&!TR.vuela&&J.pos.y>-.5
 }
@@ -540,7 +547,7 @@ function dibujarVista32(){
  if(!primera32())return dibuja()
  const visible=J.obj.visible
  try{
-   const paso=movRed32.matches?0:Math.min(1,Math.hypot(J.vel.x,J.vel.z)/3)
+   const paso=apoyoVista32
    cam.position.copy(J.pos);cam.position.y+=1.64+.016*paso*Math.sin(2*J.fase)
    if(REAL&&real.bajoTecho(J.pos))cam.position.y=Math.min(cam.position.y,real.techo(J.pos)-.14)
    cam.rotation.set(-mira.p,mira.y,0,'YXZ')
@@ -1289,8 +1296,12 @@ function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.Arrow
         foco.z - Math.sin(mira.y)*la*.5, J.enAuto ? .24 : .15)
     }
     v2.set(foco.x - dx * 3 + Math.cos(mira.y) * la, foco.y + al - Math.sin(py) * 3 - .05, foco.z - dz * 3 - Math.sin(mira.y) * la); cm.lerp(v2, 1 - Math.exp(-13 * dt)) }
-  trauma *= Math.exp(-3 * dt); const quietaPortada=modo==='intro'&&(movRed32.matches||pausaPortada), s = (a, b) => Math.sin(t * a + b) * .6 + Math.sin(t * a * 2.3 + b * 3) * .4, am = quietaPortada ? 0 : (modo === 'ropero' ? .002 : .008) + Math.min(vel,22) * .0016 + trauma * .065, pb = quietaPortada || J.enAuto ? 0 : Math.sin(J.fase * 2) * .014 * cl(vel / 2, 0, 1.4)
-  cam.position.set(cp.x + s(.9, 1) * am, cp.y + s(1.1, 2) * am + pb, cp.z + s(.8, 5) * am); cam.lookAt(cm.x + s(.7, 3) * am * 1.6, cm.y + s(.95, 4) * am * 1.6, cm.z); rol = quietaPortada ? 0 : lerp(rol, s(.5, 6) * .008 + (J.enAuto ? -C.giro * vel * .006 : Math.sin(J.fase) * .004 * Math.min(vel,8)), respuesta32(.1,dt)); cam.rotateZ(rol); cam.fov = lerp(cam.fov, modo === 'ropero' ? 38 : TR.fov && modo === 'juego' ? TR.fov : sube?.como === 'cohete' || sube?.como === 'posa' ? 52 : cine ? 40 : J.enAuto ? 60 + Math.min(vel * .7,22) : 56 + Math.min(vel,16), respuesta32(.06,dt)); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+  trauma *= Math.exp(-3 * dt)
+  const reducida32 = movRed32.matches
+  const aPie32 = modo==='juego' && !cine && !J.enAuto && !J.silla && !J.sec && !TR.vuela && !sube && !sis?.abierto
+  apoyoVista32 = apoyoCamara32(apoyoVista32,dt,vel,aPie32 && !reducida32,J.alt>0)
+  const quietaPortada=reducida32 || (modo==='intro' && pausaPortada) || modo==='ropero', s = (a, b) => Math.sin(t * a + b) * .6 + Math.sin(t * a * 2.3 + b * 3) * .4, am = quietaPortada ? 0 : .008 + Math.min(vel,22) * .0016 + trauma * .065, pb = Math.sin(J.fase * 2) * .018 * apoyoVista32
+  cam.position.set(cp.x + s(.9, 1) * am, cp.y + s(1.1, 2) * am + pb, cp.z + s(.8, 5) * am); cam.lookAt(cm.x + s(.7, 3) * am * 1.6, cm.y + s(.95, 4) * am * 1.6, cm.z); rol = quietaPortada ? 0 : lerp(rol, s(.5, 6) * .008 + (J.enAuto ? -C.giro * vel * .006 : Math.sin(J.fase) * .014 * apoyoVista32), respuesta32(.1,dt)); cam.rotateZ(rol); cam.fov = lerp(cam.fov, modo === 'ropero' ? 38 : TR.fov && modo === 'juego' ? TR.fov : sube?.como === 'cohete' || sube?.como === 'posa' ? 52 : cine ? 40 : J.enAuto ? 60 + (reducida32 ? 0 : Math.min(vel * .7,22)) : 56 + (reducida32 ? 0 : Math.min(vel,16)), respuesta32(.06,dt)); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
   if (coh && coh.estado !== 'nada') { const e = coh.paso(dt, REAL ? cielo.niebla : null, H * .9); if (e === 'toco' && !sube) aviso('Cohete listo. Acércate y sube con E.', 5) } eventos(dt, on); minimapa(dt); if (SUP) { mundos.paso(dt); mar.paso(dt, J.pos, coh.listo ? v3.copy(coh.g.position).setY(coh.g.position.y + 6) : null); solL.position.copy(J.obj.position).addScaledVector(mundos.sol, 40); solL.target.position.copy(J.obj.position); solL.target.updateMatrixWorld(); pasoTraje() } if (lluvia) lluvia.visible = REAL || !CFG.seco; if (REAL) { nube = Math.max(nube, real.paso(dt, foco)); const de = real.bajoTecho(cam.position); cielo.paso(dt, foco, cam, de); vida.paso(TR.hielo ? 0 : dt, foco, on, de); crimen.paso(dt, on && tiro); const u = cielo.u, d = u.uDi.value; S.fog.color.copy(cielo.niebla); S.fog.density = de ? .002 : cielo.den; amb.color.setRGB(u.uAm.value.x, u.uAm.value.y, u.uAm.value.z); amb.groundColor.copy(amb.color).multiplyScalar(.55); amb.intensity = de ? 2.2 : lerp(3.6, 3.2, d); solL.position.copy(J.obj.position).addScaledVector(u.uL.value, 40); solL.target.position.copy(J.obj.position); solL.color.setRGB(u.uSo.value.x, u.uSo.value.y, u.uSo.value.z); solL.intensity = de ? 0 : 2.6; for (const v of vivas) v.intensity *= de ? .32 + .5 * d : 1 - d; if (!de && u.uSo.value.x > .5) uS.value.copy(J.obj.position).addScaledVector(u.uL.value, 60); if (lluvia) lluvia.geometry.setDrawRange(0, (CFG.lluvia * 2 * cielo.est.ll | 0) & ~1); if ((tCal -= dt) < 0) { tCal = .5; rotulo() } } else if (!SUP) cosas?.paso(dt, foco); const cu_ = cam.position, te_ = REAL ? real.bajoTecho(cu_) : (CFG.techos || []).some(b => cu_.x > b[0] && cu_.x < b[2] && cu_.z > b[1] && cu_.z < b[3] && cu_.y < b[4]); if (lluvia) { lluvia.visible = !SUP && !(REAL && te_); mF.uniforms.ll.value = SUP || te_ || !AJ.gotas ? 0 : REAL ? cielo.est.ll : CFG.seco ? 0 : .8 } uSy.value = SUP ? alturaSuelo(J.pos.x, J.pos.z) + .02 : REAL && !J.enAuto ? J.pos.y > 1 ? alturaSuelo(J.pos.x, J.pos.z) : 0 : 0; if (radio && J.enAuto !== J.ra) { J.ra = J.enAuto; if (J.enAuto && AJ.sonido && !directo32) radio.prender(true); else if (!J.enAuto && radio.on) radio.prender(false) } const dic = REAL && vida.dicho(J.pos); const co = on && !J.enAuto && !J.sec && !J.silla && (OTRO || coh?.cerca(J.pos) ? cercaR(J.pos) : cosas?.cerca(J.pos)); if (modo === 'juego') $('ay').textContent = tt(sis?.abierto ? '' : SUP && mar.linea ? '— ' + mar.linea + (mar.cerca(J.pos) ? '  (E: ' + mar.texto() + ')' : '') : dic ? '— ' + dic : J.silla ? 'E: pararse' : co ? 'E: ' + co.texto() : !J.enAuto && Math.hypot(J.pos.x - FR.position.x, J.pos.z - FR.position.z) < 1.3 ? 'E: probar la fruta que brilla' : J.sec ? '' : J.enAuto ? (Math.abs(C.v) < 2 ? 'E: bajar del auto' : '') : puedeMar32() ? 'E: sumergirse' : J.pos.distanceTo(C.pos) < 3.4 ? 'E: subir al auto' : ''); else if (modo === 'cine') $('ay').textContent = '' }
 // mundo real: se esconde el barrio propio y se levanta la ciudad pedida alrededor del personaje
 let tCal = 0, ocultos = [], casaB = null
