@@ -1148,7 +1148,7 @@ function partir(l) {
   cv.addEventListener('click',e=>{if(!ini_){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,once:true});
   J.enAuto=false;J.vel.set(0,0,0);mira.y=Number.isFinite(l.y)?l.y:0;
   libre();$('ini').hidden=true;
-  if(!limpio32)aviso(tactil() ? 'Dos dedos: teléfono · Desliza hacia arriba: saltar · Doble toque derecho: pelea' : 'E usa · T teléfono · F pelea · H interfaz',5)
+  if(!limpio32)aviso(tactil() ? 'Tres dedos: teléfono · Desliza hacia arriba: saltar · Doble toque derecho: pelea' : 'E usa · T teléfono · F pelea · H interfaz',5)
 }
 const tt = t => sis && tactil() ? t.replace(/^E: /, 'Toca: ') : t
 const tactil = () => matchMedia('(pointer:coarse)').matches
@@ -1160,24 +1160,31 @@ cv.addEventListener('pointerdown',e=>{if(!enEsp||modo!=='espacio'||e.pointerType
 addEventListener('pointermove',e=>{if(!dedosGlobo32.has(e.pointerId))return;dedosGlobo32.set(e.pointerId,[e.clientX,e.clientY]);if(pinzaGlobo32){if(dedosGlobo32.size===2){const [a,b]=[...dedosGlobo32.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d>4&&distPinza32>4)esp.zoom(Math.max(.8,Math.min(1.25,distPinza32/d)));distPinza32=d}e.stopImmediatePropagation()}},true);
 for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(!dedosGlobo32.delete(e.pointerId))return;if(pinzaGlobo32){arr=null;ini_=null;if(!dedosGlobo32.size){pinzaGlobo32=false;distPinza32=0}e.stopImmediatePropagation()}},true);
 addEventListener('mousemove', e => document.pointerLockElement === cv && mover(e.movementX, e.movementY, .0022)); cv.addEventListener('wheel', e => { if (enEsp && modo === 'espacio') return esp.zoom(Math.exp(e.deltaY * .0012)); if (modo === 'ropero') rp.z = cl(rp.z * Math.exp(e.deltaY * .001), .6, 1.7) }, { passive: true }); cv.onpointerdown = e => { ini_ = { x: e.clientX, y: e.clientY, t: performance.now() }; if (sis && e.pointerType === 'touch' && modo === 'juego') return dedo(e); if (e.pointerType !== 'mouse' || modo === 'ropero' || enEsp) arr = { id: e.pointerId, x: e.clientX, y: e.clientY } }; addEventListener('pointermove', e => { if (arr?.id === e.pointerId) { mirarDedo32(e) } }); addEventListener('pointerup', e => { if (arr?.id === e.pointerId) arr = null; if (enEsp && modo === 'espacio' && e.target === cv && ini_ && Math.hypot(e.clientX - ini_.x, e.clientY - ini_.y) < 6) tocarGlobo(e) })
-// Dos toques quietos y simultáneos. No abrir al mover la cámara o el joystick.
+// Tres contactos simultáneos. Reservar el grupo hasta soltar el último.
 let par32=null,tap32=null
 function cancelarTap32(){if(tap32)clearTimeout(tap32.timer);tap32=null}
 function parInicio32(d){
- if(dd.size!==2){par32=null;return}
- const a=dd.values().next().value
- if(d.t-a.t>125||a.m>=9)return
- a.noTap=d.noTap=true
+ if(par32){par32=null;d.noTap=true;return}
+ if(dd.size<2)return
+ const grupo=[...dd.values()]
+ if(d.t-grupo[0].t>160||grupo.some(x=>x.m>=9||x.camara))return
  cancelarTap32()
- par32={a,b:d,fin:0}
+ for(const x of grupo)x.noTap=true
+ if(grupo.length!==3)return
+ for(const x of grupo)x.reservado32=true
+ par32={grupo,inicio:grupo[0].t}
+ toque.x=toque.y=0
 }
 function parFin32(d,e,corto){
+ if(!d.reservado32)return false
  const p=par32
- if(!p||d!==p.a&&d!==p.b)return false
- if(!corto||e.timeStamp-p.a.t>275||p.a.m>=9||p.b.m>=9){par32=null;return false}
- if(++p.fin===2){
+ if(!p||!p.grupo.includes(d)||!corto||e.timeStamp-p.inicio>310||
+    Math.hypot(e.clientX-d.x,e.clientY-d.y)>=9||p.grupo.some(x=>x.m>=9)){
+   par32=null;return true
+ }
+ if(!dd.size){
    par32=null
-   if(!dd.size&&modo==='juego'&&!sis.abierto){J.pu=null;botonTelefono32.click()}
+   if(modo==='juego'&&!sis.abierto){J.pu=null;botonTelefono32.click()}
  }
  return true
 }
@@ -1201,6 +1208,7 @@ function limpiaTouch32(){soltarPal32();par32=null;cancelarTap32();clearTimeout(t
 }
 function mirarDedo32(e){
   const d=dd.get(e.pointerId)
+  if(d?.reservado32)return
   if(d&&!d.camara){
     const x=e.clientX-d.x,y=e.clientY-d.y
     if(Math.hypot(x,y)<9)return
@@ -1213,7 +1221,8 @@ function mirarDedo32(e){
 }
 function dedo(e){
   if(sis.abierto){limpiaTouch32();return}
-  if(dd.has(e.pointerId)||dd.size>=3)return;
+  if(dd.has(e.pointerId))return;
+  if(dd.size>=3){par32=null;return}
   const iz=e.clientX<innerWidth*.45;
   const r=rolTouch32({iz,mueve:!!palO,mira:!!arr,n:dd.size});
   const d=marcarTouch32({id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,m:0,iz,...r},dd.values());
@@ -1226,6 +1235,7 @@ addEventListener('pointermove',e=>{
   const d=dd.get(e.pointerId);if(!d)return;
   if(modo!=='juego'||sis?.abierto){limpiaTouch32();return}
   d.m=Math.max(d.m,Math.hypot(e.clientX-d.x,e.clientY-d.y));
+  if(d.reservado32)return;
   if(palO?.id===e.pointerId){toque.x=cl((e.clientX-palO.x)/62,-1,1);toque.y=cl((e.clientY-palO.y)/62,-1,1)}
   if(d.rol!=='mover'&&d.m>=10)cancelarTap32();if(d.rol==='mirar'&&d.camara){apuntaTactil=true;d.apunto=true}
 });
