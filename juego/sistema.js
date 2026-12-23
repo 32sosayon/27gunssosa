@@ -29,7 +29,7 @@ export function crearSistema(api) {
   #pcx{position:fixed;inset:0;z-index:19;background:#030406;display:grid;place-items:center;font:14px/1.4 system-ui,sans-serif;color:#eef0f4}#pcx .mon{position:relative;width:min(1500px,100vw);height:min(860px,100vh);overflow:hidden;background:radial-gradient(circle at 70% 20%,#5a2a6b,#131a3a 55%,#070a16)}#pcx .esc{position:absolute;inset:0 0 50px;padding:18px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,92px);grid-auto-columns:92px;gap:8px;align-content:start}
   #pcx .tar{position:absolute;left:0;right:0;bottom:0;height:50px;background:#0b0e18e8;display:flex;align-items:center;gap:8px;padding:0 12px}#pcx .tar button{font:600 13px system-ui;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:#ffffff14;color:#fff;cursor:pointer}#pcx .ven{position:absolute;width:min(560px,94vw);height:min(500px,74vh);background:#0f1115;border:1px solid #333845;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 20px 60px #000a;overflow:hidden}#pcx .ven.g{width:min(1100px,96vw);height:min(700px,84vh)}#pcx .tit{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;background:#1a1e28;cursor:move;touch-action:none;font-weight:650}#pcx .tit button{all:unset;cursor:pointer;width:40px;height:34px;text-align:center;font-size:18px}#pcx .ven .cue{padding-top:12px}#pcx iframe{border:0;width:100%;height:100%;background:#fff}
   @media(prefers-reduced-motion:reduce){#tel{transition:none}}` + (TE.css || '') }))
-  const SVG = { concierto32:'<path d="M3 20V4m18 16V4M6 16l3-8 3 11 3-11 3 8"/><path d="M2 21h20"/>',youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', cohete: '<path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 13l-3 4 3-.5M16 13l3 4-3-.5M10.500 18l1.500 3 1.500-3"/><circle cx="12" cy="9.500" r="1.500"/>', trucos: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', armas: '<path d="M3 8h15v4h-7l-1 3H8l-2 4H3l2-6H3z"/>', autos: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', mar: '<path d="M3 9c3-3 5 2 8-1s5 2 10-1M3 14c3-3 5 2 8-1s5 2 10-1M3 19c3-3 5 2 8-1s5 2 10-1"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
+  const SVG = { estudio32:'<path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/>', concierto32:'<path d="M3 20V4m18 16V4M6 16l3-8 3 11 3-11 3 8"/><path d="M2 21h20"/>',youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', cohete: '<path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 13l-3 4 3-.5M16 13l3 4-3-.5M10.500 18l1.500 3 1.500-3"/><circle cx="12" cy="9.500" r="1.500"/>', trucos: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', armas: '<path d="M3 8h15v4h-7l-1 3H8l-2 4H3l2-6H3z"/>', autos: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', mar: '<path d="M3 9c3-3 5 2 8-1s5 2 10-1M3 14c3-3 5 2 8-1s5 2 10-1M3 19c3-3 5 2 8-1s5 2 10-1"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
   const texto = (t, c = '') => el('p', { className: c, textContent: t }), boton = (t, f, p) => { const b = el('button', { type: 'button', textContent: t, onclick: f }); if (p != null) b.setAttribute('aria-pressed', p); return b }
   SVG.bienestar32='<path d="M12 20S3 15 3 8a4 4 0 0 1 9-1 4 4 0 0 1 9 1c0 7-9 12-9 12zM7 12h3l1-2 2 4 1-2h3"/>';SVG.aspecto32='<path d="M6 5h12v14H6zM9 8h6M9 12h6M9 16h6"/>';SVG.portadas32='<path d="M3 4h18v16H3zM3 16l6-6 4 4 3-2 5 5"/>'; SVG.guia='<path d="M4 5h16v13H8l-4 3zM8 9h8M8 13h5"/>'; SVG.biblioteca='<path d="M4 6h16v13H4zM8 10h8M8 14h8M4 3h16"/>';
   function mostrarRed32(red,q){
@@ -43,7 +43,90 @@ export function crearSistema(api) {
   }
   let vistaSalud32=0;
   SVG.hogar32='<path d="M3 11l9-7 9 7M6 10v10h12V10M12 20v-6M14 12c4-4 5 0 3 2-2 1-3 0-3-2"/>';
+  function estudio32(q){
+    const clave='estudio32:'+document.title
+    const opciones=['Ritmos','Voz','Video']
+    let fav='Ritmos',url,media,rec,ctx,fin,activo=true
+    try{const f=localStorage.getItem(clave);if(opciones.includes(f))fav=f}catch{}
+    const nota=texto('Elige una herramienta o escribe qué quieres crear.')
+    const campo=el('input',{placeholder:'Ej. grabar voz',maxLength:100})
+    const zona=el('div')
+    function limpiar(){
+      clearTimeout(fin)
+      if(rec?.state==='recording')rec.stop()
+      rec=null;media?.getTracks().forEach(t=>t.stop());media=null
+      if(url)URL.revokeObjectURL(url);url=null
+      ctx?.close().catch(()=>{});ctx=null
+    }
+    let version=0
+    function cerrar(){
+      activo=false;version++;limpiar();obs.disconnect()
+      document.removeEventListener('visibilitychange',ocultar)
+      window.removeEventListener('pagehide',cerrar)
+    }
+    function ocultar(){if(document.hidden){elegir(fav);nota.textContent='Sesión detenida por privacidad.'}}
+    const obs=new MutationObserver(()=>{if(!q.isConnected||tel.hidden)cerrar()})
+    obs.observe(tel,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})
+    document.addEventListener('visibilitychange',ocultar)
+    window.addEventListener('pagehide',cerrar)
+    function elegir(tipo){
+      fav=tipo;const v=++version;limpiar();zona.replaceChildren()
+      try{localStorage.setItem(clave,tipo)}catch{}
+      nota.textContent=tipo+' · Se abrirá primero la próxima vez.'
+      if(tipo==='Ritmos'){
+        const pasos=[true,false,true,false,true,true,false,false]
+        pasos.forEach((on,i)=>{const b=boton(String(i+1),()=>{pasos[i]=!pasos[i];b.setAttribute('aria-pressed',String(pasos[i]))},on);zona.append(b)})
+        zona.append(boton('Tocar · 100 BPM',async()=>{
+          try{
+            ctx??=new AudioContext();await ctx.resume();if(v!==version)return
+            const base=ctx.currentTime+.03
+            pasos.forEach((on,i)=>{if(!on)return
+              const t=base+.3*i,o=ctx.createOscillator(),g=ctx.createGain()
+              o.frequency.setValueAtTime(i%2?420:150,t);o.frequency.exponentialRampToValueAtTime(52,t+.12)
+              g.gain.setValueAtTime(.24,t);g.gain.exponentialRampToValueAtTime(.001,t+.2)
+              o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.21)
+            })
+          }catch{nota.textContent='Audio no disponible.'}
+        }));return
+      }
+      const video=tipo==='Video'
+      const inicio=boton('Grabar hasta 30 s',async()=>{
+        inicio.disabled=true
+        try{
+          if(!window.MediaRecorder)throw Error()
+          const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{width:{ideal:640},height:{ideal:360}}:false})
+          if(!activo||v!==version||tel.hidden||document.hidden){stream.getTracks().forEach(t=>t.stop());return}
+          media=stream
+          const r=rec=new MediaRecorder(stream),partes=[]
+          r.ondataavailable=e=>{if(e.data.size)partes.push(e.data)}
+          r.onstop=()=>{
+            stream.getTracks().forEach(t=>t.stop())
+            if(!activo||v!==version)return
+            clearTimeout(fin);stop.disabled=true;inicio.disabled=false
+            if(!partes.length){nota.textContent='No se capturó audio o video.';return}
+            if(url)URL.revokeObjectURL(url)
+            url=URL.createObjectURL(new Blob(partes,{type:r.mimeType}))
+            salida.replaceChildren(el(video?'video':'audio',{controls:true,src:url,st:'width:100%'}),el('a',{href:url,download:'IA32.'+(r.mimeType.includes('mp4')?'mp4':'webm'),textContent:'Guardar toma'}))
+            nota.textContent='Guarda la toma antes de salir o grabar otra.'
+          }
+          r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
+          fin=setTimeout(()=>{if(r.state==='recording')r.stop()},30000)
+        }catch{if(v===version){limpiar();inicio.disabled=false;nota.textContent='Revisa permisos y compatibilidad de grabación.'}}
+      })
+      const stop=boton('Detener',()=>{if(rec?.state==='recording')rec.stop()}),salida=el('div')
+      stop.disabled=true;zona.append(inicio,stop,salida)
+    }
+    q.append(campo,boton('Abrir',()=>{
+      const t=campo.value.toLowerCase()
+      if(/video|vídeo|clip|cámara/.test(t))elegir('Video')
+      else if(/voz|micro|grab|cantar/.test(t))elegir('Voz')
+      else if(/ritmo|beat|música|musica|base/.test(t))elegir('Ritmos')
+      else nota.textContent='Prueba con ritmo, voz o video.'
+    }),...opciones.map(t=>boton(t,()=>elegir(t))),nota,zona)
+    elegir(fav)
+  }
   const APPS = {
+    estudio32:{interna:true,n:'Estudio IA32',c:'#0c8079',f:estudio32},
     concierto32:{n:'Siete mareas',c:'#6d28d9',f(q,re){
       const k=api.concierto;if(!k)return q.append(texto('Concierto no disponible.'));
       const e=k.estado();
