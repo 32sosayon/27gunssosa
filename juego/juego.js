@@ -292,14 +292,193 @@ const ASI = [0, .22, -.70]
 const TR = { vel: 1, salto: 3.7, vuela: 0, tam: 1, ki: 0, grav: 1, lento: 1, fant: 0, autov: 0, fuerza: 0, hielo: 0, fov: 0 }, TR0 = { ...TR }; window.TR = TR
 const enCiudad = f => () => { if (REAL) return f(); aviso('Ese truco es para la ciudad. Viaja desde el Mapa.'); return false }
 // nombre, accion, estado (si se prende y apaga)
+// Concierto de siete movimientos, a 140 BPM. Un único reloj musical.
+const actos32=['Eclipse','Sobrecarga','Dimensión negra','Ascensión','Recuerdo','Mutación','Pulso infinito']
+const pulso32=60/140
+let directo32=null, lente32=false
+function musica32(ctx,id){
+ const hz=22050,N=Math.round(112*pulso32*hz),buf=ctx.createBuffer(1,N,hz)
+ const out=buf.getChannelData(0),tau=Math.PI*2
+ const base=id==='27'?46.249:id==='509'?55:49
+ const notas=[0,7,12,15,10,7,3,5,0,3,10,14,15,12,7,5]
+ let seed=491
+ for(let j=0;j<448;j++){
+   const fase=Math.floor(j/64),k=j%16,breaks=fase===4,grave=fase===1||fase===2
+   const swing=fase===6&&j%2?.014:0
+   const ini=Math.round((j*pulso32/4+swing)*hz)
+   const raiz=base*2**([0,-2,3,5][Math.floor(j/16)%4]/12)
+   const tono=raiz*2**(notas[(j/2+fase*2|0)%16]/12)*4
+   const kick=(grave?[0,6,10,13]:breaks?[0,3,10]:[0,7,10]).includes(k)
+   const caja=k===8||breaks&&(k===4||k===14)
+   const mel=j%(grave?4:2)===0,hi=j%2===0||grave
+   if(!kick&&!caja&&!mel&&!hi)continue
+   if(j%64>=60 && fase!==6)continue
+   for(let i=0;i<hz*(kick?.44:mel?.32:.135);i++){
+     const t=i/hz,p=(ini+i)%N
+     let y=0
+     if(t<.13){
+       seed=(Math.imul(1664525,seed)+1013904223)>>>0
+       const ruido=seed/2147483648-1
+       if(hi)y+=ruido*.042*Math.exp(-96*t)
+       if(caja)y+=(ruido*.18+.10*Math.sin(tau*178*t))*Math.exp(-29*t)
+     }
+     if(kick)y+=.43*Math.sin(tau*(48*t+2.6*(1-Math.exp(-45*t))))*Math.exp(-20*t)
+          +.29*Math.tanh((grave?2.4:1.1)*Math.sin(tau*raiz*t))*Math.exp(-6*t)
+     if(mel)y+=.105*(Math.sin(tau*tono*t+.65*Math.sin(tau*tono*(fase===5?1.41:2)*t))+ .33*Math.sin(tau*tono*1.004*t))*Math.exp(-12*t)
+     out[p]+=y*Math.min(1,t*600,((kick?.44:mel?.32:.135)-t)*160)
+   }
+ }
+ return buf
+}
+function escenario32(id){
+ const raiz=new T.Group(),obj=new T.Object3D(),color=new T.Color()
+ const geo=new T.BoxGeometry(1,1,1),mat=new T.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending})
+ const bandas=new T.InstancedMesh(geo,mat,96)
+ bandas.frustumCulled=false;bandas.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ raiz.add(bandas)
+ const aro=new T.TorusGeometry(1,.012,6,96)
+ const halo=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+ const anillos=Array.from({length:4},()=>{const o=new T.Mesh(aro,halo);raiz.add(o);return o})
+ const disco=new T.Mesh(new T.SphereGeometry(1,32,20),new T.MeshStandardMaterial({color:0x111222,metalness:.45,roughness:.48}))
+ raiz.add(disco)
+ const luz=new T.PointLight(0xffffff,0,32,2);raiz.add(luz)
+ // Ramas tramadas con un solo lote por escenario. La luz sube desde la raíz.
+ const ramas=[],ejeY=new T.Vector3(0,1,0)
+ function rama(origen,angulo,inclinacion,largo,nivel){
+   const direccion=new T.Vector3(Math.cos(angulo)*Math.sin(inclinacion),Math.cos(inclinacion),Math.sin(angulo)*Math.sin(inclinacion))
+   obj.position.copy(origen).addScaledVector(direccion,largo*.5)
+   obj.quaternion.setFromUnitVectors(ejeY,direccion)
+   const ancho=.025+.013*nivel*nivel
+   obj.scale.set(ancho,largo,ancho);obj.updateMatrix()
+   ramas.push({matriz:obj.matrix.clone(),nivel})
+   if(nivel===0)return
+   const fin=origen.clone().addScaledVector(direccion,largo)
+   for(const signo of [-1,1])rama(fin,angulo+signo*(.64+.14*nivel),.52+signo*.22+.10*(3-nivel),largo*.73,nivel-1)
+ }
+ for(let i=0;i<12;i++){
+   const a=(i+1)*Math.PI/7
+   rama(new T.Vector3(Math.sin(a)*10,0,Math.cos(a)*10),a,.11,3.3+.85*Math.sin(i*7),3)
+ }
+ const tallo=new T.CylinderGeometry(.55,1,1,6)
+ const corteza=new T.MeshBasicMaterial()
+ const bosque=new T.InstancedMesh(tallo,corteza,ramas.length)
+ ramas.forEach((r,i)=>bosque.setMatrixAt(i,r.matriz))
+ bosque.computeBoundingSphere();raiz.add(bosque)
+ const niveles=Array.from({length:4},()=>new T.Color())
+ const tonos=[.08,.97,.71,.53,.87,.34,.64],desfase=id==='27'?.15:id==='509'?.46:0
+ function animar(t,bajo,brillo,reducir){
+   const b=t/pulso32%112,n=Math.floor(b/16),u=b%16/16,trans=T.MathUtils.smoothstep(u,.78,1)
+   const a=reducir?.18:1, pulso=bajo*a
+   const tono=(tonos[n]+desfase)%1
+   color.setHSL(tono,.85,.56).lerp(halo.color.setHSL((tonos[(n+1)%7]+desfase)%1,.85,.56),trans)
+   halo.color.copy(color).multiplyScalar(2.2);halo.opacity=.54+.21*pulso
+   luz.color.copy(color);luz.intensity=110+135*pulso;luz.position.set(0,5,5)
+   for(let j=0;j<4;j++){
+     const fase=(b/2+j*.17)%1
+     niveles[j].copy(color).multiplyScalar(.07+a*(.18+pulso)*Math.pow(Math.sin(fase*Math.PI),8))
+   }
+   for(let i=0;i<ramas.length;i++)bosque.setColorAt(i,niveles[ramas[i].nivel])
+   bosque.instanceColor.needsUpdate=true
+   const ola=Math.sin(b*Math.PI/8),alza=8+a*(1-Math.cos(b*Math.PI/8))*(n===3?5:1)
+   disco.position.set(0,alza,0);disco.scale.setScalar(2.6+.36*pulso)
+   for(let i=0;i<4;i++){
+     const h=anillos[i]
+     h.position.copy(disco.position)
+     h.rotation.set(.18*i+a*.25*ola,i*.32+a*.28*Math.sin(t*.7+i),t*.22*a)
+     h.scale.setScalar(3+i*.75+.45*pulso)
+   }
+   for(let i=0;i<96;i++){
+     const ang=i*Math.PI/48,onda=.5+.5*Math.sin(ang*(3+n)+b*.8)
+     const alto=1.3+a*(onda*(2+4*brillo)+pulso*2)
+     const radio=8+1.2*Math.sin(ang*6+b*.4)*a
+     obj.position.set(Math.sin(ang)*radio,alto*.5+.25,Math.cos(ang)*radio)
+     obj.rotation.set(.12*a*ola,ang,.07*a*Math.cos(ang*3+b))
+     obj.scale.set(.09,alto,.09);obj.updateMatrix();bandas.setMatrixAt(i,obj.matrix)
+     bandas.setColorAt(i,color)
+   }
+   bandas.instanceMatrix.needsUpdate=true;bandas.instanceColor.needsUpdate=true
+   return n
+ }
+ return {raiz,animar,liberar(){raiz.removeFromParent();bandas.dispose();bosque.dispose();for(const r of [tallo,corteza,geo,mat,aro,halo,disco.geometry,disco.material])r.dispose()}}
+}
+function finDirecto32(){
+ const d=directo32;if(!d)return
+ directo32=null
+ d.esc.liberar()
+ if(d.src){d.src.stop();d.src.disconnect()}
+ if(d.radio&&J.enAuto&&AJ.sonido&&modo==="juego"&&!enEsp)radio?.prender(true)
+ if(d.ctx)d.ctx.close().catch(()=>{})
+}
+function alternarDirecto32(){
+ if(directo32){finDirecto32();return}
+ if(modo!=='juego'||SUP||enEsp||sube||cargaMapa32)return false
+ sis?.cerrar()
+ const esc=escenario32(String(NUM)),p=J.enAuto?C.pos:J.pos
+ const x=p.x-16*Math.sin(mira.y),z=p.z-16*Math.cos(mira.y)
+ const suelo=alturaSuelo(x,z)
+ esc.raiz.position.set(x,Number.isFinite(suelo)?suelo:p.y-(J.alt||0),z)
+ esc.raiz.rotation.y=mira.y
+ S.add(esc.raiz)
+ const d=directo32={esc,real:REAL,t:0,acto:-1,datos:new Uint8Array(256)}
+ d.radio=!!radio?.on
+ if(d.radio)radio.prender(false)
+ if(AJ.sonido)try{
+   const Audio=window.AudioContext||window.webkitAudioContext
+   const ctx=d.ctx=new Audio(),src=d.src=ctx.createBufferSource()
+   src.buffer=musica32(ctx,String(NUM));src.loop=true
+   d.fft=ctx.createAnalyser();d.fft.fftSize=512;d.fft.smoothingTimeConstant=.58
+   d.gain=ctx.createGain();d.gain.gain.value=.37
+   src.connect(d.fft);d.fft.connect(d.gain);d.gain.connect(ctx.destination)
+   d.inicio=ctx.currentTime;src.start(d.inicio)
+   ctx.resume().catch(()=>{if(directo32===d)aviso('Audio pausado por el navegador')})
+ }catch{if(d.ctx)d.ctx.close().catch(()=>{});d.ctx=d.src=null}
+}
+function avanzarDirecto32(dt){
+ const d=directo32;if(!d)return
+ if(enEsp||SUP||sube||mar32.activa||d.real!==REAL||cargaMapa32||modo!=='juego'){finDirecto32();return}
+ let bajos=0,altos=0
+ if(d.ctx&&d.ctx.state==='running'){
+   d.t=d.ctx.currentTime-d.inicio
+   if(d.audible!==AJ.sonido){d.audible=AJ.sonido;d.gain.gain.setTargetAtTime(AJ.sonido ? .37 : 0,d.ctx.currentTime,.035)}
+   d.fft.getByteFrequencyData(d.datos)
+   bajos=(d.datos[0]+d.datos[1]+d.datos[2])/765
+   for(let i=12;i<60;i++)altos+=d.datos[i]/12240
+ }else{d.t+=dt;bajos=Math.exp(-7*(d.t/pulso32%1));altos=.25}
+ const n=d.esc.animar(d.t,bajos,altos,movRed32.matches)
+ if(d.acto!==n){if(d.acto>=0)aviso(actos32[n],1.4);d.acto=n}
+}
+document.addEventListener('visibilitychange',()=>{
+ const ctx=directo32?.ctx
+ if(ctx)(document.hidden?ctx.suspend():ctx.resume()).catch(()=>{})
+})
+addEventListener('pagehide',finDirecto32)
+function primera32(){
+ return lente32&&modo==='juego'&&!cine&&!enEsp&&!sube&&!SUP&&!J.silla&&!J.enAuto&&!J.sec&&!sis?.abierto&&TR.tam===1&&!TR.vuela&&J.pos.y>-.5
+}
+function dibujarVista32(){
+ if(!primera32())return dibuja()
+ const visible=J.obj.visible
+ try{
+   const paso=movRed32.matches?0:Math.min(1,Math.hypot(J.vel.x,J.vel.z)/3)
+   cam.position.copy(J.pos);cam.position.y+=1.64+.016*paso*Math.sin(2*J.fase)
+   if(REAL&&real.bajoTecho(J.pos))cam.position.y=Math.min(cam.position.y,real.techo(J.pos)-.14)
+   cam.rotation.set(-mira.p,mira.y,0,'YXZ')
+   cam.fov=TR.fov||(cam.aspect<1?79:68)
+   cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   J.obj.visible=false;dibuja()
+ }finally{J.obj.visible=visible}
+}
+
 const TRU = {
+  concierto:['Concierto · Siete mareas',alternarDirecto32,()=>!!directo32],
+  lente:['Cámara a pie',()=>{lente32=!lente32;sis?.cerrar()},()=>lente32],
   armas: ['Todas las armas', enCiudad(() => crimen.todo())], plata: ['Plata infinita', enCiudad(() => crimen.plata(1e6))], dios: ['Inmortal', enCiudad(() => crimen.dios ^= 1), () => crimen?.dios], sinpolicia: ['Sin policía', enCiudad(() => crimen.libre ^= 1), () => crimen?.libre], policia: ['Cinco estrellas', enCiudad(() => crimen.busca(5))], vida: ['Vida y auto nuevos', enCiudad(() => crimen.cura())],
   auto: ['Hiperauto aquí', enCiudad(() => { if (!crimen.E.autos.includes(4)) crimen.E.autos.push(4); crimen.elige(4); C.pos.set(J.pos.x + Math.sin(J.dir) * 4.5, 0, J.pos.z + Math.cos(J.dir) * 4.5); C.v = 0 })], alas: ['Auto que vuela: Espacio sube, C baja', enCiudad(() => TR.autov ^= 1), () => TR.autov],
   volar: ['Volar: hacia donde miras, Espacio sube, C baja', () => TR.vuela ^= 1, () => TR.vuela], flash: ['Ser rayo: súper velocidad', () => TR.vel = TR.vel > 1 ? 1 : 7, () => TR.vel > 1], salto: ['Súper salto', () => TR.salto = TR.salto > 4 ? 3.7 : 16, () => TR.salto > 4], fantasma: ['Atravesar paredes', () => TR.fant ^= 1, () => TR.fant], fuerza: ['Súper fuerza: un golpe lanza autos', enCiudad(() => TR.fuerza = crimen.fuerza ^= 1), () => TR.fuerza],
   gigante: ['Gigante', () => TR.tam = TR.tam > 1 ? 1 : 6, () => TR.tam > 1], enano: ['Enano', () => TR.tam = TR.tam < 1 ? 1 : .35, () => TR.tam < 1], guerrero: ['Guerrero de energía: vuela y lanza rayos con G', enCiudad(() => { TR.ki ^= 1; TR.vuela = TR.ki; TR.vel = TR.ki ? 4 : 1; crimen.dios = TR.ki }), () => TR.ki], bomba: ['Explosión alrededor', enCiudad(() => { const d = crimen.dios; crimen.dios = 1; crimen.bomba(J.pos.x, J.pos.z, 16); crimen.dios = d })],
   ligero: ['Gravedad de la Luna', () => TR.grav = TR.grav < 1 ? 1 : .165, () => TR.grav < 1], lento: ['Cámara lenta', () => TR.lento = TR.lento < 1 ? 1 : .25, () => TR.lento < 1], hielo: ['Congelar a la gente y los autos', enCiudad(() => TR.hielo ^= 1), () => TR.hielo], ciclon: ['Tornado', enCiudad(() => cielo.elegir('tornado'))],
   cohete: ['Llamar al cohete', () => llamarCohete()], ovni: ['Que venga un ovni', () => { if (SUP) return false; OV.userData.no = 0; reloj = 1e4 }], motor: ['Motor estelar: todas las estrellas y galaxias', () => ponerMotor(!motor), () => motor], luna: ['Ir a la Luna', () => irMundo('Luna')], marte: ['Ir a Marte', () => irMundo('Marte')], globo: ['Ver la Tierra desde el espacio', () => globo()],
-  normal: ['Todo normal', () => { Object.assign(TR, TR0); if (crimen) crimen.dios = crimen.libre = crimen.fuerza = 0; if (REAL) { cielo.elegir(null); cielo.ponerHora(null) } }] }
+  normal: ['Todo normal', () => { finDirecto32();lente32=false;Object.assign(TR, TR0); if (crimen) crimen.dios = crimen.libre = crimen.fuerza = 0; if (REAL) { cielo.elegir(null); cielo.ponerHora(null) } }] }
 const truco = k => { if (!cargado || TRU[k][1]() === false) return; const e = TRU[k][2]; if (!e && /cohete|ovni|luna|marte|globo/.test(k) || k === 'motor' && motor) return; aviso(TRU[k][0].split(':')[0] + (e ? e() ? ': activado' : ': desactivado' : ''), 2.5) }
 // escribir la palabra jugando; mientras se escribe, esas letras no disparan otras acciones
 let teC = '', ulT = -1e4, escr = false; const pref = n => Object.keys(TRU).some(k => { for (let i = n; i <= k.length; i++) if (teC.endsWith(k.slice(0, i))) return true; return false })
@@ -668,7 +847,7 @@ function paso(dt) { const f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.Arrow
     v2.set(foco.x - dx * 3 + Math.cos(mira.y) * la, foco.y + al - Math.sin(py) * 3 - .05, foco.z - dz * 3 - Math.sin(mira.y) * la); cm.lerp(v2, 1 - Math.exp(-13 * dt)) }
   trauma *= Math.exp(-3 * dt); const quietaPortada=modo==='intro'&&(movRed32.matches||pausaPortada), s = (a, b) => Math.sin(t * a + b) * .6 + Math.sin(t * a * 2.3 + b * 3) * .4, am = quietaPortada ? 0 : (modo === 'ropero' ? .002 : .008) + Math.min(vel,22) * .0016 + trauma * .065, pb = quietaPortada || J.enAuto ? 0 : Math.sin(J.fase * 2) * .014 * cl(vel / 2, 0, 1.4)
   cam.position.set(cp.x + s(.9, 1) * am, cp.y + s(1.1, 2) * am + pb, cp.z + s(.8, 5) * am); cam.lookAt(cm.x + s(.7, 3) * am * 1.6, cm.y + s(.95, 4) * am * 1.6, cm.z); rol = quietaPortada ? 0 : lerp(rol, s(.5, 6) * .008 + (J.enAuto ? -C.giro * vel * .006 : Math.sin(J.fase) * .004 * Math.min(vel,8)), respuesta32(.1,dt)); cam.rotateZ(rol); cam.fov = lerp(cam.fov, modo === 'ropero' ? 38 : TR.fov && modo === 'juego' ? TR.fov : sube?.como === 'cohete' || sube?.como === 'posa' ? 52 : cine ? 40 : J.enAuto ? 60 + Math.min(vel * .7,22) : 56 + Math.min(vel,16), respuesta32(.06,dt)); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
-  if (coh && coh.estado !== 'nada') { const e = coh.paso(dt, REAL ? cielo.niebla : null, H * .9); if (e === 'toco' && !sube) aviso('Cohete listo. Acércate y sube con E.', 5) } eventos(dt, on); minimapa(dt); if (SUP) { mundos.paso(dt); mar.paso(dt, J.pos, coh.listo ? v3.copy(coh.g.position).setY(coh.g.position.y + 6) : null); solL.position.copy(J.obj.position).addScaledVector(mundos.sol, 40); solL.target.position.copy(J.obj.position); solL.target.updateMatrixWorld(); pasoTraje() } if (lluvia) lluvia.visible = REAL || !CFG.seco; if (REAL) { nube = Math.max(nube, real.paso(dt, foco)); const de = real.bajoTecho(cam.position); cielo.paso(dt, foco, cam, de); vida.paso(TR.hielo ? 0 : dt, foco, on, de); crimen.paso(dt, on && tiro); const u = cielo.u, d = u.uDi.value; S.fog.color.copy(cielo.niebla); S.fog.density = de ? .002 : cielo.den; amb.color.setRGB(u.uAm.value.x, u.uAm.value.y, u.uAm.value.z); amb.groundColor.copy(amb.color).multiplyScalar(.55); amb.intensity = de ? 2.2 : lerp(3.6, 3.2, d); solL.position.copy(J.obj.position).addScaledVector(u.uL.value, 40); solL.target.position.copy(J.obj.position); solL.color.setRGB(u.uSo.value.x, u.uSo.value.y, u.uSo.value.z); solL.intensity = de ? 0 : 2.6; for (const v of vivas) v.intensity *= de ? .32 + .5 * d : 1 - d; if (!de && u.uSo.value.x > .5) uS.value.copy(J.obj.position).addScaledVector(u.uL.value, 60); if (lluvia) lluvia.geometry.setDrawRange(0, (CFG.lluvia * 2 * cielo.est.ll | 0) & ~1); if ((tCal -= dt) < 0) { tCal = .5; rotulo() } } else if (!SUP) cosas?.paso(dt, foco); const cu_ = cam.position, te_ = REAL ? real.bajoTecho(cu_) : (CFG.techos || []).some(b => cu_.x > b[0] && cu_.x < b[2] && cu_.z > b[1] && cu_.z < b[3] && cu_.y < b[4]); if (lluvia) { lluvia.visible = !SUP && !(REAL && te_); mF.uniforms.ll.value = SUP || te_ || !AJ.gotas ? 0 : REAL ? cielo.est.ll : CFG.seco ? 0 : .8 } uSy.value = SUP ? alturaSuelo(J.pos.x, J.pos.z) + .02 : REAL && !J.enAuto ? J.pos.y > 1 ? alturaSuelo(J.pos.x, J.pos.z) : 0 : 0; if (radio && J.enAuto !== J.ra) { J.ra = J.enAuto; if (J.enAuto && AJ.sonido) radio.prender(true); else if (!J.enAuto && radio.on) radio.prender(false) } const dic = REAL && vida.dicho(J.pos); const co = on && !J.enAuto && !J.sec && !J.silla && (OTRO || coh?.cerca(J.pos) ? cercaR(J.pos) : cosas?.cerca(J.pos)); if (modo === 'juego') $('ay').textContent = tt(sis?.abierto ? '' : SUP && mar.linea ? '— ' + mar.linea + (mar.cerca(J.pos) ? '  (E: ' + mar.texto() + ')' : '') : dic ? '— ' + dic : J.silla ? 'E: pararse' : co ? 'E: ' + co.texto() : !J.enAuto && Math.hypot(J.pos.x - FR.position.x, J.pos.z - FR.position.z) < 1.3 ? 'E: probar la fruta que brilla' : J.sec ? '' : J.enAuto ? (Math.abs(C.v) < 2 ? 'E: bajar del auto' : '') : puedeMar32() ? 'E: sumergirse' : J.pos.distanceTo(C.pos) < 3.4 ? 'E: subir al auto' : ''); else if (modo === 'cine') $('ay').textContent = '' }
+  if (coh && coh.estado !== 'nada') { const e = coh.paso(dt, REAL ? cielo.niebla : null, H * .9); if (e === 'toco' && !sube) aviso('Cohete listo. Acércate y sube con E.', 5) } eventos(dt, on); minimapa(dt); if (SUP) { mundos.paso(dt); mar.paso(dt, J.pos, coh.listo ? v3.copy(coh.g.position).setY(coh.g.position.y + 6) : null); solL.position.copy(J.obj.position).addScaledVector(mundos.sol, 40); solL.target.position.copy(J.obj.position); solL.target.updateMatrixWorld(); pasoTraje() } if (lluvia) lluvia.visible = REAL || !CFG.seco; if (REAL) { nube = Math.max(nube, real.paso(dt, foco)); const de = real.bajoTecho(cam.position); cielo.paso(dt, foco, cam, de); vida.paso(TR.hielo ? 0 : dt, foco, on, de); crimen.paso(dt, on && tiro); const u = cielo.u, d = u.uDi.value; S.fog.color.copy(cielo.niebla); S.fog.density = de ? .002 : cielo.den; amb.color.setRGB(u.uAm.value.x, u.uAm.value.y, u.uAm.value.z); amb.groundColor.copy(amb.color).multiplyScalar(.55); amb.intensity = de ? 2.2 : lerp(3.6, 3.2, d); solL.position.copy(J.obj.position).addScaledVector(u.uL.value, 40); solL.target.position.copy(J.obj.position); solL.color.setRGB(u.uSo.value.x, u.uSo.value.y, u.uSo.value.z); solL.intensity = de ? 0 : 2.6; for (const v of vivas) v.intensity *= de ? .32 + .5 * d : 1 - d; if (!de && u.uSo.value.x > .5) uS.value.copy(J.obj.position).addScaledVector(u.uL.value, 60); if (lluvia) lluvia.geometry.setDrawRange(0, (CFG.lluvia * 2 * cielo.est.ll | 0) & ~1); if ((tCal -= dt) < 0) { tCal = .5; rotulo() } } else if (!SUP) cosas?.paso(dt, foco); const cu_ = cam.position, te_ = REAL ? real.bajoTecho(cu_) : (CFG.techos || []).some(b => cu_.x > b[0] && cu_.x < b[2] && cu_.z > b[1] && cu_.z < b[3] && cu_.y < b[4]); if (lluvia) { lluvia.visible = !SUP && !(REAL && te_); mF.uniforms.ll.value = SUP || te_ || !AJ.gotas ? 0 : REAL ? cielo.est.ll : CFG.seco ? 0 : .8 } uSy.value = SUP ? alturaSuelo(J.pos.x, J.pos.z) + .02 : REAL && !J.enAuto ? J.pos.y > 1 ? alturaSuelo(J.pos.x, J.pos.z) : 0 : 0; if (radio && J.enAuto !== J.ra) { J.ra = J.enAuto; if (J.enAuto && AJ.sonido && !directo32) radio.prender(true); else if (!J.enAuto && radio.on) radio.prender(false) } const dic = REAL && vida.dicho(J.pos); const co = on && !J.enAuto && !J.sec && !J.silla && (OTRO || coh?.cerca(J.pos) ? cercaR(J.pos) : cosas?.cerca(J.pos)); if (modo === 'juego') $('ay').textContent = tt(sis?.abierto ? '' : SUP && mar.linea ? '— ' + mar.linea + (mar.cerca(J.pos) ? '  (E: ' + mar.texto() + ')' : '') : dic ? '— ' + dic : J.silla ? 'E: pararse' : co ? 'E: ' + co.texto() : !J.enAuto && Math.hypot(J.pos.x - FR.position.x, J.pos.z - FR.position.z) < 1.3 ? 'E: probar la fruta que brilla' : J.sec ? '' : J.enAuto ? (Math.abs(C.v) < 2 ? 'E: bajar del auto' : '') : puedeMar32() ? 'E: sumergirse' : J.pos.distanceTo(C.pos) < 3.4 ? 'E: subir al auto' : ''); else if (modo === 'cine') $('ay').textContent = '' }
 // mundo real: se esconde el barrio propio y se levanta la ciudad pedida alrededor del personaje
 let tCal = 0, ocultos = [], casaB = null
 const LUGR = CFG.reales || [['Santiago, Plaza Baquedano', -33.4372, -70.6341], ['Valparaíso', -33.0403, -71.6273], ['Puente Alto', -33.6096, -70.5755], ['Nueva York', 40.7580, -73.9855], ['París', 48.8606, 2.3376], ['Tokio', 35.6595, 139.7005]]
@@ -751,7 +930,7 @@ function bucle(t){
  if(pendienteTam32)talla()
  adaptar32(r)
  const dt=r>0&&r<=200?Math.min(.1,r/1000):1/60
- actualizaTelefono32();if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { simular32(dt); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibuja(); }
+ actualizaTelefono32();avanzarDirecto32(dt);if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { simular32(dt); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibujarVista32(); }
 const num = (x, d = 0) => x.toLocaleString('es-CL', { maximumFractionDigits: d })
 const GRU = [['sistema', 'Sistema solar'], ['estrellas', 'Estrellas y otros planetas'], ['raros', 'Agujeros negros y supernova'], ['galaxias', 'Galaxias']], bEsp = {}
 const lejosTxt = al => al >= 1e6 ? num(al / 1e6, al < 1e7 ? 2 : 0) + ' millones de años luz' : num(al, al < 100 ? 1 : 0) + ' años luz'
