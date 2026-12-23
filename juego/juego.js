@@ -508,9 +508,18 @@ function duelo32(id){
  }
  function paso(dt){
    if(!Number.isFinite(dt)||dt<=0)return
-   d.t+=Math.min(.1,dt)
+   // Separar impactos que caen dentro del mismo cuadro. En empate prima el jugador.
+   const meta=d.t+Math.min(.1,dt)
+   while(d.t<meta){
+     const evento=d.modo==='intro'?d.hasta:d.modo==='pelea'?Math.min(d.siguiente,d.pendiente?.cuando??Infinity):Infinity
+     if(evento>meta){d.t=meta;break}
+     d.t=Math.max(d.t,evento)
+     resolver()
+   }
+ }
+ function resolver(){
    if(d.modo==='intro'&&d.t>=d.hasta){
-     d.modo='pelea';d.siguiente=(Math.ceil(d.t/beat)+perfil.intervalo)*beat;aviso=perfil.don
+     d.modo='pelea';d.siguiente=(Math.ceil(d.hasta/beat-1e-8)+perfil.intervalo)*beat;aviso=perfil.don
    }
    if(d.modo!=='pelea')return
    const p=d.pendiente
@@ -543,7 +552,7 @@ function duelo32(id){
  return Object.assign(d,{paso,arremeter,esquivar})
 }
 function figuras32(id){
- const d=duelo32(id),p=d.perfil,scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.08,110)
+ let d=duelo32(id);const p=d.perfil,scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.08,110)
  const grupo=()=>new T.Group(),recursos=new Set(),guardar=o=>{recursos.add(o);return o}
  scene.background=new T.Color(p.base);scene.fog=new T.FogExp2(p.base,.034)
  const campo=escenario32(id);scene.add(campo.raiz);campo.raiz.position.z=-13
@@ -609,7 +618,7 @@ function figuras32(id){
    const ataque=Math.max(0,Math.sin(Math.PI*Math.min(1,(t-d.ultimo)/.31)))
    const evita=Math.sin(Math.PI*Math.min(1,(t-d.evade)/.54))
    const herida=Math.exp(-12*(t-d.impacto)),sacudida=Math.exp(-12*(t-d.flash))
-   const queda=d.siguiente-t,previo=d.modo==='pelea'&&queda<.68
+   const queda=d.siguiente-t,previo=d.modo==='pelea'&&queda<.41
    const golpe=previo?Math.max(0,1-queda/.19):Math.exp(-12*(t-(d.lanzado??-10)))
    const peso=reducir?0:1
    campo.animar(t,bajos,.22+.27*c,reducir)
@@ -637,15 +646,15 @@ function figuras32(id){
    alerta.visible=previo;alerta.position.x=-1.24;alerta.scale.setScalar(.6+Math.max(0,queda)*1.8)
    const x=t-d.onda;pulso.visible=x<.38;pulso.position.x=-.6+Math.min(1,x/.38)*2
    pulso.rotation.y=Math.PI/2;pulso.scale.setScalar(.2+Math.min(1,x/.38)*1.4)
-   camera.aspect=Math.max(1,w)/Math.max(1,h)
+   const aspecto=Math.max(1,w)/Math.max(1,h);if(aspecto!==camera.aspect){camera.aspect=aspecto;camera.updateProjectionMatrix()}
    const arco=id==='27'?-.96:id==='509'?.68:1.15
    const giro=peso*(intro?(1-u)*arco:fin?.32:.035*Math.sin(t*.6))
    const distancia=Math.max(6.8,5.35/camera.aspect)
    camera.position.set(Math.sin(giro)*distancia,2.25+peso*(1-u)*2,Math.cos(giro)*distancia)
-   centro.set(0,1.3+.25*etapa,0);camera.lookAt(centro);camera.updateProjectionMatrix()
+   centro.set(0,1.3+.25*etapa,0);camera.lookAt(centro)
    return previo?'¡Esquiva!':d.avisar()
  }
- return {d,scene,camera,animar,dispose(){campo.liberar();for(const x of recursos)x.dispose();scene.clear()}}
+ return {get d(){return d},scene,camera,animar,reiniciar(){d=duelo32(id)},dispose(){campo.liberar();for(const x of recursos)x.dispose();scene.clear()}}
 }
 // Partitura por edición: bajos y espacio, percusión industrial o cortes con eco.
 function pistaSaga32(ctx,id){
@@ -679,6 +688,28 @@ function interfazSaga32(Tid,renderer,sonido,salir){
  <div style="position:absolute;bottom:0;width:100%;text-align:center;padding:32px 12px max(18px,env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(transparent,#030711ef);pointer-events:none"><div data-f style="font-size:clamp(16px,4vw,24px)"></div><div data-m role="status" style="margin:6px 0"></div><div data-h style="display:flex;justify-content:space-around;font-size:12px;color:#c4e8ff"></div></div>`
  const e=k=>root.querySelector('[data-'+k+']'),nombre=e('n'),vida=e('a'),enemigo=e('b'),forma=e('f'),frase=e('m'),ayuda=e('h')
  const key='motor32.saga.v1.'+id
+ let pista=null,inicio=0,ultimoPulso=null
+ function iniciarPista(){
+   if(!ctx||!pista||!fft)return
+   if(src){src.stop();src.disconnect()}
+   src=ctx.createBufferSource()
+   src.buffer=pista;src.loop=true;src.connect(fft)
+   inicio=ctx.currentTime;src.start(inicio)
+ }
+ function ajustarTiempo(d,dt){
+   if(!src||ctx.state!=='running')return dt
+   const diferencia=ctx.currentTime-inicio-d.t
+   if(diferencia>1||diferencia<-.1){
+     // Un bloqueo largo no debe resolver un asalto entero a espaldas del jugador.
+     src.stop();src.disconnect();src=ctx.createBufferSource()
+     src.buffer=pista;src.loop=true;src.connect(fft)
+     inicio=ctx.currentTime-d.t;src.start(ctx.currentTime,d.t%pista.duration)
+     return 0
+   }
+   let faltan=Math.max(0,diferencia)
+   while(faltan>.1){d.paso(.1);faltan-=.1}
+   return faltan
+ }
  let victorias=0
  try{victorias=Math.max(0,parseInt(localStorage.getItem(key),10)||0)}catch{}
  root.querySelector('button').onclick=salir
@@ -686,12 +717,12 @@ function interfazSaga32(Tid,renderer,sonido,salir){
    const d=mundo.d
    if(d.modo==='victoria'||d.modo==='derrota'){
      if(d.t-Math.max(d.flash,d.impacto)<.65)return
-     mundo.dispose();mundo=figuras32(id);registrado=false;ultimo='';return
+     mundo.reiniciar();iniciarPista();registrado=false;ultimo='';return
    }
    if(esquiva)d.esquivar();else d.arremeter()
  }
  function teclado(e){
-   if(cerrado)return
+   if(cerrado||document.hidden)return
    const k=e.code
    if(e.target===root.querySelector('button')&&k==='Enter')return
    e.stopImmediatePropagation();e.preventDefault()
@@ -701,7 +732,7 @@ function interfazSaga32(Tid,renderer,sonido,salir){
    else if(k==='KeyF'||k==='KeyD'||k==='ArrowRight'||k==='Enter')acc(false)
  }
  root.onpointerdown=e=>{
-   if(e.target.closest('button'))return
+   if(cerrado||document.hidden||e.target.closest('button'))return
    e.preventDefault();e.stopPropagation();acc(e.clientX<innerWidth*.5)
  }
  function pausa(){if(ctx)(document.hidden?ctx.suspend():ctx.resume()).catch(()=>{})}
@@ -710,22 +741,24 @@ function interfazSaga32(Tid,renderer,sonido,salir){
  document.addEventListener('visibilitychange',pausa)
  if(sonido)try{
    ctx=new (window.AudioContext||window.webkitAudioContext)()
-   src=ctx.createBufferSource();src.buffer=pistaSaga32(ctx,id);src.loop=true
+   pista=pistaSaga32(ctx,id)
    fft=ctx.createAnalyser();fft.fftSize=512
    const gain=ctx.createGain();gain.gain.value=.35
-   src.connect(fft);fft.connect(gain);gain.connect(ctx.destination);src.start()
+   fft.connect(gain);gain.connect(ctx.destination);iniciarPista()
    ctx.resume().catch(()=>{})
  }catch{fft=null}
  return {
   paso(dt){
-   if(cerrado)return
+   if(cerrado||document.hidden)return
    const d=mundo.d
+   dt=ajustarTiempo(d,dt)
    let bajos=Math.exp(-5*(d.t/pulso32%1))
    if(fft&&ctx.state==='running'){
      fft.getByteFrequencyData(datos);bajos=(datos[0]+datos[1]+datos[2])/765
    }
    const linea=mundo.animar(dt,innerWidth,innerHeight,bajos,movRed32.matches)
-   forma.style.color=(!movRed32.matches&&d.modo==='pelea'&&Math.abs(d.t/pulso32-Math.round(d.t/pulso32))<.21)?'#92f6ff':'#fff'
+   const pulsoVisible=(!movRed32.matches&&d.modo==='pelea'&&Math.abs(d.t/pulso32-Math.round(d.t/pulso32))<.21)?'#92f6ff':'#fff'
+   if(ultimoPulso!==pulsoVisible){forma.style.color=pulsoVisible;ultimoPulso=pulsoVisible}
    if(d.modo==='victoria'&&!registrado){
      registrado=true;victorias++
      try{localStorage.setItem(key,String(victorias))}catch{}
