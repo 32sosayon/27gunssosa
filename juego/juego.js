@@ -450,6 +450,12 @@ function avisoDirecto32(){
  const {sesion}=relojDirecto32()
  if(ultimoAvisoDirecto32===sesion||ultimoIngresoDirecto32===sesion)return
  ultimoAvisoDirecto32=sesion
+ if(document.hidden||!document.getElementById('avisosEscena32')?.checked)return
+ try{
+  const key='avisoDirecto32:'+document.title,ahoraMs=Date.now()
+  if(ahoraMs-Number(localStorage.getItem(key)||0)<86400000)return
+  localStorage.setItem(key,String(ahoraMs))
+ }catch{return}
  aviso('Siete mareas en curso · abre tu teléfono para unirte',5)
 }
 const conciertoTelefono32={
