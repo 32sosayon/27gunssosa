@@ -21,8 +21,8 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
       bool ve=fl<pis&&w2>.25&&abs(fx)<w2&&fy>lo&&fy<hi&&!cp;
       if(ab&&ve&&y>uE.y&&y<uE.z)discard;
       float kd=fract(vB.a*13.7);bool cri=pis>11.&&kd>.35;if(cri&&!pb){w2=cw*.5-.05;ve=fl<pis&&w2>.2&&fy>.42&&abs(fx)<w2;lo=.42;hi=3.;}
-      vec3 al=diffuseColor.rgb;if(kd>.72)al=texture2D(tLa,vec2(u,y)*.33).rgb*1.25;else if(kd>.46)al=texture2D(tHo,vec2(u,y)*.16).rgb*1.1;vec3 tn=mix(vec3(dot(vB.rgb,vec3(.33))),vB.rgb,.62);vec3 mu=al*mix(tn,vec3(1.),kd>.72?.55:0.)*1.35;float ban=smoothstep(.10,.0,fy)*step(.5,fl);mu*=1.-.35*ban;mu*=1.-.5*smoothstep(.16,.0,max(abs(fx)-w2,max(lo-fy,fy-hi)))*float(fl<pis&&w2>.25&&!cp);
-      vec3 P_=vW+N*.05;float so_=som(P_,N),no_=1.-uDi;vec3 lz=uAm*(.62+.18*N.x*.5)*(.72+.28*smoothstep(0.,5.,y))+uSo*max(dot(N,uL),0.)*so_+uRe*vec3(.75,.85,1.1)+no_*vec3(1.,.66,.36)*(.30*exp(-y/3.6)+.035*exp(-y/14.));float hum=uHu*.35;mu*=1.-hum*.5;vec3 co=mu*lz;
+      vec3 al=diffuseColor.rgb;if(kd>.72)al=texture2D(tLa,vec2(u,y)*.33).rgb*1.25;else if(kd>.46)al=texture2D(tHo,vec2(u,y)*.16).rgb*1.1;vec3 tn=mix(vec3(dot(vB.rgb,vec3(.33))),vB.rgb,.62);vec3 mu=al*mix(tn,vec3(1.),kd>.72?.55:0.)*1.35;float ban=(1.-smoothstep(0.,.10,fy))*step(.5,fl);mu*=1.-.35*ban;mu*=1.-.5*(1.-smoothstep(0.,.16,max(abs(fx)-w2,max(lo-fy,fy-hi))))*float(fl<pis&&w2>.25&&!cp);
+      vec3 P_=vW+N*.05;float so_=som(P_,N),no_=1.-uDi;vec3 lz=uAm*(.62+.18*N.x*.5)*(.72+.28*smoothstep(0.,5.,y))+uSo*max(dot(N,uL),0.)*so_+uRe*vec3(.75,.85,1.1)+no_*vec3(1.,.66,.36)*(.30*exp(-y/3.6)+.035*exp(-y/14.));float hum=clamp(uHu,0.,1.)*(1.-clamp(uNi,0.,1.));float dampMask=clamp(.45+.35*(1.-smoothstep(.15,3.,y))+.20*(1.-clamp(dot(al,vec3(.2126,.7152,.0722)),0.,1.)),0.,1.);mu*=1.-.22*hum*dampMask;vec3 co=mu*lz;
       if(ve){vec3 I=normalize(vW-cameraPosition),X=normalize(cross(N,vec3(0.,1.,0.)));vec3 d=vec3(dot(I,X),I.y,-dot(I,N));d.z=max(d.z,.05);
         vec3 o=vec3(fx,fy-1.5,0.);
         vec3 b=vec3(cw*.5,1.45,3.6),t3=vec3((sign(d.x)*b.x-o.x)/(abs(d.x)<1e-4?1e-4:d.x),(sign(d.y)*b.y-o.y)/(abs(d.y)<1e-4?1e-4:d.y),b.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 h=o+d*t;
@@ -30,7 +30,7 @@ export function crearReal({ T, S, tex, U, cubo, sueloMojado, suelos, J, C, cielo
         vec3 su=t==t3.y?(d.y>0.?vec3(.85):vec3(.34,.21,.13)):t==t3.z?pa*(1.-.45*step(abs(h.x-(r2-.5)*cw*.6),.55)*step(h.y,.0)):pa*.8;
         float lp=1./(.7+.55*dot(h-vec3(0.,1.2,1.8),h-vec3(0.,1.2,1.8)));vec3 lc=r2<.72?vec3(1.,.72,.42):r2<.9?vec3(.80,.93,1.):vec3(.30,.55,1.)*(.8+.2*sin(uT*7.+r1*40.));
         vec3 pi=su*(lc*lp*.62*on+uAm*.17+uSo*max(dot(N,uL),0.)*so_*.14*step(h.z,1.4));float cor=step(.55,r2)*step(w2*(1.1-r2),abs(fx));pi=mix(pi,vec3(.55,.48,.40)*(on*.16*lc+.012),cor*.85);
-        float fr=pow(1.-abs(dot(I,N)),4.);vec3 rd=reflect(I,N);vec3 rf=mix(uAm*mix(vec3(.55),vec3(.8,1.05,1.35),uDi),uAm*.55,smoothstep(.12,-.05,rd.y))+uSo*pow(max(dot(rd,uL),0.),260.)*9.*so_;float ks=(cri?.42:.12)+.8*fr;pi=pi*(1.-ks*.6)+rf*ks;
+        float fr=pow(1.-abs(dot(I,N)),4.);vec3 rd=reflect(I,N);vec3 rf=mix(uAm*mix(vec3(.55),vec3(.8,1.05,1.35),uDi),uAm*.55,(1.-smoothstep(-.05,.12,rd.y)))+uSo*pow(max(dot(rd,uL),0.),260.)*9.*so_;float ks=(cri?.42:.12)+.8*fr;pi=pi*(1.-ks*.6)+rf*ks;
         float ma=step(w2-.055,abs(fx))+step(hi-.055,fy)+step(fy,lo+.055)+step(abs(fx),.022);co=mix(pi,vec3(.55)*lz*1.3,min(1.,ma));}
       if(pu){float m=step(.05,min(.55-abs(u-du),2.15-y));vec3 ma=mix(vec3(.10,.10,.11),vec3(.20,.10,.055)+vB.rgb*.06,m);ma*=1.-.4*step(abs(abs(u-du)-.27),.17)*step(abs(abs(y-1.05)-.5),.38);if(abs(u-du-.42)<.03&&abs(y-1.02)<.06)ma=vec3(1.1,.8,.4);co=ma*(lz*1.5+no_*vec3(1.,.72,.42)*.55*smoothstep(-.4,2.1,y));}
       if(pb&&du>=0.){float d_=length(vec2(u-du,(y-2.42)*1.3));co+=vec3(1.,.70,.38)*mix(1.,.06,uDi)*(.9*step(d_,.11)*4.+.16*exp(-d_*d_*1.4))*(.4+vB.rgb);}
