@@ -1,7 +1,8 @@
+import { crearAnimal } from './animal32.mjs'
 // Mods locos: meteoritos, pelotas, jauría, cabezón y bloques
 export function crearMods32(T, S, J, Cargador, aviso, x = {}) {
   const extra = crearExtra32(T, S, J, x)
-  const e = { meteoros: false, pelotas: false, perros: false, cabezon: false }
+  const e = { meteoros: false, pelotas: false, perros: false, cabezon: false, monos: false, globos: false, gigantes: false }
   const V = () => new T.Vector3(), M = new T.Matrix4(), col = new T.Color(), az = (a, b) => a + Math.random() * (b - a)
   const grupo = new T.Group(); S.add(grupo)
   // meteoritos
@@ -14,7 +15,11 @@ export function crearMods32(T, S, J, Cargador, aviso, x = {}) {
   const sueltaBola = q => { q.p.set(J.pos.x + az(-8, 8), J.pos.y + az(5, 18), J.pos.z + az(-8, 8)); q.v.set(az(-2, 2), 0, az(-2, 2)) }
   // jauría
   let perros = null
-  function cargaPerros() { perros = []; for (let i = 0; i < 8; i++) new Cargador().load('./perro.glb', g => { const o = g.scene; o.scale.setScalar(.0095); const m = new T.AnimationMixer(o); const c = g.animations.find(a => /run|walk|corr|camin/i.test(a.name)) || g.animations[0]; if (c) m.clipAction(c).play(); o.position.set(J.pos.x + az(-5, 5), J.pos.y, J.pos.z + az(-5, 5)); o.visible = e.perros; o.traverse(x => { x.frustumCulled = false }); grupo.add(o); perros.push({ o, m, a: i / 8 * 6.28 }) }, undefined, () => aviso('No pude cargar los perros.')) }
+  function cargaPerros() { perros = []; for (let i = 0; i < 8; i++) { const bicho = crearAnimal(T, 'quiltro' + i % 5), o = new T.Group(); o.add(bicho.g); o.position.set(J.pos.x + az(-5, 5), J.pos.y, J.pos.z + az(-5, 5)); o.visible = e.perros; grupo.add(o); perros.push({ o, m: { update: dt => bicho.paso(dt, 3) }, a: i / 8 * 6.28 }) } }
+  // tropa de monos, globos y perros gigantes
+  let monos = null, globos = null
+  const cargaMonos = () => { monos = []; for (let i = 0; i < 6; i++) { const b = crearAnimal(T, 'mono'); b.g.position.copy(J.pos); grupo.add(b.g); monos.push(b) } }
+  const cargaGlobos = () => { globos = []; const g = new T.SphereGeometry(.35, 24, 18); for (let i = 0; i < 60; i++) { const o = new T.Mesh(g, new T.MeshStandardMaterial({ color: new T.Color().setHSL(i / 60, .8, .55), roughness: .15, metalness: .1 })); o.scale.y = 1.25; o.position.set(J.pos.x + az(-25, 25), J.pos.y + az(1, 30), J.pos.z + az(-25, 25)); grupo.add(o); globos.push(o) } }
   // bloques
   const cubo = new T.BoxGeometry(1, 1, 1), bloques = new Map(), tonos = [0x6a8f3c, 0x8a6a45, 0x9a9a9a, 0xb5523b, 0xd9b26a]
   let tono = 0
@@ -26,6 +31,9 @@ export function crearMods32(T, S, J, Cargador, aviso, x = {}) {
       e[k] = v; if (k === 'pelotas') { bolas.visible = v; if (v) P.forEach(sueltaBola) }
       if (k === 'perros') { if (v && !perros) cargaPerros(); for (const d of perros || []) d.o.visible = v }
       if (k === 'cabezon' && !v) J.h?.Head?.scale.setScalar(1)
+      if (k === 'monos') { if (v && !monos) cargaMonos(); for (const b of monos || []) b.g.visible = v }
+      if (k === 'globos') { if (v && !globos) cargaGlobos(); for (const o of globos || []) o.visible = v }
+      if (k === 'gigantes') { if (v && !perros) { cargaPerros(); for (const d of perros) d.o.visible = e.perros } if (v && !e.perros) this.pon('perros', true); for (const d of perros || []) d.o.scale.setScalar(v ? 4 : 1) }
     },
     bloque() {
       const x = Math.round(J.pos.x + Math.sin(J.dir) * 1.8), z = Math.round(J.pos.z + Math.cos(J.dir) * 1.8), k = x + ',' + z, l = bloques.get(k) || []
@@ -35,6 +43,8 @@ export function crearMods32(T, S, J, Cargador, aviso, x = {}) {
     limpia() { for (const l of bloques.values()) for (const m of l) { grupo.remove(m); m.material.dispose() } bloques.clear(); for (const k in e) if (e[k]) this.pon(k, false); for (const m of [...met, ...boom]) grupo.remove(m.o); met = []; boom = [] },
     paso(dt) {
       extra.paso(dt)
+      if (e.monos) monos.forEach((b, i) => { const a = i / 6 * 6.28 + performance.now() / 5000, q = b.g.position, dx = J.pos.x + Math.sin(a) * 1.8 - q.x, dz = J.pos.z + Math.cos(a) * 1.8 - q.z, l = Math.hypot(dx, dz), v = l > .2 ? Math.min(6, l * 3) : 0; if (l > 25) q.copy(J.pos); else if (v) { q.x += dx / l * v * dt; q.z += dz / l * v * dt; b.g.rotation.y = Math.atan2(dx, dz) } q.y = J.pos.y; b.paso(dt, v) })
+      if (e.globos) for (const o of globos) { o.position.y += dt * .9; o.position.x += Math.sin(o.position.y + o.id) * dt * .4; if (o.position.y > J.pos.y + 35 || Math.hypot(o.position.x - J.pos.x, o.position.z - J.pos.z) > 40) o.position.set(J.pos.x + az(-25, 25), J.pos.y + 1, J.pos.z + az(-25, 25)) }
       if (e.cabezon) J.h?.Head?.scale.setScalar(2.6)
       if (!dt) return
       if (e.meteoros && (tM -= dt) < 0) { tM = az(.25, .9); const o = new T.Mesh(roca, fuego), x = J.pos.x + az(-25, 25), z = J.pos.z + az(-25, 25); o.position.set(x + 14, J.pos.y + 40, z - 6); grupo.add(o); met.push({ o, v: new T.Vector3(-14, -40, 6).multiplyScalar(.7), y: J.pos.y }) }
