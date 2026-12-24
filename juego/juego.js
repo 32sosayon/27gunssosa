@@ -1,3 +1,4 @@
+import { crearRetos } from './retos32.mjs'
 import { crearCine, entrar as entrarCine } from './cine32.mjs'
 import { crearMascota } from './mascota32.mjs'
 import {rolTouch32,marcarTouch32,permiteTap32} from './touch32.mjs';
@@ -725,3 +726,7 @@ if (/[?&]app=ia32/.test(location.search)) { const id = setInterval(() => { if (m
 // pantalla de cine: si te acercas, entras en la pelicula
 { const cine = crearCine(T, J, S, () => !J.enAuto && !J.sec && !sis?.abierto); const paso = t => { requestAnimationFrame(paso); cine.paso(t, cargado && modo === 'juego' && !enEsp && !SUP && !window.pausa32) }; requestAnimationFrame(paso)
   if (/[?&]pelicula/.test(location.search)) entrarCine(T, 0) }
+
+// retos: siempre hay un objetivo cerca
+{ const retos = crearRetos(T, J, S, { libre: p => { const q = p.clone(); choca(q, .6); return q.distanceTo(p) < .1 }, aviso, paga: n => crimen?.plata(n) })
+  let t0 = performance.now(); const paso = t => { requestAnimationFrame(paso); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; retos.paso(dt, cargado && modo === 'juego' && !enEsp && !SUP && !J.sec && !J.silla && !sis?.abierto && !window.pausa32) }; requestAnimationFrame(paso) }
