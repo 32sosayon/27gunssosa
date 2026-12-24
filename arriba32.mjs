@@ -2,7 +2,7 @@
 const N = document.currentScript?.dataset.n || document.querySelector('script[data-n]')?.dataset.n || '27'
 const rosa = N === '509'
 const css = document.createElement('style')
-css.textContent = `.juego32{position:relative;height:clamp(220px,44vh,520px);background:#000;overflow:hidden}
+css.textContent = `.juego32{position:relative;height:100vh;height:100svh;background:#000;overflow:hidden}
 .juego32 iframe{width:100%;height:100%;border:0;pointer-events:none}.juego32 a{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:14px;color:#fff;font:700 14px system-ui;text-decoration:none;text-shadow:0 1px 8px #000}
 .escena32{position:relative;height:320vh;background:#05060a}.escena32 div{position:sticky;top:0;height:100vh;overflow:hidden}.escena32 canvas{display:block;width:100%;height:100%}
 .escena32 p{position:absolute;left:0;right:0;bottom:8vh;margin:0;text-align:center;color:#fff;font:800 clamp(28px,8vw,64px) system-ui;letter-spacing:.04em;text-shadow:0 2px 18px #000}`
@@ -93,3 +93,9 @@ if (mast && clips.length && !navigator.connection?.saveData) {
   caja.append(f); mast.replaceWith(caja)
   document.querySelectorAll('[data-clip]').forEach(a => a.addEventListener('click', () => { v[a.dataset.clip] = (v[a.dataset.clip] || 0) + 1; try { localStorage.setItem('gusto32', JSON.stringify(v)) } catch { } }))
 }
+
+// la mascota del artista, siempre a mano: abre su conversacion dentro del juego
+{ const perro = String(N) === '27', a = document.createElement('a')
+  a.href = 'juego/index.html?app=ia32'; a.setAttribute('aria-label', perro ? 'Hablar con el bulldog' : 'Hablar con el monito')
+  a.style.cssText = 'position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:2px solid #fff;box-shadow:0 6px 24px #000a;z-index:50;background:#9aa4ad center/cover url(juego/mascota-' + (perro ? 'bulldog' : 'monito') + '.jpg)'
+  document.body.append(a) }
