@@ -1,0 +1,16 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Panel de 27gunssosa</title>
+<style>body{margin:0;padding:22px;max-width:560px;margin:auto;background:#10150f;color:#fff;font:16px ui-monospace,monospace}h1{color:#f2c200}label{display:block;margin:14px 0}input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;font-size:16px;border-radius:4px;border:1px solid #fff5;background:#0006;color:#fff}button{padding:14px 20px;font-weight:800;border:0;border-radius:4px;background:#f2c200;color:#111;font-size:16px}a{color:#f2c200}li{margin:6px 0}</style></head><body>
+<h1>Panel de 27gunssosa</h1><p>Llena lo que quieras mostrar en tu página. Lo que dejes vacío no aparece.</p><label>Aviso para tus fans<input id="aviso" placeholder="Ej: nuevo tema el viernes" maxlength="300"></label><label>Enlace para recibir aportes (tu Mercado Pago o PayPal)<input id="apoyo" placeholder="https://…" maxlength="300"></label><label>Enlace de tu tienda o ropa<input id="tienda" placeholder="https://…" maxlength="300"></label><label>Enlace o WhatsApp para contratarte<input id="shows" placeholder="https://wa.me/…" maxlength="300"></label><label>Enlace del auspiciador<input id="auspicio" placeholder="https://…" maxlength="300"></label>
+<button id="pub">Copiar y publicar</button><p id="est" role="status"></p>
+<ol><li>Toca el botón: se copia tu configuración y se abre GitHub.</li><li>En GitHub borra lo que hay, pega y toca "Commit changes".</li></ol>
+<p>Solo puede publicar quien tenga permiso en tu repositorio de GitHub, así nadie más cambia tu página. Los pagos van directo a tu cuenta; esta página no toca plata.</p>
+<script type="module">
+const k = ["aviso", "apoyo", "tienda", "shows", "auspicio"], $ = i => document.getElementById(i)
+try { const s = await (await fetch('sitio.json', { cache: 'no-cache' })).json(); for (const n of k) $(n).value = s[n] || '' } catch { }
+$('pub').onclick = async () => {
+  const s = {}; for (const n of k) { const v = $(n).value.trim(); if (v && n !== 'aviso' && !/^https:\/\//.test(v)) return $('est').textContent = 'Los enlaces tienen que empezar con https://'; s[n] = v }
+  const t = JSON.stringify(s, null, 2) + '\n'
+  try { await navigator.clipboard.writeText(t); $('est').textContent = 'Copiado. Pégalo en GitHub.' } catch { $('est').textContent = t }
+  window.open('https://github.com/32sosayon/27gunssosa/edit/main/sitio.json', '_blank', 'noopener')
+}
+</script></body></html>
