@@ -9,7 +9,7 @@ const root=host.attachShadow({mode:'open'}), $=id=>root.getElementById(id)
 root.innerHTML=`<style>
 :host{--c:${color};font:14px system-ui;color:white}
 button,input{font:inherit;color:white;padding:10px;border:0;border-radius:13px;background:#263046;cursor:pointer}
-button:hover,button:focus-visible{outline:2px solid var(--c)}
+button:hover,button:focus-visible{outline:2px solid var(--c)}button:disabled{opacity:.46;cursor:default} #controlIA32 button{min-height:44px;flex:1 1 auto}
 #pet{touch-action:none;background:none;padding:0;width:68px;height:80px;cursor:grab}
 svg{filter:drop-shadow(0 4px 6px #0009);animation:bob 3s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-5px) rotate(4deg)}}
@@ -33,9 +33,9 @@ ${own?'<ellipse cx="40" cy="10" rx="21" ry="5" stroke="white" fill="none"/>':tag
 <section id="panel" hidden><button id="close" aria-label="Cerrar">×</button><b>${name} · ${artist}</b>
 <p id="msg" role="status"></p><form id="form"><input id="q" aria-label="Mensaje" maxlength="350" placeholder="Hablemos de lo que quieras"><button id="send">Enviar</button></form>
 <nav><button id="play">▶ Radio</button><button id="show">Show automático</button><button id="new">Estrenos</button><button id="voice">Voz apagada</button></nav>
-<div id="list"></div><nav><button id="install">Instalar</button><button id="alerts">Avisos</button><button id="model">Guardar Qwen</button></nav><small id="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small></section>`
+<div id="list"></div><nav><button id="install">Instalar</button><button id="alerts">Avisos</button><button id="model" type="button">Preparar Qwen</button></nav><nav id="controlIA32" aria-label="Control de IA local"><button id="pauseIA32" type="button" disabled>Pausar</button><button id="resumeIA32" type="button" disabled>Reanudar</button><button id="stopIA32" type="button" disabled>Detener</button></nav><small id="status" role="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small><small>Conversación en este navegador. Sin acceso al terminal privado. No ingreses claves ni datos sensibles.</small></section>`
 const panel=$('panel'),pet=$('pet'),status=$('status')
-let voice=false,drag,moved=false,promptEvent,worker,busy=false,history=[],pending='',timer
+let voice=false,drag,moved=false,promptEvent,timer
 function say(s){$('msg').textContent=s;if(voice&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='es-CL';speechSynthesis.speak(u)}}
 say(own?'¿Volamos por Bahía 32 con Sube el pulso?':'¿Qué te tinca escuchar de '+artist+'? Toca Radio para elegir.')
 function place(x,y){
@@ -106,57 +106,135 @@ $('copy32').onclick=async()=>{
  try{await navigator.clipboard.writeText(text);$('result32').textContent='Solicitud copiada. Falta enviarla.'}
  catch{$('result32').textContent=text}
 }
-let guard32
-function vigilar32(){clearTimeout(guard32);guard32=setTimeout(()=>{if(busy)fail()},180000)}
-let cola32='',precarga32=false
-function pedir32(){try{return localStorage.getItem('ia32-modelo-v1')}catch{return null}}
-function permiso32(v){try{localStorage.setItem('ia32-modelo-v1',v)}catch{}}
-async function preparar32(){
- const red=navigator.connection
- if(worker||busy||document.hidden||pedir32()==='off'||red?.saveData||/2g|3g/.test(red?.effectiveType||''))return
- if(!['wifi','ethernet'].includes(red?.type)||navigator.deviceMemory<4)return
- try{const e=await navigator.storage?.estimate?.();if(e&&e.quota-e.usage<850000000)return}catch{}
- if(!worker&&!busy&&!document.hidden&&pedir32()!=='off')ask('',true)
-}
-const reposo32=()=>window.requestIdleCallback?window.requestIdleCallback(preparar32,{timeout:8000}):setTimeout(preparar32,3500)
-if(document.readyState==='complete')reposo32();else addEventListener('load',reposo32,{once:true})
-function ask(t,auto=false){
- if(busy)return
- pending=t
- if(!worker){
- if(!auto&&!confirm('Preparar Qwen local. Si no está en caché, la descarga ocupa varios cientos de MB. ¿Continuar?')){if(t)$('q').value=t;return}
- precarga32=!t
- if(precarga32)$('model').textContent='Cancelar carga'
- navigator.storage?.persist?.().catch(()=>{})
- try{worker=new Worker('./ia32-chat.js',{type:'module'})}catch{return fail()}
- const actual=worker
- worker.onerror=()=>{if(worker===actual)fail()}
- worker.onmessage=({data})=>{
- if(worker!==actual)return
- if(data.error)return fail()
- if(data.status)vigilar32();else clearTimeout(guard32)
- if(data.status){status.textContent=(cola32?'Pregunta en espera · ':'')+data.status;return}
- busy=false;precarga32=false;permiso32('ok');$('model').textContent='Qwen listo';status.textContent='Qwen local listo'
- if(cola32){const next=cola32;cola32='';ask(next);return}
- if(data.answer){history.push({role:'user',content:pending},{role:'assistant',content:data.answer});history=history.slice(-6);say(data.answer)}
+// Control local por trabajador. Pausar libera el Worker y conserva la pregunta en RAM.
+function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,recuperar,programar=setTimeout,cancelar=clearTimeout}){
+ let estado='inactivo',detalle='Qwen local · carga bajo solicitud.',worker=null,tarea=null,cola='',pausa=null,temporizador=null,turnoTemporizador=0,autorizado=false,historial=[]
+ const ocupado=()=>!!tarea
+ function estadoActual(){
+  return {estado,detalle,ocupado:ocupado(),precarga:!!tarea&&!tarea.t,cola:!!cola,
+   puedeEnviar:estado!=='pausado'&&(!tarea||!tarea.t&&!cola),
+   puedePreparar:!worker&&estado!=='pausado',
+   puedePausar:!!worker,puedeReanudar:estado==='pausado',puedeDetener:!!worker||estado==='pausado'}
  }
+ function publicar(e,d){estado=e;detalle=d;actualizar(estadoActual())}
+ function desarmar(){turnoTemporizador++;if(temporizador!==null){cancelar(temporizador);temporizador=null}}
+ function cerrarWorker(){
+  desarmar();const w=worker;worker=null
+  if(w){w.onmessage=w.onerror=null;try{w.terminate()}catch{}}
  }
- busy=true;status.textContent='Preparando Qwen…'
- vigilar32();try{worker.postMessage({artist,t,history})}catch{fail()}
+ function error(mensaje){
+  const borrador=cola||tarea?.t||pausa?.cola||pausa?.t||''
+  cerrarWorker();tarea=null;cola='';pausa=null
+  if(borrador)recuperar(borrador)
+  publicar('error',mensaje||'Qwen no pudo ejecutarse. Comprueba la conexión y la memoria; reintenta manualmente.')
+ }
+ function vigilar(){
+  desarmar();const actual=worker,trabajo=tarea,turno=turnoTemporizador
+  temporizador=programar(()=>{if(turno===turnoTemporizador&&worker===actual&&tarea===trabajo&&trabajo)error('Qwen no respondió a tiempo. Puedes reintentar la pregunta.')},180000)
+ }
+ function recibir(actual,data){
+  if(actual!==worker||!tarea)return
+  if(!data||data.error)return error()
+  if(typeof data.status==='string'){
+   vigilar();publicar(tarea.t?'generando':'preparando',(cola?'Pregunta en espera · ':'')+data.status.slice(0,180));return
+  }
+  if(typeof data.answer!=='string')return error()
+  const hecha=tarea;desarmar();tarea=null
+  if(hecha.t){
+   const respuesta=data.answer.trim()
+   if(!respuesta){tarea=hecha;return error('Qwen devolvió una respuesta vacía. Puedes reintentar.')}
+   historial=[...historial,{role:'user',content:hecha.t},{role:'assistant',content:respuesta}].slice(-6)
+   try{responder(respuesta)}catch{}
+  }
+  const siguiente=cola;cola=''
+  publicar('listo','Qwen local listo')
+  if(siguiente)ejecutar(siguiente)
+ }
+ function ejecutar(t){
+  if(!worker){
+   if(!autorizado){if(!permitir())return false;autorizado=true}
+   try{
+    const actual=crearWorker();worker=actual
+    actual.onmessage=e=>recibir(actual,e.data)
+    actual.onerror=()=>{if(worker===actual)error()}
+   }catch{if(t)recuperar(t);error('No se pudo iniciar el trabajador local.');return false}
+  }
+  tarea={t}
+  publicar(t?'generando':'preparando',t?'Preparando respuesta local…':'Preparando Qwen…')
+  vigilar()
+  try{worker.postMessage({artist:artista,t,history:historial.slice()})}catch{error();return false}
+  return true
+ }
+ function enviar(t){
+  if(typeof t!=='string')return false
+  t=t.trim().slice(0,350);if(!t)return false
+  if(estado==='pausado')return false
+  if(tarea){
+   if(!tarea.t&&!cola){cola=t;publicar('preparando','Pregunta en espera hasta que Qwen esté listo');return true}
+   return false
+  }
+  return ejecutar(t)
+ }
+ function preparar(){return !worker&&estado!=='pausado'&&ejecutar('')}
+ function pausar(oculta=false){
+  if(!worker)return false
+  pausa={t:tarea?.t||'',cola};cerrarWorker();tarea=null;cola=''
+  publicar('pausado',oculta?'Pausado al salir de la pestaña. Reanuda cuando quieras.':'Pausado. Se liberó el trabajador; reanudar reinicia la tarea pendiente.')
+  return true
+ }
+ function reanudar(){
+  if(estado!=='pausado'||!pausa)return false
+  const x=pausa;pausa=null;cola=x.cola
+  return ejecutar(x.t)
+ }
+ function detener(){
+  cerrarWorker();tarea=null;cola='';pausa=null
+  publicar('detenido','Qwen detenido. Carga o envía una nueva pregunta para volver a iniciarlo.')
+  return true
+ }
+ actualizar(estadoActual())
+ return {enviar,preparar,pausar,reanudar,detener,estado:estadoActual}
 }
-function fail(){clearTimeout(guard32);precarga32=false;$('model').textContent='Preparar Qwen';if(cola32){pending=cola32;cola32=''};if(pending&&!$('q').value)$('q').value=pending;worker?.terminate();worker=null;busy=false;status.textContent='No se pudo cargar o ejecutar Qwen. Reintenta con conexión y memoria disponible.'}
-$('model').onclick=()=>{if(precarga32){permiso32('off');fail();status.textContent='Precarga cancelada';return}if(!worker)ask("")}
+
+const control32=crearControlIA32({
+ artista:artist,
+ crearWorker:()=>new Worker('./ia32-chat.js',{type:'module'}),
+ permitir:()=>{
+  if(typeof Worker!=='function'){status.textContent='Este navegador no admite IA local mediante Worker.';return false}
+  const red=navigator.connection,limitada=red?.saveData||/2g|3g/.test(red?.effectiveType||''),memoria=navigator.deviceMemory
+  const aviso=(limitada?' La conexión indica ahorro de datos o velocidad baja.':'')+(Number.isFinite(memoria)&&memoria<4?' El dispositivo indica poca memoria disponible.':'')
+  return confirm('Preparar Qwen local. Si el modelo no está en caché, se descargan varios cientos de MB y se utiliza memoria del dispositivo.'+aviso+' ¿Continuar?')
+ },
+ actualizar:e=>{
+  status.textContent=e.detalle
+  $('send').disabled=!e.puedeEnviar
+  $('model').disabled=!e.puedePreparar
+  $('model').textContent=e.estado==='listo'?'Qwen listo':'Preparar Qwen'
+  $('pauseIA32').disabled=!e.puedePausar
+  $('resumeIA32').disabled=!e.puedeReanudar
+  $('stopIA32').disabled=!e.puedeDetener
+ },
+ responder:say,
+ recuperar:t=>{if(!$('q').value)$('q').value=t}
+})
+$('model').onclick=()=>control32.preparar()
+$('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
+$('resumeIA32').onclick=()=>control32.reanudar()
+$('stopIA32').onclick=()=>{control32.detener();window.speechSynthesis?.cancel()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){control32.pausar(true);window.speechSynthesis?.cancel()}})
+addEventListener('pagehide',()=>{control32.detener();window.speechSynthesis?.cancel()})
 if(new URLSearchParams(location.search).get('ia32')==='radio'){open(true);if(!own)$('play').click()}
 function chat(t){
+ if(typeof t!=='string')return false
+ t=t.trim().slice(0,350);if(!t)return false
  open(true)
- if(/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return}
- if(precarga32&&!cola32){cola32=t;status.textContent='Pregunta guardada hasta que Qwen esté listo';return}
- if(busy){status.textContent='Espera a que termine la respuesta actual.';return}
- if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,'')))return say('¡Buenas! Soy '+name+'. ¿Cómo va tu día? Podemos conversar o escuchar a '+artist+'.')
- if(/^(radio|música|musica)$/.test(t.toLowerCase()))return $('play').click()
- if(own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return}
- ask(t)
+ if(/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return true}
+ if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,''))){say('¡Buenas! Soy '+name+'. ¿Cómo va tu día? Podemos conversar o escuchar a '+artist+'.');return true}
+ if(/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
+ // Comandos visuales del sitio, sin terminal ni acceso al control privado.
+ if(own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
+ return control32.enviar(t)
 }
 document.addEventListener('ia32-talk',e=>chat(e.detail))
-$('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&(!busy||(precarga32&&!cola32))){$('q').value='';chat(t)}}
+$('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&chat(t))$('q').value=''}
 })()
