@@ -1,3 +1,4 @@
+import { crearCine, entrar as entrarCine } from './cine32.mjs'
 import { crearMascota } from './mascota32.mjs'
 import {rolTouch32,marcarTouch32,permiteTap32} from './touch32.mjs';
 import {crearTelefonoMano32} from './telefono-mano32.mjs';
@@ -720,3 +721,7 @@ window.mascota32n = String(NUM) === '27' ? 'Tu bulldog' : 'Tu monito'
 
 // desde la pagina del artista: ?app=ia32 abre la conversacion con la mascota apenas se entra
 if (/[?&]app=ia32/.test(location.search)) { const id = setInterval(() => { if (modo !== 'juego' || !sis) return; clearInterval(id); sis.telefono('ia32') }, 700) }
+
+// pantalla de cine: si te acercas, entras en la pelicula
+{ const cine = crearCine(T, J, S, () => !J.enAuto && !J.sec && !sis?.abierto); const paso = t => { requestAnimationFrame(paso); cine.paso(t, cargado && modo === 'juego' && !enEsp && !SUP && !window.pausa32) }; requestAnimationFrame(paso)
+  if (/[?&]pelicula/.test(location.search)) entrarCine(T, 0) }
