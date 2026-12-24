@@ -18,7 +18,11 @@ const PAISES = [[19.8, 23.3, -85, -74], [-23, -9.7, -69.6, -57.5], [18, 20, -74.
 const cerca = (l, la, lo) => l.some(([a, o, r]) => Math.hypot(la - a, (lo - o) * Math.cos(a * Math.PI / 180)) * 111 < r)
 let pesos = CATALOGO.map(m => m.peso), total = TOTAL
 export let nivel = 'medio'
+// los ovnis solo aparecen donde la gente dice verlos [lat, lon, radio km]
+export const OVNIS = [['San Clemente, ruta ovni', -35.5400, -71.4900], ['Valle del Elqui', -30.0310, -70.5230], ['San Pedro de Atacama', -22.9110, -68.2000], ['Roswell', 33.3943, -104.5230], ['Área 51', 37.2350, -115.8111], ['Líneas de Nazca', -14.7390, -75.1300], ['Stonehenge', 51.1789, -1.8262]]
+export let zonaOvni = false
 export function zona(la, lo) {
+  zonaOvni = cerca(OVNIS.map(o => [o[1], o[2], 60]), la, lo)
   nivel = cerca(LUJO, la, lo) ? 'lujo' : cerca(BARRIO, la, lo) || PAISES.some(([a, b, c, d]) => la > a && la < b && lo > c && lo < d) ? 'básico' : 'medio'
   const cuba = la > 19.8 && la < 23.3 && lo > -85 && lo < -74
   pesos = CATALOGO.map(m => m.peso * (nivel === 'lujo' ? (m.k === 0 ? 40 : m.anio >= 2020 ? 2 : m.anio >= 2010 ? 1 : .15) : nivel === 'básico' ? (m.k === 0 ? .05 : m.k === 1 || m.k === 5 ? 1.7 : m.k === 2 ? .6 : 1) * (m.anio >= 2020 ? .3 : m.anio >= 1990 ? 2 : 1) : 1) * (cuba && m.anio === 1950 ? 250 : 1))

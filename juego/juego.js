@@ -23,7 +23,7 @@ import { crearVida } from './vida.js'
 import { crearRadio } from './radio.js'
 import { crearSistema } from './sistema.js'
 import { vestir as vestirMarca } from './marca32.mjs'
-import { registra as registraAuto32, zona as zonaAutos32 } from './autos32.mjs'
+import { registra as registraAuto32, zona as zonaAutos32, zonaOvni, OVNIS } from './autos32.mjs'
 import { crearClip32 } from './clip32.mjs'
 import { crearMods32 } from './mods32.mjs'
 import { crearRealismo32 } from './realismo32.mjs'
@@ -239,7 +239,7 @@ const OV = new T.Group(); OV.visible = false; S.add(OV)
 const FR = new T.Group(); S.add(FR); { const p = CFG.fruta || [7.2, -6.6]; FR.position.set(p[0], 0, p[1]); for (let i = 0; i < 5; i++) { const g = new T.Group(), a = i * 1.26, q = i ? .16 : 0, e = i ? .5 + .1 * i : 1; const t = new T.Mesh(new T.CylinderGeometry(.018, .03, .3, 10), new T.MeshBasicMaterial({ color: 0x4a6f78 })); t.position.y = .15; const c = new T.Mesh(new T.SphereGeometry(.13, 24, 12, 0, 7, 0, 1.7), new T.MeshBasicMaterial({ color: new T.Color().setHSL(.78 + i * .05, .95, .55).multiplyScalar(2.6) })); c.position.y = .28; c.scale.y = .8; g.add(t, c); g.position.set(Math.cos(a) * q, 0, Math.sin(a) * q); g.scale.setScalar(e); FR.add(g) } }
 function eventos(dt, on) { const O = OV.userData; reloj += on && !J.sec ? dt : 0; const t = performance.now() / 1000; FR.children.forEach((g, i) => g.children[1].material.color.setHSL((t * .06 + i * .07) % 1, .95, .55).multiplyScalar(2 + Math.sin(t * 2 + i)))
   if (sube?.como === 'cohete' || sube?.como === 'posa') return pasoCohete(dt)
-  if (!OV.visible && on && !SUP && !J.enAuto && reloj > (CFG.ovni || 70) && !O.no) { OV.visible = true; O.t = 0; O.x = J.pos.x; O.z = J.pos.z; const a = J.dir; O.x += Math.sin(a) * 9; O.z += Math.cos(a) * 9; [O.x, O.z] = (REAL ? (x, z) => [x, z] : CFG.cielo || ((x, z) => [cl(x, -22, 22), cl(z, -5, 2)]))(O.x, O.z) }
+  if (!OV.visible && on && !SUP && !J.enAuto && reloj > (CFG.ovni || 70) && (REAL && zonaOvni || reloj >= 1e4) && !O.no) { OV.visible = true; O.t = 0; O.x = J.pos.x; O.z = J.pos.z; const a = J.dir; O.x += Math.sin(a) * 9; O.z += Math.cos(a) * 9; [O.x, O.z] = (REAL ? (x, z) => [x, z] : CFG.cielo || ((x, z) => [cl(x, -22, 22), cl(z, -5, 2)]))(O.x, O.z) }
   if (OV.visible) { O.t += dt; const e = suave(0, 5, O.t), y = lerp(70, 7.4, e) + Math.sin(t * 1.3) * .15; if (sube?.como === 'ovni') { O.x = J.pos.x; O.z = J.pos.z } OV.position.set(O.x + (1 - e) * 60, sube?.como === 'ovni' ? Math.max(y, J.pos.y + 3.4) : y, O.z - (1 - e) * 40); OV.rotation.set(Math.sin(t * .9) * .05, t * .5, Math.cos(t * .7) * .05); O.l.forEach(l => { const a = l.userData.a; if (a != null) l.material.color.setHSL(.5 + .12 * Math.sin(t * 3 + a), .9, .6).multiplyScalar(1 + 3 * Math.max(0, Math.sin(t * 6 - a * .7))) }); const h = OV.position.y; O.h.scale.set(1, h, 1); O.h.position.y = -h / 2; O.h.material.uniforms.k.value = suave(4.6, 6, O.t); vivas[3].position.set(O.x, 3, O.z); vivas[3].color.setRGB(.4, 1, .9); vivas[3].intensity = 40 * e
     if (on && O.t > 5.5 && !J.enAuto && !J.sec && Math.hypot(J.pos.x - O.x, J.pos.z - O.z) < 1.5) despegar('ovni'); if (O.t > 60 && !sube) { OV.visible = false; reloj = 0 } }
   if (sube) { const q = sube; q.t += dt; const e = q.como === 'ovni' ? 4.2 : 7; if (q.como !== 'ovni') viaje = suave(0, 3, q.t); J.pos.y = q.y + (q.como === 'ovni' ? 9 * suave(.3, e, q.t) : 5 * suave(2.5, e, q.t)); J.dir += dt * (q.como === 'ovni' ? 1.4 : .5); nube = suave(e - 1.1, e, q.t); if (q.t >= e) { sube = null; OV.visible = false; O.no = 1; reloj = 0; aEspacio('Tierra', null, q.como === 'ovni' ? 'ovni' : null); if (q.como === 'fruta') setTimeout(() => modo === 'espacio' && guiar('agujero negro'), 9000) } }
@@ -594,7 +594,7 @@ function paso(dt) { actualizaManos32(dt); const f = (K.KeyW || K.ArrowUp ? 1 : 0
 // mundo real: se esconde el barrio propio y se levanta la ciudad pedida alrededor del personaje
 let tCal = 0, ocultos = [], casaB = null
 const LUGR = CFG.reales || [['Santiago, Plaza Baquedano', -33.4372, -70.6341], ['Valparaíso', -33.0403, -71.6273], ['Puente Alto', -33.6096, -70.5755], ['Nueva York', 40.7580, -73.9855], ['París', 48.8606, 2.3376], ['Tokio', 35.6595, 139.7005]]
-for (const l of [['Vitacura (barrio de lujo)', -33.3820, -70.5750], ['Viña del Mar', -33.0153, -71.5500], ['Mónaco', 43.7384, 7.4246], ['Dubái', 25.1972, 55.2744], ['La Habana', 23.1367, -82.3590], ['Río de Janeiro', -22.9714, -43.1823], ['El Cairo', 30.0444, 31.2357], ['Sídney', -33.8568, 151.2153]]) if (!LUGR.some(x => x[0] === l[0])) LUGR.push(l)
+for (const l of [['Vitacura (barrio de lujo)', -33.3820, -70.5750], ['Viña del Mar', -33.0153, -71.5500], ['Mónaco', 43.7384, 7.4246], ['Dubái', 25.1972, 55.2744], ['La Habana', 23.1367, -82.3590], ['Río de Janeiro', -22.9714, -43.1823], ['El Cairo', 30.0444, 31.2357], ['Sídney', -33.8568, 151.2153], ...OVNIS.map(o => [o[0] + ' (ovnis)', o[1], o[2]])]) if (!LUGR.some(x => x[0] === l[0])) LUGR.push(l)
 const calB = { hidden: true }
 function rotulo() { const a = real.abierto, p = a && real.bajoTecho(J.pos) ? 'Piso ' + (a.f + 1) + ' de ' + a.B.n : '', c = real.calle(J.pos); if (modo !== 'juego') return; const t = [p, c].filter(Boolean).join(' · ') || real.nombre; pan.lugar(t, (t === real.nombre ? '' : real.nombre + ' · ') + '© OpenStreetMap · OpenFreeMap', 6) }
 function aviso(t, s = 5) { pan.aviso(t, s) }

@@ -5,10 +5,10 @@ export function crearMods32(T, S, J, Cargador, aviso, x = {}) {
   const V = () => new T.Vector3(), M = new T.Matrix4(), col = new T.Color(), az = (a, b) => a + Math.random() * (b - a)
   const grupo = new T.Group(); S.add(grupo)
   // meteoritos
-  const roca = new T.IcosahedronGeometry(.6, 1), fuego = new T.MeshBasicMaterial({ color: new T.Color(6, 2.2, .4) }), onda = new T.SphereGeometry(1, 20, 12)
+  const roca = piedra(T, .6), fuego = new T.MeshBasicMaterial({ color: new T.Color(6, 2.2, .4) }), onda = new T.SphereGeometry(1, 40, 24)
   let met = [], boom = [], tM = 0
   // pelotas
-  const NP = 90, bolas = new T.InstancedMesh(new T.SphereGeometry(.28, 16, 12), new T.MeshStandardMaterial({ roughness: .35 }), NP), P = []
+  const NP = 90, bolas = new T.InstancedMesh(new T.SphereGeometry(.28, 32, 24), new T.MeshStandardMaterial({ roughness: .35 }), NP), P = []
   for (let i = 0; i < NP; i++) { P.push({ p: V(), v: V() }); bolas.setColorAt(i, col.setHSL(i / NP, .85, .55)) }
   bolas.visible = false; bolas.frustumCulled = false; grupo.add(bolas)
   const sueltaBola = q => { q.p.set(J.pos.x + az(-8, 8), J.pos.y + az(5, 18), J.pos.z + az(-8, 8)); q.v.set(az(-2, 2), 0, az(-2, 2)) }
@@ -50,7 +50,7 @@ export function crearMods32(T, S, J, Cargador, aviso, x = {}) {
 function crearExtra32(T, S, J, x) {
   const az = (a, b) => a + Math.random() * (b - a), M = new T.Matrix4(), Q = new T.Quaternion(), U = new T.Vector3(), W = new T.Vector3(), UNO = new T.Vector3(1, 1, 1), col = new T.Color()
   const FORMAS = {
-    pelotas: () => new T.SphereGeometry(.25, 12, 10), cubos: () => new T.BoxGeometry(.4, .4, .4), rosquillas: () => new T.TorusGeometry(.22, .09, 8, 18), conos: () => new T.ConeGeometry(.2, .5, 12), monedas: () => new T.CylinderGeometry(.22, .22, .05, 20),
+    pelotas: () => new T.SphereGeometry(.25, 40, 28), cubos: () => new T.BoxGeometry(.4, .4, .4), rosquillas: () => new T.TorusGeometry(.22, .09, 20, 48), conos: () => new T.ConeGeometry(.2, .5, 40), monedas: () => new T.CylinderGeometry(.22, .22, .05, 40),
     cristales: () => new T.OctahedronGeometry(.3), dados: () => new T.DodecahedronGeometry(.27), pastillas: () => new T.CapsuleGeometry(.12, .28, 4, 10), nudos: () => new T.TorusKnotGeometry(.18, .06, 48, 8), pirámides: () => new T.TetrahedronGeometry(.36),
     estrellas: () => extrude(5, .34, .15), corazones: () => { const h = new T.Shape(); h.moveTo(0, -.3); h.bezierCurveTo(-.5, .02, -.22, .4, 0, .14); h.bezierCurveTo(.22, .4, .5, .02, 0, -.3); return new T.ExtrudeGeometry(h, { depth: .1, bevelEnabled: false }) }
   }
@@ -73,7 +73,7 @@ function crearExtra32(T, S, J, x) {
   grupo('Estelas', [['e-fuego', 'Estela de fuego', estela(5, 1.4, .2)], ['e-hielo', 'Estela de hielo', estela(.5, 2.5, 5)], ['e-toxica', 'Estela tóxica', estela(.6, 4, .3)], ['e-oro', 'Estela de oro', estela(4, 2.8, .3)], ['e-morada', 'Estela morada', estela(2.5, .4, 5)]])
   // sombreros
   const sombrero = (geo, color, alto, gira) => () => { const o = new T.Mesh(geo(), new T.MeshStandardMaterial({ color, roughness: .4, metalness: .3 })), p = new T.Vector3(); S.add(o); return { paso(dt) { const h = J.h.Head; if (!h) return; h.getWorldPosition(p); o.position.set(p.x, p.y + alto, p.z); o.rotation.y += gira * dt }, fin: () => borra(o) } }
-  grupo('En la cabeza', [['h-cono', 'Cono de tránsito', sombrero(() => new T.ConeGeometry(.2, .55, 16), 0xff6a00, .45, 0)], ['h-halo', 'Aureola', sombrero(() => new T.TorusGeometry(.2, .03, 8, 32).rotateX(Math.PI / 2), 0xffd23e, .45, 0)], ['h-copa', 'Sombrero de copa', sombrero(() => new T.CylinderGeometry(.15, .15, .4, 20), 0x111111, .38, 0)], ['h-corona', 'Corona', sombrero(() => new T.CylinderGeometry(.19, .16, .16, 8, 1, true), 0xd4a017, .3, .8)], ['h-diamante', 'Diamante flotante', sombrero(() => new T.OctahedronGeometry(.2), 0x66e0ff, .7, 3)], ['h-helice', 'Hélice', sombrero(() => new T.BoxGeometry(.65, .03, .08), 0xd32f2f, .35, 14)]])
+  grupo('En la cabeza', [['h-cono', 'Cono de tránsito', sombrero(() => new T.ConeGeometry(.2, .55, 40), 0xff6a00, .45, 0)], ['h-halo', 'Aureola', sombrero(() => new T.TorusGeometry(.2, .03, 16, 64).rotateX(Math.PI / 2), 0xffd23e, .45, 0)], ['h-copa', 'Sombrero de copa', sombrero(() => new T.CylinderGeometry(.15, .15, .4, 40), 0x111111, .38, 0)], ['h-corona', 'Corona', sombrero(() => new T.CylinderGeometry(.19, .16, .16, 8, 1, true), 0xd4a017, .3, .8)], ['h-diamante', 'Diamante flotante', sombrero(() => new T.OctahedronGeometry(.2), 0x66e0ff, .7, 3)], ['h-helice', 'Hélice', sombrero(() => new T.BoxGeometry(.65, .03, .08), 0xd32f2f, .35, 14)]])
   // cuerpo: escalas de huesos
   const hueso = (...l) => () => ({ huesos: l })
   const DOS = (n, v) => [['Left' + n, v], ['Right' + n, v]]
@@ -105,4 +105,11 @@ function crearExtra32(T, S, J, x) {
       tocados = new Set(Object.keys(k))
     }
   }
+}
+
+// roca irregular y suave (antes era un sólido de caras planas)
+function piedra(T, r) {
+  const g = new T.SphereGeometry(r, 48, 32), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, k = 1 + .18 * Math.sin(3.1 * x + 1.7 * y) * Math.sin(2.7 * z - y) + .09 * Math.sin(7 * y + 5 * z) * Math.sin(6 * x) + .035 * Math.sin(17 * x + 13 * y + 11 * z); p.setXYZ(i, x * r * k, y * r * k, z * r * k) }
+  g.computeVertexNormals(); return g
 }
