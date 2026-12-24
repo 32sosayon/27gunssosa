@@ -7,6 +7,7 @@ import { crearAudifonos32 } from './audifonos32.mjs'
 import { crearRueda32 } from './rueda32.mjs'
 import { quitaCajas32, surtidores32 } from './bencina32.mjs'
 import { crearSucesos32 } from './sucesos32.mjs'
+import { crearDirector32 } from './director32.mjs'
 import { crearVehiculos } from './vehiculos32.mjs'
 import { crearTareas } from './tareas32.mjs'
 import { crearRetos } from './retos32.mjs'
@@ -173,7 +174,7 @@ function andar(dt, sent = 0, mano = 0, rel = 0, distancia32 = 0, pasos32 = false
   const sub = cl((J.vy || 0) / 4, -1, 1), enc = 1 - Math.abs(sub), para = window.sucesos32?.vuelo && J.alt > .2; if ((J.a0 || 0) > .5 && air < .2) J.tierra = 1; J.a0 = air; J.tierra = Math.max(0, (J.tierra || 0) - dt * 3.2); const golpeSuelo = Math.sin((J.tierra || 0) * Math.PI)
   for (const [n, sg] of LD) { const q = sg > 0 ? s : -s, p = sg > 0 ? f : f + Math.PI, dob = Math.max(0, Math.sin(p + 2.1)); gira(n + 'UpLeg', 1, 0, 0, (-q * am + (sg > 0 ? -.35 - .7 * enc : .22 - .5 * enc) * air * (para ? .25 : 1) - .65 * golpeSuelo) * de + .02); gira(n + 'Leg', 1, 0, 0, ((dob * (.95 + .7 * run) + .06) * k * (1 - air) + .04 + (sg > 0 ? .3 + 1.15 * enc : .2 + .75 * enc + .35 * Math.max(0, sub)) * air * (para ? .3 : 1) + 1.25 * golpeSuelo) * de); gira(n + 'Foot', 1, 0, 0, (q * (.10+.12*run) - dob * (.11+.14*run)) * k * de)
     if (sent) { apunta(n + 'UpLeg', n + 'Leg', sg * .13, .10, 1, sent); apunta(n + 'Leg', n + 'Foot', -sg * .02, rel ? -1 : -.55, rel ? .12 : 1, sent) }
-    const z = -q * am * .95 + .03; let A = [sg * .15, -1, z], B = [sg * .05, -1, z + .20 + (.35 + 1.5 * run) * k * .6 + Math.max(0, -q) * .35 * k], T_ = [-sg * .25, 0, 1]
+    const z = Math.max(-.2, -q * am * .7) + .05; let A = [sg * .15, -1, z], B = [sg * .05, -1, z + .20 + (.35 + 1.5 * run) * k * .6 + Math.max(0, -q) * .35 * k], T_ = [-sg * .25, 0, 1]
     if (sent) { A = [lerp(A[0], sg * .22, sent), lerp(-1, -.62, sent), lerp(A[2], .7, sent)]; B = [lerp(B[0], -sg * .16, sent), lerp(-1, .12, sent), lerp(B[2], 1, sent)]; T_ = [-sg * .3, 1, .1]; if (rel) { A = [sg * .30, -1, .30 * sent]; B = [-sg * .10, -.55, 1]; T_ = [-sg, .5, 0] } }
     if (air && !sent) { A = [sg * (.15 + .2 * air), lerp(-1, sub > 0 ? -.35 : -.7, air), z + (.35 + .25 * sub) * air]; B = [lerp(B[0], sg * .08, air), lerp(B[1], sub > 0 ? .1 : -.4, air), lerp(B[2], .85, air)] }
     if (para) { A = [sg * .55, .75, .1]; B = [sg * .1, 1, .08] }
@@ -214,7 +215,7 @@ const mAO = sm(`uniform sampler2D d;uniform mat4 ip;uniform vec2 px;uniform floa
 if (CFG.seco) lluvia?.geometry.setDrawRange(0, 0)
 let negro = 0, q = 1, W = 2, H = 2, enEsp = false, nube = 0, cargado = false, viaje = 0
 const esp = crearEspacio(R, TL)
-function talla() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, CFG.real ? AJ.calidad === 2 ? 2 : 1.75 : 1.5) * (AJ.calidad === 2 ? 1 : q); R.setPixelRatio(d); R.setSize(w, h, false); W = w * d | 0; H = h * d | 0; rt.setSize(W, H); br.forEach((b, i) => b.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); espejo.setSize(W >> 1, H >> 1); rAO.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); rayos32.talla(W, H); cam.aspect = w / h; cam.updateProjectionMatrix(); mF.uniforms.as.value = w / h }
+function talla() { const w = innerWidth, h = innerHeight, caidas = +(sessionStorage.getItem('caida32') || 0), d = Math.min(devicePixelRatio, caidas ? caidas > 1 ? .8 : 1 : CFG.real ? AJ.calidad === 2 ? 2 : 1.75 : 1.5) * (AJ.calidad === 2 && !caidas ? 1 : q); R.setPixelRatio(d); R.setSize(w, h, false); W = w * d | 0; H = h * d | 0; rt.setSize(W, H); br.forEach((b, i) => b.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); espejo.setSize(W >> 1, H >> 1); rAO.setSize(Math.max(2, W >> 1), Math.max(2, H >> 1)); rayos32.talla(W, H); cam.aspect = w / h; cam.updateProjectionMatrix(); mF.uniforms.as.value = w / h }
 addEventListener('resize', talla)
 const pase = (m, d) => { pant.material = m; R.setRenderTarget(d); R.render(ps, oc) }
 const bal = new T.Vector4(), clipP = new T.Plane(V3(0, 1, 0), -.03)
@@ -717,7 +718,7 @@ function portada32() {
 document.head.append(Object.assign(document.createElement('style'), { textContent: 'body>button,body>a,.p32bar,#p32b,#telefonoControl32,#manosControl32{display:none!important}' }))
 
 // si el equipo se queda sin memoria gráfica, se recarga en vez de quedar en blanco
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); let n = 0; try { n = +sessionStorage.getItem('caida32') || 0; sessionStorage.setItem('caida32', n + 1) } catch { } if (n < 2) setTimeout(() => location.reload(), 800); else aviso('Tu equipo se quedó sin memoria. Cierra otras pestañas y vuelve a entrar.', 30) })
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); let n = 0; try { n = +sessionStorage.getItem('caida32') || 0; sessionStorage.setItem('caida32', n + 1) } catch { } if (n < 2) setTimeout(() => location.reload(), 800); else { const b = document.createElement('button'); b.textContent = 'Tu equipo se quedó sin memoria. Cierra otras pestañas y toca aquí para volver.'; b.style.cssText = 'position:fixed;inset:0;margin:auto;width:min(80vw,420px);height:140px;z-index:99999;background:#111;color:#fff;border:2px solid #fff;border-radius:16px;font:18px sans-serif'; b.onclick = () => location.reload(); document.body.append(b) } })
 // sucesos: cada pocos minutos pasa algo sin que nadie lo pida
 let proximoSuceso32 = performance.now() + 90000
 setInterval(() => {
@@ -766,8 +767,9 @@ if (/[?&]app=ia32/.test(location.search)) { const id = setInterval(() => { if (m
 { const retos = crearRetos(T, J, S, { libre: p => { const q = p.clone(); choca(q, .6); return q.distanceTo(p) < .1 }, aviso, paga: n => crimen?.plata(n) })
   const suc = window.sucesos32 = crearSucesos32(T, J, S, { puede: () => cargado && modo === 'juego' && !J.enAuto && !J.alt && J.pos.y > -.5 && !window.montado32, aviso, paga: n => crimen?.plata(n) })
   const vien = crearViento32(T, J)
+  const dire = window.director32 = crearDirector32(T, J, S, { aviso, paga: n => crimen?.plata(n), sucesos: suc })
   const onl = window.online32 = crearOnline32(T, J, S, { num: NUM, geo: p => REAL ? real.coord(p) : null, aviso })
-  let t0 = performance.now(); const paso = t => { requestAnimationFrame(paso); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; const on = cargado && modo === 'juego' && !enEsp && !SUP && !J.sec && !J.silla && !sis?.abierto && !window.pausa32; if (on) suc.paso(dt); if (on) window.higiene32?.paso(Math.max(dt, 0)); if (on) concierto?.paso(Math.max(dt, 0)); if (cargado && modo === 'juego') onl.paso(dt); if (cargado) vien.paso(Math.max(dt, .001), REAL && cielo?.est?.moj || 0, !!ropa.gorro); retos.paso(dt, on && !suc.vuelo) }; requestAnimationFrame(paso) }
+  let t0 = performance.now(); const paso = t => { requestAnimationFrame(paso); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; const on = cargado && modo === 'juego' && !enEsp && !SUP && !J.sec && !J.silla && !sis?.abierto && !window.pausa32; if (on) suc.paso(dt); if (on && !J.enAuto && !J.alt && !suc.vuelo) dire.paso(Math.max(dt, 0)); if (on) window.higiene32?.paso(Math.max(dt, 0)); if (on) concierto?.paso(Math.max(dt, 0)); if (cargado && modo === 'juego') onl.paso(dt); if (cargado) vien.paso(Math.max(dt, .001), REAL && cielo?.est?.moj || 0, !!ropa.gorro); retos.paso(dt, on && !suc.vuelo) }; requestAnimationFrame(paso) }
 
 // garaje: vehiculos de dos y cuatro ruedas, con el personaje sentado encima
 { const veh = crearVehiculos(T, J, S, TR); window.veh32 = veh
