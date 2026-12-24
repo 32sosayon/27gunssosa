@@ -7,7 +7,7 @@ export function sumarApps(APPS, SVG, { api, el, texto, boton, cerrar }) {
   const aviso = (q, z) => { const l = neg()?.pagados(z) || []; if (!l.length) return; const a = l[Math.random() * l.length | 0]; q.append(el('button', { type: 'button', st: `background:${a.color};color:${a.tinta};display:grid;gap:2px`, onclick: () => neg().abrir(a) }, el('small', { textContent: 'Publicidad · ' + a.marca, st: 'opacity:.85' }), a.texto)) }
   // ---- IA32
   const hilo = []; let viendo = false
-  if (ia) APPS.ia32 = { n: 'IA32', c: '#0f9d8a', f(q, re) {
+  if (ia) APPS.ia32 = { get n() { return window.mascota32n || 'IA32' }, c: '#0f9d8a', f(q, re) {
     if (viendo) return motores(q, re)
     q.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-bottom:10px'; const log = el('div', { role: 'log', 'aria-live': 'polite', st: 'flex:1;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:8px' }), bur = (t, yo) => { const b = el('p', { textContent: t, st: `max-width:88%;padding:9px 12px;border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap;${yo ? 'align-self:flex-end;background:#1f5a52' : 'align-self:flex-start;background:#23262e'}` }); log.append(b); return b }, fin = () => { log.scrollTop = 1e6 }
     if (!hilo.length) hilo.push(['Soy IA32. Pídeme lo que quieras hacer en el juego o pregúntame por el espacio, los controles o los artistas.', 0]); for (const h of hilo) bur(...h)
