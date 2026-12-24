@@ -1,10 +1,14 @@
 // Aplicaciones que se suman al telefono y al computador del juego: IA32, Eventos, Tienda, Trabajos y Mensajes.
 import { entiende, busca, MODELOS } from './ia32.mjs'
+import * as T from 'three'
+import { appMuro } from './muro32.mjs'
 const IC = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, MIC = IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), ENV = IC('<path d="M5 12h13M12 5l7 7-7 7"/>')
 export function sumarApps(APPS, SVG, { api, el, texto, boton, cerrar }) {
   const neg = () => api.negocio?.(), ia = api.ia
   SVG.ia32 = '<path d="M8 4h8a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-3l-4 3v-3H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"/><path d="M9 10v1.500M15 10v1.500M9.500 14.300c1.600 1 3.400 1 5 0"/>'; SVG.eventos = '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>'; SVG.tienda = '<path d="M5 9h14l-1 11H6zM8.500 9V7a3.500 3.500 0 0 1 7 0v2"/>'; SVG.trabajos = '<path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/>'; SVG.mensajes = '<path d="M4 5h16v14H4zM4 7l8 6 8-6"/>'
   const aviso = (q, z) => { const l = neg()?.pagados(z) || []; if (!l.length) return; const a = l[Math.random() * l.length | 0]; q.append(el('button', { type: 'button', st: `background:${a.color};color:${a.tinta};display:grid;gap:2px`, onclick: () => neg().abrir(a) }, el('small', { textContent: 'Publicidad · ' + a.marca, st: 'opacity:.85' }), a.texto)) }
+  SVG.muro = '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 15l4-4 4 4 2-2 4 4M14.500 8h.01"/>'
+  APPS.muro = { n: 'Muro', c: '#7c3aed', f: appMuro(T, el, texto, boton) }
   // ---- IA32
   const hilo = []; let viendo = false
   if (ia) APPS.ia32 = { get n() { return window.mascota32n || 'IA32' }, c: '#0f9d8a', f(q, re) {

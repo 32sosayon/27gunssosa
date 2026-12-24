@@ -67,7 +67,7 @@ export function crearMundo(T, i) {
   return { S, puerta: puerta.position, nombre: M.n, paso: (t, dt) => { for (const f of vivos) f(t, dt) } }
 }
 
-export async function entrar(T, primero = 0, alSalir = () => { }) {
+export async function entrar(T, primero = 0, alSalir = () => { }, imagen = null) {
   if (document.getElementById('cine32')) return
   const caja = document.createElement('div'); caja.id = 'cine32'
   caja.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#000;touch-action:none;color:#fff;font:700 15px system-ui;text-align:center'
@@ -80,7 +80,7 @@ export async function entrar(T, primero = 0, alSalir = () => { }) {
   const talla = () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }; talla()
   let n, mundo, id, ant = performance.now()
   const limpia = () => mundo?.S.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
-  const carga = k => { limpia(); n = (k + MUNDOS.length) % MUNDOS.length; mundo = crearMundo(T, n); titulo.textContent = mundo.nombre; cam.position.set(0, 1.7, 6); cam.rotation.set(.08, 0, 0) }
+  const carga = k => { limpia(); n = (k + MUNDOS.length) % MUNDOS.length; mundo = imagen ? crearImagen(T, imagen) : crearMundo(T, n); imagen = null; titulo.textContent = mundo.nombre; cam.position.set(0, 1.7, 6); cam.rotation.set(.08, 0, 0) }
   const dedos = new Map(), teclas = new Set()
   const sale = () => { cancelAnimationFrame(id); limpia(); R.dispose(); R.forceContextLoss(); caja.remove(); removeEventListener('resize', talla); removeEventListener('keydown', baja, true); removeEventListener('keyup', sube, true); alSalir() }
   const baja = e => { e.stopPropagation(); if (e.code === 'Escape') return sale(); teclas.add(e.code) }, sube = e => { e.stopPropagation(); teclas.delete(e.code) }
@@ -98,6 +98,16 @@ export async function entrar(T, primero = 0, alSalir = () => { }) {
   id = requestAnimationFrame(cuadro)
 }
 
+// dentro de una imagen: la foto te rodea y el suelo la refleja
+function crearImagen(T, url) {
+  const S = new T.Scene(); S.background = new T.Color(0x05050a)
+  const tex = new T.TextureLoader().load(url); tex.colorSpace = T.SRGBColorSpace; tex.wrapS = T.MirroredRepeatWrapping; tex.repeat.x = -4
+  const pared = (y, o) => { const m = new T.Mesh(new T.CylinderGeometry(30, 30, 30, 64, 1, true), new T.MeshBasicMaterial({ map: tex, side: T.BackSide, transparent: o < 1, opacity: o })); m.position.y = y; S.add(m); return m }
+  pared(15, 1); pared(-15, .35).scale.y = -1
+  const puerta = new T.Vector3(0, 0, -22), aro = new T.Mesh(new T.TorusGeometry(2, .18, 10, 40), new T.MeshBasicMaterial({ color: 0xffffff })); aro.position.set(0, 2.2, -22); S.add(aro)
+  return { S, puerta, nombre: 'Dentro de la imagen', paso: t => { aro.rotation.z = t } }
+}
+
 // la pantalla gigante dentro del juego
 export function crearCine(T, J, S, puede) {
   const lienzo = Object.assign(document.createElement('canvas'), { width: 512, height: 288 }), x = lienzo.getContext('2d'), tex = new T.CanvasTexture(lienzo); tex.colorSpace = T.SRGBColorSpace
@@ -107,11 +117,25 @@ export function crearCine(T, J, S, puede) {
   let puesta = false, dentro = false, armado = true, cambio = 0, i = 0
   const pinta = () => { const M = MUNDOS[i % MUNDOS.length], d = x.createLinearGradient(0, 0, 0, 288); d.addColorStop(0, '#' + M.cielo[0].toString(16).padStart(6, '0')); d.addColorStop(1, '#' + M.cielo[1].toString(16).padStart(6, '0')); x.fillStyle = d; x.fillRect(0, 0, 512, 288); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 40px system-ui'; x.fillText(M.n, 256, 140); x.font = '600 22px system-ui'; x.fillText('Acércate para entrar', 256, 190); tex.needsUpdate = true }
   pinta()
+  // imagenes sacadas al mundo: quedan donde las dejas, sin tocar nada de la ciudad
+  const marcos = []; let guardadas = []; try { guardadas = JSON.parse(localStorage.getItem('imagenes32') || '[]') } catch { }
+  const guarda = () => { try { localStorage.setItem('imagenes32', JSON.stringify(marcos.map(m => ({ u: m.u, p: m.g.position.toArray(), r: m.g.rotation.y })))) } catch { } }
+  const marco2 = (u, p, r) => { const q = new T.Group(); const t = new T.TextureLoader().load(u, t => { const a = t.image.width / t.image.height, w = Math.min(4, 3 * a); f.scale.set(w, w / a, 1); f.position.y = w / a / 2 + .2 }); t.colorSpace = T.SRGBColorSpace
+    const f = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, toneMapped: false })); q.add(f); q.position.fromArray(p); q.rotation.y = r; S.add(q); marcos.push({ g: q, u, armado: false }) }
+  for (const m of guardadas.slice(-4)) marco2(m.u, m.p, m.r)
+  const abre = (u, primero) => { dentro = true; window.pausa32 = true; document.exitPointerLock?.(); entrar(T, primero, () => { dentro = false; window.pausa32 = false }, u) }
+  window.cine32api = {
+    pon(u) { const dx = Math.sin(J.dir), dz = Math.cos(J.dir); marco2(u, [J.pos.x + dx * 4, J.pos.y, J.pos.z + dz * 4], J.dir + Math.PI); while (marcos.length > 4) S.remove(marcos.shift().g); guarda() },
+    cuantas: () => marcos.length,
+    quita() { for (const m of marcos.splice(0)) S.remove(m.g); guarda() },
+    agua(si) { window.sinAgua32 = !si; for (const m of window.aguas32 || []) m.visible = si },
+  }
   return {
     paso(ahora, activo) {
       if (!activo || dentro) return
       if (!puesta) { puesta = true; const dx = Math.sin(J.dir), dz = Math.cos(J.dir); g.position.set(J.pos.x + dx * 12, J.pos.y, J.pos.z + dz * 12); g.rotation.y = J.dir + Math.PI; g.visible = true }
       if (ahora - cambio > 5000) { cambio = ahora; i++; pinta() }
+      for (const m of marcos) { const e = Math.hypot(J.pos.x - m.g.position.x, J.pos.z - m.g.position.z); if (e > 3) m.armado = true; else if (m.armado && e < 1.2 && puede()) { m.armado = false; return abre(m.u, 0) } }
       const d = Math.hypot(J.pos.x - g.position.x, J.pos.z - g.position.z)
       if (d > 5) armado = true
       if (armado && d < 2.4 && puede()) { armado = false; dentro = true; window.pausa32 = true; document.exitPointerLock?.(); entrar(T, i % MUNDOS.length, () => { dentro = false; window.pausa32 = false }) }
