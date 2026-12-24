@@ -711,9 +711,9 @@ if (!/[?&](clip|sim)=/.test(location.search)) { const id = setInterval(async () 
 
 
 // cada personaje con su mascota, que es la puerta a su IA
-const mascota32 = crearMascota(T, J, S, String(NUM) === '27' ? 'bulldog' : 'monito')
+const mascota32 = crearMascota(T, J, S, String(NUM) === '27' ? 'bulldog' : String(NUM) === '32' ? 'pug' : 'monito')
 { let t0 = performance.now(); const paso32 = t => { requestAnimationFrame(paso32); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (!window.pausa32 && cargado) mascota32.paso(dt, modo === 'juego' && !enEsp && !J.enAuto && !J.sec && !J.silla) }; requestAnimationFrame(paso32) }
-window.mascota32n = String(NUM) === '27' ? 'Tu bulldog' : 'Tu monito'
+window.mascota32n = String(NUM) === '27' ? 'Tu bulldog' : String(NUM) === '32' ? 'Tu pug' : 'Tu monito'
 // tocar a la mascota abre su conversacion
 { const rayo = new T.Raycaster(), p = new T.Vector2(); let ini = null
   cv.addEventListener('pointerdown', e => ini = [e.clientX, e.clientY, performance.now()], true)
