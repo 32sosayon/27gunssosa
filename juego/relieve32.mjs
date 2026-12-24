@@ -1,3 +1,4 @@
+import { crearAnimo32 } from './animo32.mjs'
 // Figura con volumen hecha desde la imagen original del dueno: frente identico a la imagen, lomo pintado, bordes redondeados.
 export function crearFigura(T, nombre, alto, hondo) {
   const g = new T.Group(), cuerpo = new T.Group(); g.add(cuerpo); const partes = []
@@ -28,11 +29,12 @@ export function crearFigura(T, nombre, alto, hondo) {
     }
   }).catch(() => { })
   // articulaciones sobre la malla: patas o piernas, cabeza y brazo que saluda
-  let f = 0, r = 0
+  let f = 0, r = 0, gesto = '', gt = 0
+  const animo = crearAnimo32()
   const mueve = (v, accion) => {
     const obra = accion === 'trabaja', anda = !!v
-    const ladea = perro ? Math.sin(r * .9) * (anda ? .04 : .16) * (obra ? .3 : 1) : Math.sin(r * .8) * .05
-    const asiente = obra ? .28 + Math.sin(r * 9) * .05 : anda ? Math.sin(f * 2) * .05 : 0
+    const ladea = perro ? Math.sin(r * .9) * (anda ? .04 : .16) * (obra ? .3 : 1) + (gesto === 'mira' ? Math.sin(gt * 2.2) * .22 : gesto === 'rasca' ? .3 : 0) : Math.sin(r * .8) * .05 + (gesto === 'mira' ? Math.sin(gt * 2) * .18 : 0)
+    const asiente = obra ? .28 + Math.sin(r * 9) * .05 : anda ? Math.sin(f * 2) * .05 : gesto === 'olfatea' ? .3 + Math.sin(gt * 9) * .04 : gesto === 'echado' ? .2 : 0
     const saluda = !perro && !anda && Math.sin(r * .5) > .35 ? Math.sin(r * 9) * .28 : 0
     const cab = perro ? .56 : .6, pie = perro ? .36 : .25
     for (const geo of partes) {
@@ -58,6 +60,14 @@ export function crearFigura(T, nombre, alto, hondo) {
     cuerpo.rotation.z = k * Math.sin(f) * .045
     cuerpo.rotation.x = k * .08
     cuerpo.scale.y = 1 + (v ? 0 : Math.sin(r * 2.4) * .012)
+    ;({ gesto, t: gt } = animo(dt, v)); if (accion === 'trabaja') gesto = ''
+    if (!v) {
+      const salto = gesto === 'salta' ? Math.abs(Math.sin(gt * 5.7)) : 0
+      cuerpo.position.y = salto * alto * .3
+      cuerpo.rotation.z = gesto === 'sacude' ? Math.sin(gt * 34) * .1 : gesto === 'rasca' ? Math.sin(gt * 22) * .035 : 0
+      cuerpo.rotation.x = gesto === 'sienta' || gesto === 'rasca' ? -.14 : -salto * .15
+      if (gesto === 'sienta') cuerpo.scale.y *= .9; else if (gesto === 'echado') cuerpo.scale.y *= .72
+    }
     mueve(v, accion)
   } }
 }

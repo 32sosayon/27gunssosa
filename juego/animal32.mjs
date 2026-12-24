@@ -1,3 +1,4 @@
+import { crearAnimo32 } from './animo32.mjs'
 // Animales de cuerpo continuo (sin cajas ni bolas sueltas) con pelaje en capas. Perro, bulldog frances y mono.
 // cada forma: [ax,ay,az, bx,by,bz, ra, rb, color]  (capsula que va adelgazando)
 function malla(T, formas, paso = .02, union = .028) {
@@ -72,6 +73,7 @@ const TIPOS = {
   mono: () => mono(0x5e3b1f, 0xd3a478),
 }
 const hechos = new Map()
+const quietoRapido = g => g === 'salta' || g === 'olfatea' ? 4 : 2
 export function crearAnimal(T, tipo = 'quiltro0') {
   let h = hechos.get(tipo)
   if (!h) { const d = TIPOS[tipo](); h = { d, cuerpo: geo(T, malla(T, d.cuerpo)), cabeza: geo(T, malla(T, d.cabeza, .013, .022)), patas: d.patas.map(p => geo(T, malla(T, p.formas, .015, .02))), cola: geo(T, malla(T, d.cola.formas, .013, .018)) }; hechos.set(tipo, h) }
@@ -83,12 +85,29 @@ export function crearAnimal(T, tipo = 'quiltro0') {
   const [ox, oy, oz] = d.ojos; for (const s of [-1, 1]) { const o = new T.Mesh(new T.SphereGeometry(.013, 16, 12), brillo); o.position.set(s * ox, oy, oz + (tipo === 'mono' ? .012 : .02)); cabeza.add(o) }
   const na = new T.Mesh(new T.SphereGeometry(.021, 16, 12), trufa); na.scale.set(1.35, .9, .9); na.position.set(0, tipo === 'mono' ? -.028 : -.022, d.nariz); cabeza.add(na)
   const patas = d.patas.map((p, i) => pieza(h.patas[i], tronco, p.en)), cola = pieza(h.cola, tronco, d.cola.en)
-  let fase = 0
+  // patas traseras: las que van detrás del centro
+  const atras = d.patas.map(p => p.en[2] < 0), alto = Math.max(...d.patas.map(p => p.en[1])), animo = crearAnimo32()
+  let fase = 0, res = 0
+  const hacia = (obj, k, v, s) => { obj[k] += (v - obj[k]) * s }
   return { g, tronco, cabeza, patas, cola, paso(dt, v = 0) {
-    fase += dt * (v ? 6 + v * 2.4 : 2)
-    patas.forEach((p, i) => p.rotation.x = v ? Math.sin(fase + (i === 0 || i === 3 ? 0 : Math.PI)) * Math.min(.75, .35 + v * .1) : 0)
-    tronco.position.y = v ? Math.abs(Math.sin(fase)) * .025 : Math.sin(fase * 1.6) * .004
-    cabeza.rotation.x = v ? Math.sin(fase * 2) * .04 : -.15 + Math.sin(fase * .7) * .05; cabeza.rotation.z = v ? 0 : Math.sin(fase * .35) * .1
-    cola.rotation.y = Math.sin(fase * 2.4) * (v ? .3 : .45)
+    const { gesto, t } = animo(dt, v), s = Math.min(1, dt * 9), galope = v > 4
+    fase += dt * (v ? (galope ? 5 + v * 1.6 : 6 + v * 2.4) : 2); res += dt * (gesto === 'echado' ? 1.6 : quietoRapido(gesto))
+    let ty = Math.sin(res * 1.6) * .004, tx = 0, tz = 0, cx = -.12 + Math.sin(res * .5) * .05, cy = 0, cz = 0, cv = .45, cr = 2.4
+    const pata = [0, 0, 0, 0]
+    if (v) {
+      patas.forEach((p, i) => pata[i] = Math.sin(fase + (galope ? (atras[i] ? Math.PI * .8 : 0) + i * .18 : i === 0 || i === 3 ? 0 : Math.PI)) * Math.min(.8, .35 + v * .1))
+      ty = Math.abs(Math.sin(fase)) * (galope ? .06 : .025); tx = galope ? Math.sin(fase) * .14 : .03; cx = Math.sin(fase * 2) * .04; cv = .3
+    } else if (gesto === 'mira') { cy = Math.sin(t * 1.4) * .7; cz = Math.sin(t * .9) * .18 }
+    else if (gesto === 'olfatea') { cx = .55 + Math.sin(t * 9) * .05; cy = Math.sin(t * 2.2) * .35; tx = .08; cv = .7 }
+    else if (gesto === 'sienta' || gesto === 'rasca') {
+      tx = -.45; ty = -alto * .3; cx = .2; atras.forEach((b, i) => pata[i] = b ? -1.05 : .45)
+      if (gesto === 'rasca') { const i = atras.indexOf(true); pata[i] = -1.6 + Math.sin(t * 26) * .25; cz = .35 }
+    } else if (gesto === 'salta') { const h = Math.abs(Math.sin(t * 5.7)); ty = h * .14; tx = -h * .2; atras.forEach((b, i) => pata[i] = h * (b ? .7 : -.8)); cv = .7; cr = 9 }
+    else if (gesto === 'sacude') { tz = Math.sin(t * 34) * .14; cz = -tz * 1.4; cr = 20 }
+    else if (gesto === 'echado') { ty = -alto * .62; atras.forEach((b, i) => pata[i] = b ? -1.45 : -1.4); cx = .28; cv = .08 }
+    hacia(tronco.position, 'y', ty, s); hacia(tronco.rotation, 'x', tx, s); hacia(tronco.rotation, 'z', tz, gesto === 'sacude' ? 1 : s)
+    patas.forEach((p, i) => hacia(p.rotation, 'x', pata[i], v ? 1 : s))
+    hacia(cabeza.rotation, 'x', cx, s); hacia(cabeza.rotation, 'y', cy, s); hacia(cabeza.rotation, 'z', cz, s)
+    cola.rotation.y = Math.sin(res * cr) * cv
   } }
 }
