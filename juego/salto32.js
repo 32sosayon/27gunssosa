@@ -13,18 +13,32 @@ function crea(){const d=document.createElement('div');d.style.cssText='position:
  if(g){const sh=(tipo,x)=>{const o=g.createShader(tipo);g.shaderSource(o,x);g.compileShader(o);return o},pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;varying vec2 u;void main(){u=p;gl_Position=vec4(p,0,1);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,'precision highp float;varying vec2 u;uniform sampler2D s;uniform float y,x,f,a;void main(){vec3 r=normalize(vec3(u.x*a*tan(f*.5),u.y*tan(f*.5),1.));r=vec3(r.x,r.y*cos(x)+r.z*sin(x),r.z*cos(x)-r.y*sin(x));float l=atan(r.x,r.z)+y;gl_FragColor=texture2D(s,vec2(fract(l/6.2831853+.5),.5-asin(clamp(r.y,-1.,1.))/3.14159265));}'));g.linkProgram(pr);g.useProgram(pr);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);const U=n=>g.getUniformLocation(pr,n),uy=U('y'),ux=U('x'),uf=U('f'),ua=U('a')
   const tx=g.createTexture();g.bindTexture(g.TEXTURE_2D,tx);for(const [k,val] of [[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,val)
   const pinta=ms=>{if(!d.isConnected)return;requestAnimationFrame(pinta);if(!img)return;const w=c.clientWidth*Math.min(2,devicePixelRatio)|0,h=c.clientHeight*Math.min(2,devicePixelRatio)|0;if(c.width!==w||c.height!==h){c.width=w;c.height=h;g.viewport(0,0,w,h)}if(!abajo&&ms-ult>2500)yaw+=.0012;g.uniform1f(uy,yaw);g.uniform1f(ux,pit);g.uniform1f(uf,fov);g.uniform1f(ua,w/h);g.drawArrays(g.TRIANGLES,0,3)};requestAnimationFrame(pinta)
-  d.ponImagen=(url,mal,bien)=>{img=false;const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,i);yaw=R()*6.28;pit=0;img=true;bien()};i.onerror=mal;i.src=url}}
+  d.ponImagen=(url,mal,bien,sigue)=>{if(!sigue)img=false;const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,i);if(!sigue){yaw=0;pit=0}img=true;bien()};i.onerror=mal;i.src=url}}
  else{const f=new Image();f.alt='';f.draggable=false;f.style.cssText='width:100%;height:100%;object-fit:cover;touch-action:none';c.replaceWith(f);let x=50,xx=null;f.onpointerdown=e=>{xx=e.clientX;f.setPointerCapture(e.pointerId)};f.onpointerup=f.onpointercancel=()=>xx=null;f.onpointermove=e=>{if(xx==null)return;x=(x-(e.clientX-xx)*.08+100)%100;xx=e.clientX;f.style.objectPosition=x+'% 50%'};d.ponImagen=(url,mal,bien)=>{f.onload=bien;f.onerror=mal;f.src=url}}
  c.onpointerdown=e=>{abajo=true;px=e.clientX;py=e.clientY;c.setPointerCapture(e.pointerId)};c.onpointerup=c.onpointercancel=()=>{abajo=false;ult=performance.now()};c.onpointermove=e=>{if(!abajo)return;yaw-=(e.clientX-px)*.004;pit=Math.max(-1.3,Math.min(1.3,pit+(e.clientY-py)*.004));px=e.clientX;py=e.clientY};c.onwheel=e=>{e.preventDefault();fov=Math.max(.6,Math.min(2,fov+e.deltaY*.001))}
+ // Caminar: avanza por las fotos vecinas de la misma secuencia real, con un empujon de zoom como un paso
+ const andar32=document.createElement('div');andar32.style.cssText='position:absolute;left:0;right:0;bottom:84px;display:none;justify-content:center;gap:14px;z-index:2'
+ let foto=null,andando=false,sigueAndando=0
+ const vecina=(rel)=>(foto?.links||[]).find(l=>l.rel===rel)?.href
+ const zoom=(de,a,ms)=>new Promise(ok=>{const t0=performance.now();const k=n=>{const u=Math.min(1,(n-t0)/ms);fov=de+(a-de)*u;u<1&&d.isConnected?requestAnimationFrame(k):ok()};requestAnimationFrame(k)})
+ const paso=async rel=>{const href=vecina(rel);if(andando)return;if(!href){d.titulo.textContent='Aquí termina el camino. Toca Otro salto.';sigueAndando=0;return}andando=true
+  try{const j=await(await fetch(href)).json(),url=j.assets?.sd?.href||j.assets?.hd?.href;if(!url)throw 0;const base=fov
+   await Promise.all([zoom(base,base*(rel==='next'?.72:1.22),260),new Promise((ok,mal)=>d.ponImagen(url,mal,ok,true))]);foto=j;fov=base*(rel==='next'?1.12:.9);zoom(fov,base,220)}
+  catch{d.titulo.textContent='No cargó el siguiente paso.';sigueAndando=0}
+  andando=false;ult=performance.now();if(sigueAndando&&d.isConnected)setTimeout(()=>sigueAndando&&paso(rel),240)}
+ for(const [txt,rel] of [['▼ Atrás','prev'],['▲ Caminar','next']]){const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='min-width:132px;padding:18px;border-radius:40px;border:1px solid #fff5;background:#000a;color:#fff;font:800 17px system-ui;touch-action:none;user-select:none;-webkit-user-select:none'
+  b.onpointerdown=e=>{e.stopPropagation();b.setPointerCapture(e.pointerId);sigueAndando=1;paso(rel)};b.onpointerup=b.onpointercancel=()=>sigueAndando=0;b.onkeydown=e=>{if(e.key==='Enter')paso(rel)};andar32.append(b)}
+ d.append(andar32);d.camina=f=>{foto=f;andar32.style.display=f&&g?'flex':'none';sigueAndando=0}
+ addEventListener('keydown',e=>{if(!d.isConnected)return;if(e.key==='ArrowUp')paso('next');if(e.key==='ArrowDown')paso('prev')})
  d.titulo=t;d.cred=cred;return d}
-async function salta(){if(v)return;v=true;visor||=crea();const t=visor.titulo
+async function salta(){if(v)return;v=true;visor||=crea();visor.camina(null);const t=visor.titulo
  let vistos=lee(),quedan=L.filter(x=>!vistos.includes(x[0]));if(!quedan.length){quedan=L.slice();vistos=[]}
  for(let i=0;i<9;i++){const explora=i>5||R()<.25;let n,f
   if(explora){const z=Z[R()*Z.length|0],a=z[0]+(R()-.5)*z[2]*2,b=z[1]+(R()-.5)*z[2]*2;n='Hallazgo al azar';t.textContent='Explorando un rincón desconocido…';f=await busca(a,b,.06)}
   else{const k=R()*quedan.length|0,x=quedan.splice(k,1)[0]||L[0];n=x[0];t.textContent='Viajando a '+n+'…';f=await busca(x[1],x[2],.025);vistos.push(n)}
   if(!visor){v=false;return}
   const url=f?.assets?.sd?.href||f?.assets?.hd?.href
-  if(url){try{localStorage.setItem('salto32',JSON.stringify(vistos))}catch{}const quien=(f.providers||[]).map(x=>x.name).filter(Boolean)[0]||'Panoramax';visor.cred.textContent='Foto: '+quien+' · Panoramax · '+(f.properties?.license||'licencia abierta');visor.cred.href=(f.links||[]).find(x=>x.rel==='license')?.href||'https://panoramax.fr';t.textContent='Llegando a '+n+'…';visor.ponImagen(url,()=>t.textContent='Esa foto no cargó. Toca Otro salto.',()=>t.textContent=n);v=false;return}}
+  if(url){try{localStorage.setItem('salto32',JSON.stringify(vistos))}catch{}const quien=(f.providers||[]).map(x=>x.name).filter(Boolean)[0]||'Panoramax';visor.cred.textContent='Foto: '+quien+' · Panoramax · '+(f.properties?.license||'licencia abierta');visor.cred.href=(f.links||[]).find(x=>x.rel==='license')?.href||'https://panoramax.fr';t.textContent='Llegando a '+n+'…';visor.camina(f);visor.ponImagen(url,()=>t.textContent='Esa foto no cargó. Toca Otro salto.',()=>t.textContent=n);v=false;return}}
  t.textContent='No apareció un panorama esta vez. Toca Otro salto.';v=false}
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&/saltar al azar/i.test(b.textContent)){e.preventDefault();e.stopImmediatePropagation();salta()}},true)
 })()
