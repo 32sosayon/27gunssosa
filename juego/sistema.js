@@ -74,20 +74,8 @@ export function crearSistema(api) {
       try{localStorage.setItem(clave,tipo)}catch{}
       nota.textContent=tipo+' · Se abrirá primero la próxima vez.'
       if(tipo==='Ritmos'){
-        const pasos=[true,false,true,false,true,true,false,false]
-        pasos.forEach((on,i)=>{const b=boton(String(i+1),()=>{pasos[i]=!pasos[i];b.setAttribute('aria-pressed',String(pasos[i]))},on);zona.append(b)})
-        zona.append(boton('Tocar · 100 BPM',async()=>{
-          try{
-            ctx??=new AudioContext();await ctx.resume();if(v!==version)return
-            const base=ctx.currentTime+.03
-            pasos.forEach((on,i)=>{if(!on)return
-              const t=base+.3*i,o=ctx.createOscillator(),g=ctx.createGain()
-              o.frequency.setValueAtTime(i%2?420:150,t);o.frequency.exponentialRampToValueAtTime(52,t+.12)
-              g.gain.setValueAtTime(.24,t);g.gain.exponentialRampToValueAtTime(.001,t+.2)
-              o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.21)
-            })
-          }catch{nota.textContent='Audio no disponible.'}
-        }));return
+        zona.append(texto('Sin ritmos de sustitución. Abre Radio para elegir una grabación autorizada.'));
+        return
       }
       const video=tipo==='Video'
       const inicio=boton('Grabar hasta 30 s',async()=>{
@@ -131,7 +119,7 @@ export function crearSistema(api) {
       const k=api.concierto;if(!k)return q.append(texto('Concierto no disponible.'));
       const e=k.estado();
       const etiqueta=texto('En directo · '+e.movimiento);etiqueta.dataset.directo32='1';
-      q.append(etiqueta,texto('Sala musical original · 7 movimientos · 140 BPM','mut'));
+      q.append(etiqueta,texto('Escenario visual · sin pista autorizada todavía','mut'));
       q.append(boton(e.activo?'Volver al escenario':'Unirme al concierto',()=>{if(!k.entrar())re()}));
       if(e.activo)q.append(boton('Salir del concierto',()=>{k.salir();re()}));
       if(!e.puede&&!e.activo)q.append(texto('Disponible en tierra, en modo libre.','mut'));
@@ -224,7 +212,13 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
     mapa: { n: 'Mapa', c: '#2f9e5b', f(q, re) { const i = el('input', { placeholder: 'Calle, ciudad o país', 'aria-label': 'Buscar un lugar', autocomplete: 'off' }), e = texto(api.enReal() ? api.donde() : 'Escribe un lugar del mundo real.', 'mut'); e.setAttribute('role', 'status'); const f = el('form', { className: 'fil', onsubmit: async v => { v.preventDefault(); if (!i.value.trim()) return; e.textContent = 'Buscando…'; const r = await api.buscar(i.value.trim(), t => e.textContent = t); if (r) A.cerrar() } }, i, el('button', { textContent: 'Ir' })); const cv = el('canvas', { width: 560, height: 560 }); q.append(f, e); if (api.enReal()) { q.append(cv); const t = () => { if (!cv.isConnected) return; api.plano(cv); setTimeout(t, 160) }; setTimeout(t) } q.append(boton('Elegir en el globo terráqueo', () => { A.cerrar(); api.globo() })); for (const [n, la, lo] of api.lugares) q.append(boton(n, async () => { e.textContent = 'Viajando…'; if (await api.ir(la, lo, n, t => e.textContent = t)) A.cerrar() })); q.append(texto('© colaboradores de OpenStreetMap · OpenFreeMap · OpenMapTiles. Búsqueda: Nominatim.', 'mut')) } },
     clima: { n: 'Clima', c: '#3b82f6', f(q, re) { const c = api.cielo(); if (!api.enReal() || !c) return q.append(texto('El clima verdadero funciona en el mundo real. Abre el Mapa y viaja a un lugar.')); const d = c.dato; q.append(el('p', { className: 'gr', textContent: d?.temp != null ? Math.round(d.temp) + '°' : '—' }), texto(c.texto()), texto(d ? `Viento ${Math.round(d.vi * 3.6)} km/h · Humedad ${Math.round(d.hum || 0)} % · Hora solar ${c.local()}` : 'No llegaron los datos del clima.', 'mut'), texto('Elegir el clima')); const l = el('div', { className: 'fil' }, boton('El verdadero', () => { c.elegir(null); re() }, !c.tipo)); for (const k in c.TIPO) l.append(boton(c.TIPO[k].n, () => { c.elegir(k); re() }, c.tipo === k)); q.append(l, texto('Elegir la hora')); const h = el('div', { className: 'fil' }, boton('La verdadera', () => { c.ponerHora(null); re() }, c.hora == null)); for (const [n, v] of [['Amanecer', 6.6], ['Mediodía', 13], ['Atardecer', 19.6], ['Noche', 23.5]]) h.append(boton(n, () => { c.ponerHora(v); re() }, c.hora === v)); q.append(h, texto('Datos: MET Norway (CC BY 4.0).', 'mut')) } },
     foto: { n: 'Foto real', c: '#e2571a', f(q) { if (!api.enReal()) return q.append(texto('Esta aplicación muestra fotos verdaderas de la calle donde estás. Viaja a un lugar del mundo real.')); const e = texto('Buscando fotos de esta calle…'); q.append(e); const [la, lo] = api.coord(), d = .0022, dx = d / Math.cos(la * Math.PI / 180); fetch(`https://api.panoramax.xyz/api/search?limit=12&bbox=${[lo - dx, la - d, lo + dx, la + d].map(v => v.toFixed(5)).join(',')}`).then(r => { if (!r.ok) throw 0; return r.json() }).then(j => { const l = (j.features || []).map(f => ({ f, d: Math.hypot((f.geometry.coordinates[0] - lo) * Math.cos(la * Math.PI / 180), f.geometry.coordinates[1] - la) * 111320 })).sort((a, b) => a.d - b.d).slice(0, 4); if (!l.length) { e.textContent = 'Todavía no hay fotos abiertas de esta calle en Panoramax.'; return } e.textContent = 'Fotos verdaderas cerca de ti:'; for (const { f, d } of l) { const s = f.assets?.sd?.href || f.assets?.thumb?.href; if (!s) continue; const au = f.providers?.map(p => p.name).join(', ') || 'Panoramax'; q.append(el('img', { src: s, alt: 'Foto de la calle', loading: 'lazy' }), texto(`A ${Math.round(d)} m · ${(f.properties?.datetime || '').slice(0, 10)} · ${au} · ${f.properties?.license || 'ver licencia en Panoramax'}`, 'mut')) } }).catch(() => e.textContent = 'El servicio de fotos no respondió.') } },
-    radio: { n: 'Radio', c: '#b0368c', f(q, re) { const r = api.radio; q.append(texto(r.on && r.tema ? `Suena «${r.tema.n}»${r.tema.artista ? ' — ' + r.tema.artista : ''}` : 'La radio está apagada.')); r.EM.forEach((e, i) => q.append(boton(`${e.n} · ${e.g} · con ${e.loc[0]}`, () => { r.prender(true, i); setTimeout(re, 60) }, r.on && r.em === i))); q.append(boton(r.on ? 'Apagar' : 'Prender', () => { r.prender(!r.on); setTimeout(re, 60) })) } },
+     radio: { n: 'Radio', c: '#b0368c', f(q, re) {
+       const r=api.radio;if(!r)return q.append(texto('Radio no disponible.'));
+       q.append(texto(r.on&&r.tema?'Suena «'+r.tema.n+'» — '+r.tema.artista:'Sin pista seleccionada · silencio.'));
+       const permiso=el('input',{type:'checkbox','aria-label':'Tengo autorización para reproducir mis archivos'}),f=el('input',{type:'file',accept:'.mp3,.wav,.ogg,.m4a,.flac,.aac',multiple:true,'aria-label':'Elegir grabaciones originales'}),st=texto('Selecciona los archivos originales de este artista. Permanecen en tu dispositivo.','mut');
+       q.append(el('label',{},permiso,' Tengo autorización para esos audios'),f,boton('Cargar archivos locales',()=>{if(!r.cargarArchivos(f.files,permiso.checked)){st.textContent='Selecciona archivos de audio válidos y confirma autorización.';return}re()}),st);
+       q.append(texto('Pistas locales: '+r.disponibles,'mut'),boton(r.on?'Detener':'Reproducir',()=>{r.prender(!r.on);setTimeout(re,60)}),boton('Siguiente',()=>{r.cambiar();setTimeout(re,60)}));
+     } },
     globo: { n: 'Globo', c: '#1c4fb8', f(q) { q.append(texto('Mira la Tierra desde el espacio, gírala y toca el lugar donde quieres aterrizar.'), boton('Subir', () => { A.cerrar(); api.globo() })) } },
     casa: { n: TE.casa || 'Mi puerto', c: '#a3215c', f(q) { if(api.hogar)q.append(boton('Hogar y huerto',()=>app('hogar32')));for (const [k, n] of api.propios) q.append(boton(n, () => { A.cerrar(); api.propio(k) })) } },
     ropa: { n: 'Ropa', c: '#7a5a3a', f(q) { A.cerrar(); api.ropa() }, d: 1 },
