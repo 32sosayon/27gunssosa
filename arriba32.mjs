@@ -14,7 +14,9 @@ if (!navigator.connection?.saveData) {
   const caja = el('section', 'juego32'), f = el('iframe'), a = el('a', '', 'Toca para jugar')
   f.src = 'juego/index.html?clip=1'; f.title = 'Videoclip dentro del juego'; f.tabIndex = -1
   a.href = 'juego/index.html'; caja.append(f, a); document.body.prepend(caja)
-  new IntersectionObserver(([e]) => { try { f.contentWindow.pausa32 = !e.isIntersecting } catch { } }).observe(caja)
+  // en el teléfono el juego se descarga al salir de vista: dos escenas 3D a la vez agotan la memoria y la página queda en blanco
+  const movil = matchMedia('(pointer:coarse)').matches
+  new IntersectionObserver(([e]) => { if (movil) { const u = e.isIntersecting ? 'juego/index.html?clip=1' : 'about:blank'; if (f.getAttribute('src') !== u) f.src = u } else try { f.contentWindow.pausa32 = !e.isIntersecting } catch { } }).observe(caja)
 }
 
 // 2. escena que se mueve al bajar (se carga al acercarse)
@@ -78,4 +80,16 @@ async function monta() {
     for (let i = 1; i < 2400; i += 3) { gotas[i] -= .22; if (gotas[i] < 0) gotas[i] += 10 } geo.attributes.position.needsUpdate = true; lluvia.position.z = rosa ? auto.position.z : 0
     R.render(S, cam)
   }
+}
+
+// la imagen fija del canal pasa a ser video en movimiento, elegido según lo que esa persona más ve
+const mast = document.querySelector('img.mast'), clips = [...document.querySelectorAll('[data-clip]')].map(a => a.dataset.clip)
+if (mast && clips.length && !navigator.connection?.saveData) {
+  let v = {}; try { v = JSON.parse(localStorage.getItem('gusto32') || '{}') } catch { }
+  const p = clips.map(id => 1 + Math.min(8, v[id] || 0)); let r = Math.random() * p.reduce((a, b) => a + b, 0); const id = clips.find((_, i) => (r -= p[i]) <= 0) || clips[0]
+  const caja = el('div'); caja.style.cssText = 'position:relative;overflow:hidden;aspect-ratio:16/6;border-radius:14px'
+  const f = el('iframe'); f.title = 'Video de fondo'; f.tabIndex = -1; f.allow = 'autoplay'; f.style.cssText = 'position:absolute;left:0;top:50%;width:100%;aspect-ratio:16/9;transform:translateY(-50%) scale(1.05);border:0;pointer-events:none'
+  f.src = `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&playsinline=1`
+  caja.append(f); mast.replaceWith(caja)
+  document.querySelectorAll('[data-clip]').forEach(a => a.addEventListener('click', () => { v[a.dataset.clip] = (v[a.dataset.clip] || 0) + 1; try { localStorage.setItem('gusto32', JSON.stringify(v)) } catch { } }))
 }
