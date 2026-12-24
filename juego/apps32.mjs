@@ -1,3 +1,4 @@
+import { musica as musica32 } from './extra32.mjs'
 // Aplicaciones que se suman al telefono y al computador del juego: IA32, Eventos, Tienda, Trabajos y Mensajes.
 import { entiende, busca, MODELOS } from './ia32.mjs'
 import * as T from 'three'
@@ -16,6 +17,12 @@ export function sumarApps(APPS, SVG, { api, el, texto, boton, cerrar }) {
   SVG.garaje = '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M9 7h3"/>'
   SVG.salto32 = '<path d="M3 11a9 7 0 0 1 18 0zM3 11l9 9 9-9M12 11v9"/>'
   APPS.salto32 = { n: 'Paracaídas', c: '#c2410c', f: q => { q.append(texto('Salta desde el aire y cae en el blanco. También aparece solo, por sorpresa.'), boton('Saltar ahora', () => { window.sucesos32?.pide(); cerrar() })) } }
+  SVG.higiene32 = '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 15a3 3 0 0 0 3 3"/>'
+  APPS.higiene32 = { n: 'Baño', c: '#0369a1', f: (q, re) => window.higiene32?.app(q, { el, texto, boton }, re) }
+  SVG.audifonos32 = '<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h4v6H4zM16 14h4v6h-4z"/>'
+  APPS.audifonos32 = { n: 'Audífonos', c: '#7c3aed', f: (q, re) => window.audifonos32?.app(q, { el, texto, boton }, re, musica32) }
+  SVG.rueda32 = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>'
+  APPS.rueda32 = { n: 'Rueda', c: '#334155', f: q => q.append(texto('En computador, mantén la tecla Q. El tiempo va lento mientras eliges.'), boton('Abrir la rueda', () => { cerrar(); window.rueda32?.abrir() })) }
   SVG.online32 = '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-7 12-7 12 0M14 15c4-2 8 0 8 5"/>'
   APPS.online32 = { n: 'Amigos', c: '#0f766e', f: q => { const o = window.online32; if (!o) return
     const estado = texto(o.codigo ? `Sala ${o.codigo} · ${o.cuantos} conectados` : 'Juega con amigos en el mismo mapa. Solo entra quien tenga tu código. La conexión es directa, así que tus amigos podrían ver tu dirección IP.')
