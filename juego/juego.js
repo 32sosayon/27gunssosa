@@ -1,3 +1,4 @@
+import { crearTareas } from './tareas32.mjs'
 import { crearRetos } from './retos32.mjs'
 import { crearCine, entrar as entrarCine } from './cine32.mjs'
 import { crearMascota } from './mascota32.mjs'
@@ -712,8 +713,11 @@ if (!/[?&](clip|sim)=/.test(location.search)) { const id = setInterval(async () 
 
 
 // cada personaje con su mascota, que es la puerta a su IA
-const mascota32 = crearMascota(T, J, S, String(NUM) === '27' ? 'bulldog' : String(NUM) === '32' ? 'pug' : 'monito')
+const mascota32 = crearMascota(T, J, S, String(NUM) === '27' ? 'bulldog' : String(NUM) === '32' ? 'pug' : 'monito', cam)
 { let t0 = performance.now(); const paso32 = t => { requestAnimationFrame(paso32); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (!window.pausa32 && cargado) mascota32.paso(dt, modo === 'juego' && !enEsp && !J.enAuto && !J.sec && !J.silla) }; requestAnimationFrame(paso32) }
+// la mascota con internet
+const tareas32 = crearTareas(T, S, mascota32, String(NUM) === '27' ? 'Tu bulldog' : String(NUM) === '32' ? 'Tu pug' : 'Tu monito'); window.pug32 = tareas32
+{ let t0 = performance.now(); const paso = t => { requestAnimationFrame(paso); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; tareas32.paso(dt, modo === 'juego') }; requestAnimationFrame(paso) }
 window.mascota32n = String(NUM) === '27' ? 'Tu bulldog' : String(NUM) === '32' ? 'Tu pug' : 'Tu monito'
 // tocar a la mascota abre su conversacion
 { const rayo = new T.Raycaster(), p = new T.Vector2(); let ini = null

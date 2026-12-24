@@ -1,6 +1,7 @@
 // Figura con volumen hecha desde la imagen original del dueno: frente identico a la imagen, lomo pintado, bordes redondeados.
 export function crearFigura(T, nombre, alto, hondo) {
-  const g = new T.Group(), cuerpo = new T.Group(); g.add(cuerpo)
+  const g = new T.Group(), cuerpo = new T.Group(); g.add(cuerpo); const partes = []
+  const perro = nombre === 'pug', suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
   const carga = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(u, import.meta.url).href })
   const lista = Promise.all([carga(`masc/${nombre}-frente.png`), carga(`masc/${nombre}-lomo.png`)]).then(([fr, lo]) => {
     const nx = 110, ny = Math.round(nx * fr.height / fr.width), ancho = alto * fr.width / fr.height
@@ -21,17 +22,42 @@ export function crearFigura(T, nombre, alto, hondo) {
       }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals()
       const t = new T.Texture(img); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true
-      const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .32, roughness: .85, alphaTest: .5 }))
+      geo.userData.base = Float32Array.from(P); geo.userData.ancho = ancho; partes.push(geo)
+      const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .18, roughness: .85, alphaTest: .5 }))
       m.castShadow = true; cuerpo.add(m)
     }
   }).catch(() => { })
-  let f = 0
-  return { g, lista, paso(dt, v) {
-    f += dt * (v ? 6 + v : 2)
-    const s = Math.abs(Math.sin(f)), k = v ? 1 : 0
-    cuerpo.position.y = k * s * alto * .09
-    cuerpo.rotation.z = k * Math.sin(f) * .09
+  // articulaciones sobre la malla: patas o piernas, cabeza y brazo que saluda
+  let f = 0, r = 0
+  const mueve = (v, accion) => {
+    const obra = accion === 'trabaja', anda = !!v
+    const ladea = perro ? Math.sin(r * .9) * (anda ? .04 : .16) * (obra ? .3 : 1) : Math.sin(r * .8) * .05
+    const asiente = obra ? .28 + Math.sin(r * 9) * .05 : anda ? Math.sin(f * 2) * .05 : 0
+    const saluda = !perro && !anda && Math.sin(r * .5) > .35 ? Math.sin(r * 9) * .28 : 0
+    const cab = perro ? .56 : .6, pie = perro ? .36 : .25
+    for (const geo of partes) {
+      const at = geo.attributes.position, A = at.array, B = geo.userData.base, ancho = geo.userData.ancho
+      for (let i = 0; i < B.length; i += 3) {
+        let x = B[i], y = B[i + 1], z = B[i + 2]; const u = x / ancho, h = y / alto
+        if (h < pie) { const k = 1 - h / pie, lado = u < 0 ? 0 : Math.PI
+          if (anda) { z += Math.sin(f + lado) * alto * .16 * k; y += Math.max(0, Math.cos(f + lado)) * alto * .07 * suave(0, .6, k) }
+          else if (obra && Math.abs(u) < .28) { const toca = Math.max(0, Math.sin(r * 14 + lado)); z += alto * (.12 + .02 * toca) * k; y += toca * alto * .07 * k } }
+        if (!perro && saluda && u < -.2 && h > .36 && h < .66) { const w = suave(.2, .3, -u), cx = -.19 * ancho, cy = .43 * alto, c = Math.cos(saluda * w), n = Math.sin(saluda * w), dx = x - cx, dy = y - cy; x = cx + dx * c - dy * n; y = cy + dx * n + dy * c }
+        const w = suave(cab - .06, cab + .08, h)
+        if (w) { const cy = cab * alto, c = Math.cos(ladea * w), n = Math.sin(ladea * w), dy = y - cy, dx = x; x = dx * c - dy * n; y = cy + dx * n + dy * c
+          const c2 = Math.cos(asiente * w), n2 = Math.sin(asiente * w), e = y - cy, q = z; y = cy + e * c2 - q * n2; z = e * n2 + q * c2 }
+        A[i] = x; A[i + 1] = y; A[i + 2] = z
+      }
+      at.needsUpdate = true
+    }
+  }
+  return { g, lista, paso(dt, v, accion) {
+    r += dt; f += dt * (v ? 7 + v * 1.4 : 2)
+    const k = v ? 1 : 0
+    cuerpo.position.y = k * Math.abs(Math.sin(f)) * alto * .045
+    cuerpo.rotation.z = k * Math.sin(f) * .045
     cuerpo.rotation.x = k * .08
-    cuerpo.scale.y = 1 + (v ? (s - .5) * .05 : Math.sin(f) * .012)
+    cuerpo.scale.y = 1 + (v ? 0 : Math.sin(r * 2.4) * .012)
+    mueve(v, accion)
   } }
 }
