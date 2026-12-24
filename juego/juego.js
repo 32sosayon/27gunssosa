@@ -754,4 +754,4 @@ if (/[?&]app=ia32/.test(location.search)) { const id = setInterval(() => { if (m
 { const veh = crearVehiculos(T, J, S, TR); window.veh32 = veh
   const base = andar; andar = function (dt, sent, mano, rel, dist, pasos) { const m = veh.actual && !J.enAuto && !J.sec && !J.silla; base(dt, sent, mano, rel, m ? 0 : dist, m ? false : pasos)
     if (m) { for (const L of ['Left', 'Right']) { gira(L + 'UpLeg', 1, 0, 0, -1.15); gira(L + 'Leg', 1, 0, 0, 1.25) } gira('Spine', 1, 0, 0, .22); J.obj.position.y -= .14 } }
-  const paso = () => { requestAnimationFrame(paso); veh.paso(modo === 'juego' && !enEsp && !J.enAuto && !J.sec && !J.silla) }; requestAnimationFrame(paso) }
+  const paso = () => { requestAnimationFrame(paso); veh.paso(modo !== 'ropero' && !enEsp && !J.enAuto && !J.sec && !J.silla) }; requestAnimationFrame(paso) }
