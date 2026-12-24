@@ -12,11 +12,11 @@ const el = (t, c, h) => Object.assign(document.createElement(t), { className: c 
 // 1. juego arriba
 if (!navigator.connection?.saveData) {
   const caja = el('section', 'juego32'), f = el('iframe'), a = el('a', '', 'Toca para jugar')
-  f.src = 'juego/index.html?clip=1'; f.title = 'Videoclip dentro del juego'; f.tabIndex = -1
-  a.href = 'juego/index.html'; caja.append(f, a); document.body.prepend(caja)
+  f.title = 'Videoclip dentro del juego'; f.tabIndex = -1
+  a.href = 'juego/index.html'; caja.append(f, a); const portada = document.querySelector('.pa32'); if (portada) portada.after(caja); else document.body.prepend(caja)
   // en el teléfono el juego se descarga al salir de vista: dos escenas 3D a la vez agotan la memoria y la página queda en blanco
   const movil = matchMedia('(pointer:coarse)').matches
-  new IntersectionObserver(([e]) => { if (movil) { const u = e.isIntersecting ? 'juego/index.html?clip=1' : 'about:blank'; if (f.getAttribute('src') !== u) f.src = u } else try { f.contentWindow.pausa32 = !e.isIntersecting } catch { } }).observe(caja)
+  new IntersectionObserver(([e]) => { const visto = e.intersectionRatio > .2; if (movil) { const u = visto ? 'juego/index.html?clip=1' : 'about:blank'; if (f.getAttribute('src') !== u) f.src = u } else { if (visto && !f.getAttribute('src')) f.src = 'juego/index.html?clip=1'; try { f.contentWindow.pausa32 = !visto } catch { } } }, { threshold: [0, .2, .5] }).observe(caja)
 }
 
 // 2. escena que se mueve al bajar (se carga al acercarse)
