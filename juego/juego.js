@@ -714,11 +714,17 @@ function portada32() {
   const id = setInterval(() => { if (modo !== 'juego') return; clearInterval(id); clip32.pon(true, cam, cv) }, 500)
 }
 
+// teléfono sin botones: se saca tocando el bolsillo del personaje (o la esquina de abajo a la derecha)
+{ let ini = null, dicho = false
+  cv.addEventListener('pointerdown', e => ini = [e.clientX, e.clientY, performance.now()], true)
+  cv.addEventListener('pointerup', e => { if (!ini || !sis || sis.abierto || modo !== 'juego' || enEsp || J.enAuto || J.sec || J.silla || performance.now() - ini[2] > 400 || Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) > 12) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, p = V3().set(J.pos.x, J.pos.y + .95, J.pos.z).project(cam), px = (p.x + 1) / 2 * r.width, py = (1 - p.y) / 2 * r.height; if ((p.z < 1 && Math.hypot(x - px, y - py) < 48) || (x > r.width - 80 && y > r.height - 80)) { limpiaTouch32(); sis.alternar() } }, true)
+  setInterval(() => { if (!dicho && cargado && modo === 'juego' && sis) { dicho = true; aviso('Teléfono: toca el bolsillo de tu personaje (o la tecla T).', 7) } }, 4000) }
+
 // sin botones en pantalla
 document.head.append(Object.assign(document.createElement('style'), { textContent: 'body>button,body>a,.p32bar,#p32b,#telefonoControl32,#manosControl32{display:none!important}' }))
 
 // si el equipo se queda sin memoria gráfica, se recarga en vez de quedar en blanco
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); let n = 0; try { n = +sessionStorage.getItem('caida32') || 0; sessionStorage.setItem('caida32', n + 1) } catch { } if (n < 2) setTimeout(() => location.reload(), 800); else { const b = document.createElement('button'); b.textContent = 'Tu equipo se quedó sin memoria. Cierra otras pestañas y toca aquí para volver.'; b.style.cssText = 'position:fixed;inset:0;margin:auto;width:min(80vw,420px);height:140px;z-index:99999;background:#111;color:#fff;border:2px solid #fff;border-radius:16px;font:18px sans-serif'; b.onclick = () => location.reload(); document.body.append(b) } })
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); let n = 0; try { n = +sessionStorage.getItem('caida32') || 0; sessionStorage.setItem('caida32', n + 1) } catch { } if (n < 2) setTimeout(() => location.reload(), 800); else { const b = document.createElement('div'); b.setAttribute('role', 'button'); b.textContent = 'Tu equipo se quedó sin memoria. Cierra otras pestañas y toca aquí para volver.'; b.style.cssText = 'position:fixed;inset:0;margin:auto;width:min(80vw,420px);height:140px;display:grid;place-items:center;text-align:center;padding:12px;box-sizing:border-box;z-index:99999;background:#111;color:#fff;border:2px solid #fff;border-radius:16px;font:18px sans-serif'; b.onclick = () => location.reload(); document.body.append(b) } })
 // sucesos: cada pocos minutos pasa algo sin que nadie lo pida
 let proximoSuceso32 = performance.now() + 90000
 setInterval(() => {
