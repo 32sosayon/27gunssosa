@@ -14,6 +14,14 @@ export function sumarApps(APPS, SVG, { api, el, texto, boton, cerrar }) {
   SVG.navega = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
   APPS.navega = { n: 'Navegador', c: '#2563eb', f: appNavegador(T, el, texto, boton, cerrar) }
   SVG.garaje = '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M9 7h3"/>'
+  SVG.salto32 = '<path d="M3 11a9 7 0 0 1 18 0zM3 11l9 9 9-9M12 11v9"/>'
+  APPS.salto32 = { n: 'Paracaídas', c: '#c2410c', f: q => { q.append(texto('Salta desde el aire y cae en el blanco. También aparece solo, por sorpresa.'), boton('Saltar ahora', () => { window.sucesos32?.pide(); cerrar() })) } }
+  SVG.online32 = '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-7 12-7 12 0M14 15c4-2 8 0 8 5"/>'
+  APPS.online32 = { n: 'Amigos', c: '#0f766e', f: q => { const o = window.online32; if (!o) return
+    const estado = texto(o.codigo ? `Sala ${o.codigo} · ${o.cuantos} conectados` : 'Juega con amigos en el mismo mapa. Solo entra quien tenga tu código. La conexión es directa, así que tus amigos podrían ver tu dirección IP.')
+    const campo = el('input', { placeholder: 'Código de tu amigo', 'aria-label': 'Código de sala', st: 'min-height:44px;padding:8px;border-radius:10px;text-transform:uppercase;color:#000;background:#fff' })
+    const va = async c => { estado.textContent = 'Conectando…'; try { const k = await o.entrar(c); estado.textContent = k ? `Sala ${k}. Pásale este código a tu amigo.` : 'Código no válido.' } catch { estado.textContent = 'No pude conectar.' } }
+    q.append(estado, boton('Crear sala', () => va('')), campo, boton('Entrar', () => va(campo.value)), boton('Salir', () => { o.salir(); estado.textContent = 'Saliste.' })) } }
   APPS.garaje = { n: 'Garaje', c: '#b45309', f: appGaraje(el, texto, boton, cerrar, VEHICULOS) }
   SVG.clima = '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.500 2A3 3 0 0 0 7 18z"/>'
   APPS.clima = { n: 'Clima', c: '#0369a1', f: appClima(texto) }
