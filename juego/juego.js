@@ -617,7 +617,7 @@ const puedeMar32=()=>cargado&&!cargaMapa32&&!bajando&&modo==='juego'&&!enEsp&&!s
 const mar32 = crearMar32({T,R,num:String(NUM),storage:(()=>{try{return localStorage}catch{return null}})(),puedeEntrar:puedeMar32,alEntrar:()=>{modo='mar32';J.vel.set(0,0,0);for(const k in K)K[k]=0;limpiaTouch32();document.exitPointerLock?.()},alSalir:()=>{if(modo==='mar32')modo='juego';for(const k in K)K[k]=0;toque.x=toque.y=0}});
 let mvX = 0, mvY = 0, eV = -1
 function pasoEsp(dt) { esp.paso(dt); if (porExplotar && !esp.viajando() && esp.est.foco === porExplotar) { porExplotar = ''; revienta() } pasoBum(dt); minimapa(dt); if (nave) { nave.paso(dt, esp.cam, esp.est.ojo, esp.viajando(), mvX, mvY); mvX *= Math.exp(-6 * dt); mvY *= Math.exp(-6 * dt); coh.paso(dt) } const v = esp.viajando() ? 1 : 0; if (v !== eV) { eV = v; bloqueos() } }
-function bucle(t) { requestAnimationFrame(bucle); const r = t - ant; ant = t; if (r > 0 && r < 300) med = lerp(med, r, .05); const dt = Math.min(.05, r / 1000 || .016); actualizaTelefono32();if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { paso(dt * TR.lento); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibuja(); if (++cu > 70) { cu = 0; const o = q; if (med > 36 && q > .45) q -= .12; else if (med < 18 && q < 1) q += .06; q = cl(q, .4, 1); if (o !== q) talla() } }
+function bucle(t) { requestAnimationFrame(bucle); if (window.pausa32) return; const r = t - ant; ant = t; if (r > 0 && r < 300) med = lerp(med, r, .05); const dt = Math.min(.05, r / 1000 || .016); actualizaTelefono32();if(mar32.activa){mar32.paso(dt);if(mar32.dibujar())return;} if (enEsp) { telefonoMano32?.actualizar(false);pasoEsp(dt); nube = esp.bajar && !esp.bajar.dir1 ? esp.bajar.nube : Math.max(0, nube - dt * .8); negro = esp.bajar?.dir1 ? esp.bajar.nube : Math.max(0, negro - dt * 1.4); viaje = Math.max(0, viaje - dt * .03) } else if (cargado&&!cargaMapa32) { paso(dt * TR.lento); if (!sube) { nube = Math.max(0, nube - dt * .75); negro = Math.max(0, negro - dt * 1.4) } } hogar32.paso(dt,cargado&&!cargaMapa32&&!bajando&&!enEsp&&modo==="juego"&&!sis?.abierto); dibuja(); if (++cu > 70) { cu = 0; const o = q; if (med > 36 && q > .45) q -= .12; else if (med < 18 && q < 1) q += .06; q = cl(q, .4, 1); if (o !== q) talla() } }
 const num = (x, d = 0) => x.toLocaleString('es-CL', { maximumFractionDigits: d })
 const GRU = [['sistema', 'Sistema solar'], ['estrellas', 'Estrellas y otros planetas'], ['raros', 'Agujeros negros y supernova'], ['galaxias', 'Galaxias']], bEsp = {}
 const lejosTxt = al => al >= 1e6 ? num(al / 1e6, al < 1e7 ? 2 : 0) + ' millones de años luz' : num(al, al < 100 ? 1 : 0) + ' años luz'
@@ -644,7 +644,7 @@ window.entrarReal = entrarReal; window.realM = () => real; window.M32 = { evento
       if(!foto){$('lug').hidden=false;$('ropb').hidden=false;if(new URLSearchParams(location.search).get('cine')==='1')entradaCine(()=>partir(l));else partir(l)}
     }
     if(foto){await est('Elige dónde partir. Todo está en el mismo lugar.');if(sis){$('ini').hidden=true;modo='juego'}}
-    window.listo=1; setTimeout(() => esp.gx.cargar(), 5000)
+    window.listo=1; setTimeout(() => esp.gx.cargar(), 5000); if (/[?&]clip=1/.test(location.search)) portada32()
   } catch (e) { cargado=false;modo='menu';cine=null;document.body.classList.remove('listo','cine');$('ini').hidden=false;$('lug').hidden=true;$('ropb').hidden=true;$('est').textContent = 'No se pudo abrir el juego: ' + e.message; window.listo = -1; console.error(e) } })()
 
 // Gestos: tres dedos = teléfono; deslizar rápido hacia arriba a la derecha = saltar; mantener quieto a la derecha = puños; empujar a fondo = correr.
@@ -660,3 +660,11 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
     if (dy < -110 && Math.abs(dx) < -dy * .5 && ms < 260 && !TR.vuela && !J.enAuto) saltar(); else if (Math.hypot(dx, dy) < 10 && ms > 550 && ms < 1500) manos32() }
   addEventListener('pointerup', fin, true); addEventListener('pointercancel', fin, true)
   addEventListener('keydown', e => { if (clip32.on && e.code === 'Escape') clip32.pon(false, cam, cv) }, true) }
+
+// ?clip=1: portada de la página del artista. Entra sola, sin sonido ni interfaz, en modo videoclip.
+function portada32() {
+  AJ.sonido = false
+  document.head.append(Object.assign(document.createElement('style'), { textContent: 'body>*:not(canvas):not(.clip32){display:none!important}' }))
+  const k = Object.keys(LUG).find(k => LUG[k].n); ir(k)
+  const id = setInterval(() => { if (modo !== 'juego') return; clearInterval(id); clip32.pon(true, cam, cv) }, 500)
+}

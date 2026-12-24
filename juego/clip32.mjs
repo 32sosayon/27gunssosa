@@ -7,7 +7,7 @@ const TOMAS = [
   [3.14, .7, 3.2, 4.8, 2.6, 1.2, 50], [.2, -.4, 2.2, 1.8, .15, 1.3, 58], [-.6, 1.4, 5.5, 8, 4.5, .9, 46]]
 export function crearClip32(T) {
   let on = false, t = 0, fov0 = 0, filtro0 = ''
-  const barras = [0, 1].map(i => { const d = document.createElement('div'); d.style.cssText = `position:fixed;left:0;right:0;${i ? 'bottom' : 'top'}:0;height:0;background:#000;z-index:19;pointer-events:none;transition:height .6s`; document.body.append(d); return d })
+  const barras = [0, 1].map(i => { const d = document.createElement('div'); d.className = 'clip32'; d.style.cssText = `position:fixed;left:0;right:0;${i ? 'bottom' : 'top'}:0;height:0;background:#000;z-index:19;pointer-events:none;transition:height .6s`; document.body.append(d); return d })
   return {
     get on() { return on }, get t() { return t },
     pon(v, cam, cv) {
