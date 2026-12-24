@@ -15,3 +15,13 @@ export function appNavegador(T, el, texto, boton, cerrar) {
     for (const [n, url] of [['32SOSAYON', 'https://32sosayon.com/'], ['Orbe', 'https://32sosayon.com/orbe/'], ['Wikipedia', 'https://es.m.wikipedia.org/']]) q.append(boton(n, () => { dentro = url; re() }))
   }
 }
+
+// Garaje y pronostico del lugar donde esta el personaje
+export function appGaraje(el, texto, boton, cerrar, lista) { return function (q) { q.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-bottom:10px'; const v = window.veh32; if (!v) return
+  for (const [k, d] of Object.entries(lista)) q.append(boton((v.actual === k ? '✓ ' : '') + d.n, () => { v.elige(k); cerrar() }, v.actual === k)); if (v.actual) q.append(boton('Bajarse', () => { v.elige(null); cerrar() })) } }
+export function appClima(texto) { return function (q) { q.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-bottom:10px'; const t = window.clima32
+  if (!t) return q.append(texto('El pronóstico aparece cuando estás en un lugar real. Abre el Mapa y viaja.'))
+  const dias = new Map()
+  for (const h of t) { const d = new Date(h.time), k = d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric' }), x = dias.get(k) || { min: 99, max: -99, mm: 0 }; const c = h.data.instant.details.air_temperature; x.min = Math.min(x.min, c); x.max = Math.max(x.max, c); x.mm += (h.data.next_1_hours || h.data.next_6_hours)?.details?.precipitation_amount || 0; dias.set(k, x) }
+  for (const [k, x] of [...dias].slice(0, 7)) q.append(texto(`${k}: ${Math.round(x.min)}° a ${Math.round(x.max)}° · ${x.mm > .2 ? 'lluvia ' + x.mm.toFixed(1) + ' mm' : 'sin lluvia'}`))
+  q.append(texto('Datos: MET Norway', 'mut')) } }

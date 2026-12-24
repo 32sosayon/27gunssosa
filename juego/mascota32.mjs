@@ -38,7 +38,7 @@ function crearDuo(T, J, S, cam) {
     const mirame = o => cam ? Math.atan2(cam.position.x - o.x, cam.position.z - o.z) : J.dir
     gira(g, v > .6 ? Math.atan2(dx, dz) : mirame(g.position), dt)
     pug.paso(dt, v > .6 ? v : 0, this.ocupado ? 'trabaja' : '')
-    g2.position.set(J.pos.x - co * -.25, J.pos.y + 1.4, J.pos.z + s * -.25); gira(g2, mirame(g2.position), lista ? dt : 1)
+    g2.position.set(J.pos.x + co * .2, J.obj.position.y + 1.27, J.pos.z - s * .2); gira(g2, mirame(g2.position), lista ? dt : 1)
     mono.paso(dt, 0, ''); lista = true
   } }
 }

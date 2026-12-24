@@ -2,7 +2,8 @@
 import { entiende, busca, MODELOS } from './ia32.mjs'
 import * as T from 'three'
 import { appMuro } from './muro32.mjs'
-import { appNavegador } from './navega32.mjs'
+import { VEHICULOS } from './vehiculos32.mjs'
+import { appNavegador, appGaraje, appClima } from './navega32.mjs'
 const IC = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, MIC = IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), ENV = IC('<path d="M5 12h13M12 5l7 7-7 7"/>')
 export function sumarApps(APPS, SVG, { api, el, texto, boton, cerrar }) {
   const neg = () => api.negocio?.(), ia = api.ia
@@ -12,6 +13,10 @@ export function sumarApps(APPS, SVG, { api, el, texto, boton, cerrar }) {
   APPS.muro = { n: 'Muro', c: '#7c3aed', f: appMuro(T, el, texto, boton) }
   SVG.navega = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'
   APPS.navega = { n: 'Navegador', c: '#2563eb', f: appNavegador(T, el, texto, boton, cerrar) }
+  SVG.garaje = '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M9 7h3"/>'
+  APPS.garaje = { n: 'Garaje', c: '#b45309', f: appGaraje(el, texto, boton, cerrar, VEHICULOS) }
+  SVG.clima = '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.500 2A3 3 0 0 0 7 18z"/>'
+  APPS.clima = { n: 'Clima', c: '#0369a1', f: appClima(texto) }
   // ---- IA32
   const hilo = []; let viendo = false
   if (ia) APPS.ia32 = { get n() { return window.mascota32n || 'IA32' }, c: '#0f9d8a', f(q, re) {

@@ -1,3 +1,4 @@
+import { crearVehiculos } from './vehiculos32.mjs'
 import { crearTareas } from './tareas32.mjs'
 import { crearRetos } from './retos32.mjs'
 import { crearCine, entrar as entrarCine } from './cine32.mjs'
@@ -734,3 +735,9 @@ if (/[?&]app=ia32/.test(location.search)) { const id = setInterval(() => { if (m
 // retos: siempre hay un objetivo cerca
 { const retos = crearRetos(T, J, S, { libre: p => { const q = p.clone(); choca(q, .6); return q.distanceTo(p) < .1 }, aviso, paga: n => crimen?.plata(n) })
   let t0 = performance.now(); const paso = t => { requestAnimationFrame(paso); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; retos.paso(dt, cargado && modo === 'juego' && !enEsp && !SUP && !J.sec && !J.silla && !sis?.abierto && !window.pausa32) }; requestAnimationFrame(paso) }
+
+// garaje: vehiculos de dos y cuatro ruedas, con el personaje sentado encima
+{ const veh = crearVehiculos(T, J, S, TR); window.veh32 = veh
+  const base = andar; andar = function (dt, sent, mano, rel, dist, pasos) { const m = veh.actual && !J.enAuto && !J.sec && !J.silla; base(dt, sent, mano, rel, m ? 0 : dist, m ? false : pasos)
+    if (m) { for (const L of ['Left', 'Right']) { gira(L + 'UpLeg', 1, 0, 0, -1.15); gira(L + 'Leg', 1, 0, 0, 1.25) } gira('Spine', 1, 0, 0, .22); J.obj.position.y -= .14 } }
+  const paso = () => { requestAnimationFrame(paso); veh.paso(modo === 'juego' && !enEsp && !J.enAuto && !J.sec && !J.silla) }; requestAnimationFrame(paso) }
