@@ -51,10 +51,21 @@ export function crearSistema(api) {
     const nota=texto('Elige una herramienta o escribe qué quieres crear.')
     const campo=el('input',{placeholder:'Ej. grabar voz',maxLength:100})
     const zona=el('div')
-    function limpiar(){
+    function liberar(stream){
+      stream?.getTracks().forEach(t=>t.stop())
+      if(media===stream)media=null
+    }
+    function solicitarFin(r,stream){
       clearTimeout(fin)
-      if(rec?.state==='recording')rec.stop()
-      rec=null;media?.getTracks().forEach(t=>t.stop());media=null
+      try{if(r&&r.state!=='inactive')r.stop()}
+      finally{liberar(stream)}
+    }
+    function detenerCaptura(){
+      const r=rec,stream=media;rec=null
+      try{solicitarFin(r,stream)}catch{}
+    }
+    function limpiar(){
+      detenerCaptura()
       if(url)URL.revokeObjectURL(url);url=null
       ctx?.close().catch(()=>{});ctx=null
     }
@@ -62,13 +73,18 @@ export function crearSistema(api) {
     function cerrar(){
       activo=false;version++;limpiar();obs.disconnect()
       document.removeEventListener('visibilitychange',ocultar)
-      window.removeEventListener('pagehide',cerrar)
+      window.removeEventListener('pagehide',alSalir)
     }
-    function ocultar(){if(document.hidden){elegir(fav);nota.textContent='Sesión detenida por privacidad.'}}
+    function pausar(){elegir(fav);nota.textContent='Sesión detenida por privacidad.'}
+    function ocultar(){if(document.hidden)pausar()}
+    function alSalir(e){
+      if(e.persisted && q.isConnected && !tel.hidden)pausar()
+      else cerrar()
+    }
     const obs=new MutationObserver(()=>{if(!q.isConnected||tel.hidden)cerrar()})
     obs.observe(tel,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})
     document.addEventListener('visibilitychange',ocultar)
-    window.addEventListener('pagehide',cerrar)
+    window.addEventListener('pagehide',alSalir)
     function elegir(tipo){
       fav=tipo;const v=++version;limpiar();zona.replaceChildren()
       try{localStorage.setItem(clave,tipo)}catch{}
@@ -79,18 +95,32 @@ export function crearSistema(api) {
       }
       const video=tipo==='Video'
       const inicio=boton('Grabar hasta 30 s',async()=>{
+        if(inicio.disabled||!activo||v!==version||!q.isConnected||tel.hidden||document.hidden)return
         inicio.disabled=true
         try{
           if(!window.MediaRecorder)throw Error()
           const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{width:{ideal:640},height:{ideal:360}}:false})
-          if(!activo||v!==version||tel.hidden||document.hidden){stream.getTracks().forEach(t=>t.stop());return}
+          if(!activo||v!==version||!q.isConnected||tel.hidden||document.hidden){liberar(stream);return}
           media=stream
           const r=rec=new MediaRecorder(stream),partes=[]
           r.ondataavailable=e=>{if(e.data.size)partes.push(e.data)}
-          r.onstop=()=>{
-            stream.getTracks().forEach(t=>t.stop())
+          const fallo=()=>{
+            if(rec!==r)return
+            detenerCaptura()
             if(!activo||v!==version)return
-            clearTimeout(fin);stop.disabled=true;inicio.disabled=false
+            stop.disabled=true;inicio.disabled=false
+            nota.textContent='Grabación interrumpida. Revisa permisos y dispositivo.'
+          }
+          const terminar=()=>{
+            if(rec!==r)return
+            stop.disabled=true
+            try{solicitarFin(r,stream)}catch{fallo()}
+          }
+          r.onerror=fallo
+          r.onstop=()=>{
+            liberar(stream)
+            if(!activo||v!==version||rec!==r)return
+            rec=null;clearTimeout(fin);stop.disabled=true;inicio.disabled=false
             if(!partes.length){nota.textContent='No se capturó audio o video.';return}
             if(url)URL.revokeObjectURL(url)
             url=URL.createObjectURL(new Blob(partes,{type:r.mimeType}))
@@ -98,10 +128,15 @@ export function crearSistema(api) {
             nota.textContent='Guarda la toma antes de salir o grabar otra.'
           }
           r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
-          fin=setTimeout(()=>{if(r.state==='recording')r.stop()},30000)
+          fin=setTimeout(terminar,30000)
         }catch{if(v===version){limpiar();inicio.disabled=false;nota.textContent='Revisa permisos y compatibilidad de grabación.'}}
       })
-      const stop=boton('Detener',()=>{if(rec?.state==='recording')rec.stop()}),salida=el('div')
+      const stop=boton('Detener',()=>{
+        if(!rec)return
+        stop.disabled=true
+        try{solicitarFin(rec,media)}
+        catch{detenerCaptura();inicio.disabled=false;nota.textContent='Grabación interrumpida.'}
+      }),salida=el('div')
       stop.disabled=true;zona.append(inicio,stop,salida)
     }
     q.append(campo,boton('Abrir',()=>{
