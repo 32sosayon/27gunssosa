@@ -69,6 +69,7 @@ export function crearTelefonoMano32(T,J){
     const fin=e=>{if(e.pointerId===dedo){dedo=null;hasta=e.type==='pointerup'?performance.now()+250:0}};
     const win=el.ownerDocument.defaultView;
     for(const ev of ['pointerup','pointercancel'])win?.addEventListener(ev,fin,{passive:true,capture:true});
+    el.addEventListener('lostpointercapture',fin,{passive:true,capture:true});
     win?.addEventListener('blur',limpiarDedo);
     el.ownerDocument.addEventListener('visibilitychange',()=>{if(el.ownerDocument.hidden)limpiarDedo()});
   }
