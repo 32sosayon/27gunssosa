@@ -1,6 +1,6 @@
 // Música real del artista (reproductor oficial de YouTube), fondo del teléfono con logo y video, simulaciones anidadas y cámara.
 const AV = { 27: 'https://yt3.googleusercontent.com/MQjo2HzXznQCMNB2Hu6i-dRut68dGt0OwH3PCS2WD9M4RHn4og4oLTpISaXfTgx4LEdxnZ1mlg=s160-c-k-c0x00ffffff-no-rj', 509: 'https://yt3.googleusercontent.com/2oeUwmlF55JnFMWVerPs08NEsjRyTljj-2s6pbjv_eC_JBpU8GEQHAuXVNyKPVubBUoUYhBLoA=s160-c-k-c0x00ffffff-no-rj', 32: 'sosayon.png' }
-const IDS = { 27: ['rrcv00mMTlc', 'gz2aaO_aH34', 'V6EoCOzdzpQ', 'cAyEMwBxXKE', 'XzELbjPYtyo'], 509: ['6rE374t4N7A', 'iKqxeh79DGM', 'UJWhZvGrWWs', 'O-vhmHMKsgY', 'JWoAlVIVl_g'] }
+const IDS = { 27: ['rrcv00mMTlc', 'KAoPNMaJowE', 'b88Md27c_Zg', 'cAyEMwBxXKE', 'Ojhx0FXB4tE'], 509: ['6rE374t4N7A', 'iKqxeh79DGM', 'UJWhZvGrWWs', 'O-vhmHMKsgY', 'JWoAlVIVl_g'] }
 const yt = (id, extra) => `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1${extra}`
 const marco = (src, css) => Object.assign(document.createElement('iframe'), { src, allow: 'autoplay; encrypted-media', title: 'YouTube', style: css })
 let player = null
