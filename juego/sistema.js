@@ -299,11 +299,14 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
   if (!api.hogar) delete APPS.hogar32; if (!api.salud32) delete APPS.bienestar32; if (!api.cosmetica32) delete APPS.aspecto32
   const icono = (k, f) => el('button', { className: 'ico', type: 'button', onclick: f }, Object.assign(el('i', { st: 'background:' + APPS[k].c }), { innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>` }), APPS[k].n)
   const tel = el('section', { id: 'tel', hidden: true, 'aria-label': 'Teléfono' }), hora = el('span'), cont = el('div', { st: 'flex:1;min-height:0;display:flex;flex-direction:column' }); tel.append(el('div', { className: 'pant' }, el('div', { className: 'isla' }), el('div', { className: 'bar' }, hora, el('span', { textContent: '5G' })), cont, el('button', { className: 'cas', type: 'button', 'aria-label': 'Inicio', onclick: () => act ? inicio() : A.cerrar() }))); D.body.append(tel); let act = null, pc = null
+  const enfocarTelefono = control => { if (!tel.hidden) control?.focus({ preventScroll: true }) }
   const inicio = () => { if(act==='biblioteca')cerrarBib(); act = null; const g = el('div', { className: 'rej' }); for (const k in APPS) if (!APPS[k].pc && (k!=='concierto32'||api.concierto)) g.append(icono(k, () => app(k))); 
     if(api.concierto){const e=api.concierto.estado(),av=el('button',{type:'button',className:'avisoDirectoTel32',onclick:()=>{if(!api.concierto.entrar())app('concierto32')}},el('span',{textContent:e.activo?'Siete mareas · Volver al escenario':'Siete mareas · Unirme ahora'}),el('small',{textContent:e.movimiento,'data-directo32':'1'}));cont.replaceChildren(av,g)}
-    else cont.replaceChildren(g) }
+    else cont.replaceChildren(g)
+    enfocarTelefono(g.querySelector('button'))
+  }
   const llenar = (k, q) => { const re = () => { const y = q.scrollTop; q.replaceChildren(); APPS[k].f(q, re); q.scrollTop = y }; re() }
-  const app = k => { if (APPS[k].d) return APPS[k].f(); act = k; const q = el('div', { className: 'cue' }); cont.replaceChildren(el('div', { className: 'app' }, el('div', { className: 'cab' }, el('button', { type: 'button', textContent: '‹', 'aria-label': 'Volver', onclick: inicio }), APPS[k].n), q)); llenar(k, q) }
+  const app = k => { if (APPS[k].d) return APPS[k].f(); act = k; const q = el('div', { className: 'cue' }); cont.replaceChildren(el('div', { className: 'app' }, el('div', { className: 'cab' }, el('button', { type: 'button', textContent: '‹', 'aria-label': 'Volver', onclick: inicio }), APPS[k].n), q)); llenar(k, q); enfocarTelefono(cont.querySelector('.cab button')) }
   const reloj = () => { const t = api.horaTxt(); if(hora.textContent!==t)hora.textContent = t; const r = D.getElementById('pch'); if (r&&r.textContent!==t) r.textContent = t;
     if(!tel.hidden&&api.concierto){const e=api.concierto.estado(),n=cont.querySelector('[data-directo32]');if(n&&n.textContent!==e.movimiento)n.textContent=e.movimiento}
   }; setInterval(reloj, 1000)
