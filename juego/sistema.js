@@ -100,7 +100,9 @@ export function crearSistema(api) {
       const video=tipo==='Video'
       const inicio=boton('Grabar hasta 30 s',async()=>{
         if(inicio.disabled||!activo||v!==version||!q.isConnected||tel.hidden||document.hidden)return
-        const id=++intento;inicio.disabled=true
+        const id=++intento
+        inicio.disabled=true;stop.disabled=false
+        nota.textContent='Esperando permiso del navegador…'
         try{
           if(!window.MediaRecorder)throw Error()
           const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{width:{ideal:640},height:{ideal:360}}:false})
@@ -133,11 +135,17 @@ export function crearSistema(api) {
           }
           r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
           fin=setTimeout(terminar,30000)
-        }catch{if(activo&&v===version&&id===intento){detenerCaptura();inicio.disabled=false;nota.textContent='Revisa permisos y compatibilidad de grabación.'}}
+        }catch{if(activo&&v===version&&id===intento){detenerCaptura();stop.disabled=true;inicio.disabled=false;nota.textContent='Revisa permisos y compatibilidad de grabación.'}}
       })
       const stop=boton('Detener',()=>{
-        if(!rec)return
+        if(stop.disabled)return
         stop.disabled=true
+        if(!rec){
+          intento++
+          inicio.disabled=false
+          nota.textContent='Solicitud de grabación cancelada.'
+          return
+        }
         try{solicitarFin(rec,media)}
         catch{detenerCaptura();inicio.disabled=false;nota.textContent='Grabación interrumpida.'}
       }),salida=el('div')
