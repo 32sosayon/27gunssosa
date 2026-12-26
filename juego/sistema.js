@@ -57,11 +57,12 @@ export function crearSistema(api) {
     }
     function solicitarFin(r,stream){
       clearTimeout(fin)
+      if(r&&rec===r)finSolicitado=true
       try{if(r&&r.state!=='inactive')r.stop()}
       finally{liberar(stream)}
     }
     function detenerCaptura(){
-      const r=rec,stream=media;rec=null
+      const r=rec,stream=media;rec=null;finSolicitado=false
       try{solicitarFin(r,stream)}catch{}
     }
     function limpiar(){
@@ -69,7 +70,7 @@ export function crearSistema(api) {
       if(url)URL.revokeObjectURL(url);url=null
       ctx?.close().catch(()=>{});ctx=null
     }
-    let version=0,intento=0,restaurarControles=()=>{}
+    let version=0,intento=0,finSolicitado=false,restaurarControles=()=>{}
     function cerrar(){
       activo=false;version++;limpiar();obs.disconnect()
       document.removeEventListener('visibilitychange',ocultar)
@@ -77,7 +78,11 @@ export function crearSistema(api) {
     }
     function pausar(){
       // Nunca reanudar la captura automáticamente. Conservar solo la toma ya terminada en RAM.
-      intento++;detenerCaptura();restaurarControles()
+      intento++
+      // Una toma ya detenida puede entregar sus datos después de ocultar la página.
+      // Las pistas ya se cerraron al solicitar ese final.
+      if(!finSolicitado||rec?.state!=='inactive')detenerCaptura()
+      restaurarControles()
       nota.textContent=url?'Captura detenida por privacidad. Tu toma anterior sigue disponible.':'Sesión detenida por privacidad.'
     }
     function ocultar(){if(document.hidden)pausar()}
@@ -126,7 +131,7 @@ export function crearSistema(api) {
           r.onstop=()=>{
             liberar(stream)
             if(!activo||v!==version||rec!==r)return
-            rec=null;clearTimeout(fin);stop.disabled=true;inicio.disabled=false
+            rec=null;finSolicitado=false;clearTimeout(fin);stop.disabled=true;inicio.disabled=false
             if(!partes.length){nota.textContent='No se capturó audio o video.';return}
             if(url)URL.revokeObjectURL(url)
             url=URL.createObjectURL(new Blob(partes,{type:r.mimeType}))
@@ -150,7 +155,7 @@ export function crearSistema(api) {
         catch{detenerCaptura();inicio.disabled=false;nota.textContent='Grabación interrumpida.'}
       }),salida=el('div')
       restaurarControles=()=>{
-        inicio.disabled=false;stop.disabled=true
+        inicio.disabled=!!rec;stop.disabled=true
         salida.querySelector('audio,video')?.pause()
       }
       stop.disabled=true;zona.append(inicio,stop,salida)
