@@ -222,7 +222,11 @@ $('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
 $('resumeIA32').onclick=()=>control32.reanudar()
 $('stopIA32').onclick=()=>{control32.detener();window.speechSynthesis?.cancel()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){control32.pausar(true);window.speechSynthesis?.cancel()}})
-addEventListener('pagehide',()=>{control32.detener();window.speechSynthesis?.cancel()})
+addEventListener('pagehide',evento=>{
+ if(evento.persisted)control32.pausar(true)
+ else control32.detener()
+ window.speechSynthesis?.cancel()
+})
 if(new URLSearchParams(location.search).get('ia32')==='radio'){open(true);if(!own)$('play').click()}
 function chat(t){
  if(typeof t!=='string')return false
