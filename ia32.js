@@ -50,7 +50,15 @@ for(const evt of ['keydown','keyup','pointerdown','click','touchstart','wheel'])
 pet.onpointerdown=e=>{pet.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,host.offsetLeft,host.offsetTop];moved=false}
 pet.onpointermove=e=>{if(!drag)return;const [x,y,a,b]=drag,dx=e.clientX-x,dy=e.clientY-y;if(Math.hypot(dx,dy)>5)moved=true;if(moved)place(a+dx,b+dy)}
 pet.onpointerup=pet.onpointercancel=()=>{drag=null}
-function open(on){panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));align()}
+function open(on){
+ if(!on&&!panel.hidden){
+  control32.pausar()
+  window.speechSynthesis?.cancel()
+ }
+ panel.hidden=!on
+ pet.setAttribute('aria-expanded',String(on))
+ align()
+}
 pet.onclick=e=>{if(!moved||!e.detail)open(panel.hidden);moved=false}
 $('close').onclick=()=>open(false)
 $('voice').onclick=()=>{voice=!voice;$('voice').textContent=voice?'Silenciar':'Voz apagada';if(voice)say($('msg').textContent);else window.speechSynthesis?.cancel()}
