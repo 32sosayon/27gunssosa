@@ -149,6 +149,15 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   const siguiente=cola;cola=''
   publicar('listo','Qwen local listo')
   if(siguiente)ejecutar(siguiente)
+  else liberarAlQuedarInactivo()
+ }
+ function liberarAlQuedarInactivo(){
+  const actual=worker,turno=turnoTemporizador
+  temporizador=programar(()=>{
+   if(turno!==turnoTemporizador||worker!==actual||tarea)return
+   cerrarWorker()
+   publicar('inactivo','Qwen liberó memoria por inactividad. Puedes enviar otra pregunta.')
+  },120000)
  }
  function ejecutar(t){
   if(!worker){
