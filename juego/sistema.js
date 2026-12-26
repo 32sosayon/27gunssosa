@@ -114,6 +114,7 @@ export function crearSistema(api) {
           nota.textContent='Este navegador no admite grabación en Estudio IA32.'
           return
         }
+        salida.querySelector('audio,video')?.pause()
         const id=++intento
         inicio.disabled=true;stop.disabled=false
         nota.textContent='Esperando permiso del navegador…'
