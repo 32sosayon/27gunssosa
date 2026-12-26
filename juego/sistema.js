@@ -312,5 +312,18 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
   }; setInterval(reloj, 1000)
   function abrirPC() { if (pc) return; A.cerrar(); let z = 5, n = 0; const mon = el('div', { className: 'mon' }), ven = k => { if (APPS[k].d) return APPS[k].f(); const q = el('div', { className: 'cue' }), x = 330 + n % 5 * 34, y = 24 + n++ % 5 * 28, v = el('div', { className: 'ven' + (APPS[k].g ? ' g' : ''), st: `left:min(${x}px,max(0px,100vw - 600px));top:${y}px;z-index:${++z}` }), t = el('div', { className: 'tit' }, APPS[k].n, el('button', { type: 'button', textContent: '×', 'aria-label': 'Cerrar ventana', onclick: () => v.remove() })); v.onpointerdown = () => v.style.zIndex = ++z; t.onpointerdown = e => { if (e.target.tagName === 'BUTTON') return; const ox = e.clientX - v.offsetLeft, oy = e.clientY - v.offsetTop; t.setPointerCapture(e.pointerId); t.onpointermove = m => { v.style.left = Math.max(-200, m.clientX - ox) + 'px'; v.style.top = Math.max(0, m.clientY - oy) + 'px' } }; t.onpointerup = () => t.onpointermove = null; v.append(t, q); mon.append(v); llenar(k, q) }
     const es = el('div', { className: 'esc' }); for (const k in APPS) if (!APPS[k].d&&!APPS[k].interna) es.append(icono(k, () => ven(k))); mon.append(es, el('div', { className: 'tar' }, el('b', { textContent: SO }), el('span', { id: 'pch', st: 'margin-left:auto' }), el('button', { type: 'button', textContent: 'Levantarse', onclick: () => A.cerrar() }))); pc = el('section', { id: 'pcx', 'aria-label': 'Computador' }, mon); D.body.append(pc); D.exitPointerLock?.(); reloj(); api.pausa(true) }
-  const A = { get abierto() { return !tel.hidden || !!pc }, get telefonoAbierto() { return !tel.hidden }, telefono(k) { if (pc) return; if(!k&&api.concierto?.entradaAutomatica())return; D.exitPointerLock?.(); tel.hidden = false; reloj(); k ? app(k) : inicio(); api.pausa(true) }, cerrar() { const h = A.abierto; tel.hidden = true; if(act==='biblioteca')inicio(); pc?.remove(); pc = null; cerrarBib(); if (h) { D.activeElement?.blur?.(); api.pausa(false) } }, alternar() { A.abierto ? A.cerrar() : A.telefono() }, pc: abrirPC }
+  let focoAntesTelefono = null
+  const A = { get abierto() { return !tel.hidden || !!pc }, get telefonoAbierto() { return !tel.hidden }, telefono(k) { if (pc) return; if(!k&&api.concierto?.entradaAutomatica())return; if(tel.hidden)focoAntesTelefono = D.activeElement; D.exitPointerLock?.(); tel.hidden = false; reloj(); k ? app(k) : inicio(); api.pausa(true) }, cerrar() {
+    const h = A.abierto
+    const foco = D.activeElement
+    const devolverFoco = !tel.hidden && tel.contains(foco)
+    const anterior = focoAntesTelefono
+    focoAntesTelefono = null
+    tel.hidden = true
+    if(act==='biblioteca')inicio()
+    if(h && (devolverFoco || pc))foco?.blur?.()
+    pc?.remove(); pc = null; cerrarBib()
+    if(h)api.pausa(false)
+    if(devolverFoco && anterior?.isConnected && !tel.contains(anterior))anterior.focus?.({ preventScroll: true })
+  }, alternar() { A.abierto ? A.cerrar() : A.telefono() }, pc: abrirPC }
   return A }
