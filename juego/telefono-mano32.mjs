@@ -64,7 +64,7 @@ export function crearTelefonoMano32(T,J){
 #tel.manoTelefono32 .cue{padding-left:9px;padding-right:9px}
 `;
     el.ownerDocument.head.append(estilo);
-    el.addEventListener('pointerdown',e=>{if(dedo!==null||e.button!==0)return;dedo=e.pointerId;captar(e);hasta=performance.now()+250},{passive:true,capture:true});
+    el.addEventListener('pointerdown',e=>{if(!marcoPrev||dedo!==null||e.button!==0)return;dedo=e.pointerId;captar(e);hasta=performance.now()+250},{passive:true,capture:true});
     el.addEventListener('pointermove',e=>{if(dedo===e.pointerId)captar(e)},{passive:true,capture:true});
     const fin=e=>{if(e.pointerId===dedo){dedo=null;hasta=e.type==='pointerup'?performance.now()+250:0}};
     const win=el.ownerDocument.defaultView;
@@ -100,7 +100,10 @@ export function crearTelefonoMano32(T,J){
         for(const [prop,v] of [['x',k.x],['y',k.y],['w',k.ancho],['h',k.alto]])panel.style.setProperty('--tel-'+prop,v+'px');
         panel.style.setProperty('--tel-cols',k.ancho<205?'3':'4');
         panel.classList.add('manoTelefono32');
-      }else panel.classList.remove('manoTelefono32');
+      }else{
+        panel.classList.remove('manoTelefono32');
+        limpiarDedo();peso=0;
+      }
     }
     const k=marcoPrev;if(!k)return false;
     // La cámara mira el plano frontal del teléfono; el DOM coincide con el cristal.
@@ -121,7 +124,7 @@ export function crearTelefonoMano32(T,J){
   }
   const hombro=new T.Vector3(),codo=hombro.clone(),mano=hombro.clone(),objetivo=hombro.clone(),contacto=hombro.clone(),ajuste=hombro.clone(),avance=hombro.clone(),polo=hombro.clone(),tmp=hombro.clone(),local=hombro.clone(),qi=q.clone();
   function tocar(dt,apunta,dedos){
-    if(!g.visible||!panel||panel.hidden){peso=0;limpiarDedo();return}
+    if(!g.visible||!panel||panel.hidden||!marcoPrev){peso=0;limpiarDedo();return}
     const activo=dedo!==null||performance.now()<hasta;
     peso+=(Number(activo)-peso)*(-Math.expm1(-Math.min(.1,Math.max(0,dt))*(activo?20:12)));
     if(peso<.005)return;
