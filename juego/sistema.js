@@ -49,6 +49,7 @@ export function crearSistema(api) {
     let fav='Ritmos',url,media,rec,ctx,fin,activo=true
     try{const f=localStorage.getItem(clave);if(opciones.includes(f))fav=f}catch{}
     const nota=texto('Elige una herramienta o escribe qué quieres crear.')
+    nota.role='status'
     const campo=el('input',{placeholder:'Ej. grabar voz',maxLength:100})
     const zona=el('div')
     function liberar(stream){
@@ -105,11 +106,18 @@ export function crearSistema(api) {
       const video=tipo==='Video'
       const inicio=boton('Grabar hasta 30 s',async()=>{
         if(inicio.disabled||!activo||v!==version||!q.isConnected||tel.hidden||document.hidden)return
+        if(window.isSecureContext===false){
+          nota.textContent='Para grabar, abre Estudio IA32 desde una dirección HTTPS.'
+          return
+        }
+        if(!window.MediaRecorder||typeof navigator.mediaDevices?.getUserMedia!=='function'){
+          nota.textContent='Este navegador no admite grabación en Estudio IA32.'
+          return
+        }
         const id=++intento
         inicio.disabled=true;stop.disabled=false
         nota.textContent='Esperando permiso del navegador…'
         try{
-          if(!window.MediaRecorder)throw Error()
           const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{width:{ideal:640},height:{ideal:360}}:false})
           if(!activo||v!==version||id!==intento||!q.isConnected||tel.hidden||document.hidden){liberar(stream);return}
           media=stream
@@ -143,7 +151,23 @@ export function crearSistema(api) {
           }
           r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
           fin=setTimeout(terminar,30000)
-        }catch{if(activo&&v===version&&id===intento){detenerCaptura();stop.disabled=true;inicio.disabled=false;nota.textContent='Revisa permisos y compatibilidad de grabación.'}}
+        }catch(error){
+          if(!activo||v!==version||id!==intento)return
+          detenerCaptura();stop.disabled=true;inicio.disabled=false
+          switch(error?.name){
+            case 'NotAllowedError':
+              nota.textContent='Grabación no autorizada. Revisa los permisos de este sitio en el navegador.'
+              break
+            case 'NotFoundError':
+              nota.textContent=video?'No se encontró micrófono o cámara.':'No se encontró un micrófono.'
+              break
+            case 'NotReadableError':
+              nota.textContent='El dispositivo de captura no está disponible. Cierra otras apps que lo estén usando y reintenta.'
+              break
+            default:
+              nota.textContent='No se pudo iniciar la captura. Revisa la compatibilidad del navegador.'
+          }
+        }
       })
       const stop=boton('Detener',()=>{
         if(stop.disabled)return
