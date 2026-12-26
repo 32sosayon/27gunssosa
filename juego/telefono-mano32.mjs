@@ -91,7 +91,7 @@ export function crearTelefonoMano32(T,J){
     g.quaternion.copy(jq.multiply(q));g.position.copy(J.obj.worldToLocal(centro));g.visible=true;g.updateWorldMatrix(true,true);return true;
   }
   function vista(cam,r,renderizar){
-    if(!g.visible||!panel||panel.hidden){cerrarVista();return false}
+    if(!g.visible||!panel||panel.hidden||!r||![r.left,r.top,r.width,r.height].every(Number.isFinite)||r.width<=0||r.height<=0){cerrarVista();return false}
     const clave=[r.left,r.top,r.width,r.height].join('/');
     if(clave!==huella){
       marcoPrev=marcoTelefono32(r);huella=clave;
