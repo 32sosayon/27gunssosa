@@ -134,8 +134,11 @@ export function crearSistema(api) {
             rec=null;finSolicitado=false;clearTimeout(fin);stop.disabled=true;inicio.disabled=false
             if(!partes.length){nota.textContent='No se capturó audio o video.';return}
             if(url)URL.revokeObjectURL(url)
-            url=URL.createObjectURL(new Blob(partes,{type:r.mimeType}))
-            salida.replaceChildren(el(video?'video':'audio',{controls:true,src:url,st:'width:100%'}),el('a',{href:url,download:'IA32.'+(r.mimeType.includes('mp4')?'mp4':'webm'),textContent:'Guardar toma'}))
+            const mime=r.mimeType||partes[0].type||''
+            const formato=mime.split(';')[0].trim().toLowerCase()
+            const ext=({'audio/mp4':'m4a','video/mp4':'mp4','audio/ogg':'ogg','video/ogg':'ogv','audio/webm':'webm','video/webm':'webm','audio/wav':'wav','audio/mpeg':'mp3'})[formato]||'bin'
+            url=URL.createObjectURL(new Blob(partes,{type:mime}))
+            salida.replaceChildren(el(video?'video':'audio',{controls:true,src:url,st:'width:100%'}),el('a',{href:url,download:'IA32.'+ext,textContent:'Guardar toma'}))
             nota.textContent='Guarda la toma antes de salir o grabar otra.'
           }
           r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
