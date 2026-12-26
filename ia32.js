@@ -52,7 +52,9 @@ pet.onpointermove=e=>{if(!drag)return;const [x,y,a,b]=drag,dx=e.clientX-x,dy=e.c
 pet.onpointerup=pet.onpointercancel=()=>{drag=null}
 function open(on){
  if(!on&&!panel.hidden){
-  control32.pausar()
+  const estado=control32.estado()
+  if(estado.ocupado)control32.pausar()
+  else if(estado.puedePausar)control32.detener()
   window.speechSynthesis?.cancel()
  }
  panel.hidden=!on
