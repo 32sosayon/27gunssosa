@@ -615,7 +615,10 @@ document.addEventListener('visibilitychange',()=>{
    d.ctx.suspend().catch(()=>{})
  }else audioDirecto32(d)
 })
-addEventListener('pagehide',finDirecto32)
+addEventListener('pagehide',evento=>{
+ // Al volver desde el historial, el siguiente fotograma toma la fase UTC actual.
+ if(!evento.persisted)finDirecto32()
+})
 let apoyoVista32 = 0
 function apoyoCamara32(anterior,dt,vel,activo,aire){
   if (!activo) return 0
