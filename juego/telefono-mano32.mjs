@@ -5,8 +5,8 @@ export function marcoTelefono32(r) {
   if (!r || ![r.left,r.top,r.width,r.height].every(Number.isFinite)||r.width<=0||r.height<=0) return null;
   const alto=Math.min(660,r.height*.81,r.width*.84*ALTO/ANCHO);
   const ancho=alto*ANCHO/ALTO;
-  // En pantallas muy bajas se conserva el panel normal, con todos sus controles.
-  if(ancho<205)return null;
+  // Tres columnas de 44 px caben a partir de 160 px con sus márgenes.
+  if(ancho<160)return null;
   return {x:r.left+(r.width-ancho)/2,y:r.top+(r.height-alto)/2,
     ancho,alto,aspect:r.width/r.height,distancia:ALTO*r.height/(2*alto*Math.tan(FOV*Math.PI/360))};
 }
@@ -56,7 +56,7 @@ export function crearTelefonoMano32(T,J){
     estilo.textContent=`
 #tel.manoTelefono32{left:var(--tel-x);top:var(--tel-y);right:auto;bottom:auto;width:var(--tel-w);height:var(--tel-h);background:transparent;box-shadow:none;padding:0;border-radius:5%;transition:none!important;transform:none;overflow:hidden}
 #tel.manoTelefono32 .pant{border-radius:5%}
-#tel.manoTelefono32 .rej{grid-template-columns:repeat(4,minmax(0,1fr));padding:14px 8px;gap:12px 4px}
+#tel.manoTelefono32 .rej{grid-template-columns:repeat(var(--tel-cols,4),minmax(0,1fr));padding:14px 8px;gap:12px 4px}
 #tel.manoTelefono32 .ico{min-width:0;overflow-wrap:anywhere;font-size:10px}
 #tel.manoTelefono32 .ico i{width:min(100%,48px);height:44px}
 #tel.manoTelefono32 .bar{padding:8px 12px 5px}
@@ -98,6 +98,7 @@ export function crearTelefonoMano32(T,J){
       if(marcoPrev){
         const k=marcoPrev;
         for(const [prop,v] of [['x',k.x],['y',k.y],['w',k.ancho],['h',k.alto]])panel.style.setProperty('--tel-'+prop,v+'px');
+        panel.style.setProperty('--tel-cols',k.ancho<205?'3':'4');
         panel.classList.add('manoTelefono32');
       }else panel.classList.remove('manoTelefono32');
     }
