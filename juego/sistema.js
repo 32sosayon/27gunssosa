@@ -46,7 +46,7 @@ export function crearSistema(api) {
   function estudio32(q){
     const clave='estudio32:'+document.title
     const opciones=['Ritmos','Voz','Video']
-    let fav='Ritmos',url,media,rec,ctx,fin,activo=true
+    let fav='Ritmos',url,salidaToma,media,rec,ctx,fin,activo=true
     try{const f=localStorage.getItem(clave);if(opciones.includes(f))fav=f}catch{}
     const nota=texto('Elige una herramienta o escribe qué quieres crear.')
     nota.role='status'
@@ -67,9 +67,22 @@ export function crearSistema(api) {
       const r=rec,stream=media;rec=null;finSolicitado=false
       try{solicitarFin(r,stream)}catch{}
     }
+    function descartarToma(){
+      // Revocar la URL por sí solo no detiene un reproductor que ya cargó la toma.
+      const reproductor=salidaToma?.querySelector('audio,video')
+      if(reproductor){
+        reproductor.pause()
+        reproductor.removeAttribute('src')
+        reproductor.load()
+      }
+      salidaToma?.replaceChildren()
+      salidaToma=null
+      if(url)URL.revokeObjectURL(url)
+      url=null
+    }
     function limpiar(){
       detenerCaptura()
-      if(url)URL.revokeObjectURL(url);url=null
+      descartarToma()
       ctx?.close().catch(()=>{});ctx=null
     }
     let version=0,intento=0,finSolicitado=false,restaurarControles=()=>{}
@@ -147,11 +160,12 @@ export function crearSistema(api) {
             if(!activo||v!==version||rec!==r)return
             rec=null;finSolicitado=false;clearTimeout(fin);stop.disabled=true;inicio.disabled=false
             if(!partes.length){nota.textContent='No se capturó audio o video.';return}
-            if(url)URL.revokeObjectURL(url)
             const mime=r.mimeType||partes[0].type||''
             const formato=mime.split(';')[0].trim().toLowerCase()
             const ext=({'audio/mp4':'m4a','video/mp4':'mp4','audio/ogg':'ogg','video/ogg':'ogv','audio/webm':'webm','video/webm':'webm','audio/wav':'wav','audio/mpeg':'mp3'})[formato]||'bin'
-            url=URL.createObjectURL(new Blob(partes,{type:mime}))
+            const nuevaURL=URL.createObjectURL(new Blob(partes,{type:mime}))
+            descartarToma()
+            url=nuevaURL;salidaToma=salida
             salida.replaceChildren(el(video?'video':'audio',{controls:true,src:url,st:'width:100%'}),el('a',{href:url,download:'IA32.'+ext,textContent:'Guardar toma'}))
             nota.textContent='Guarda la toma antes de salir o grabar otra.'
           }
