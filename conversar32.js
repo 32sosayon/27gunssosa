@@ -28,7 +28,7 @@ input{min-width:0;flex:1;background:#171e31;cursor:text}
 #panel{width:min(405px,96vw);border-color:#71809270;background:#0e1220fa}
 #panel input{font-size:16px}
 #panel button{min-height:42px}
-${ventana32?'#panel{position:fixed;inset:0!important;margin:auto;width:min(100%,740px);height:100dvh;max-height:none;border:0;background:#090c17;border-radius:0;display:flex;flex-direction:column;gap:6px}#hilo32{max-height:none;flex:1;min-height:85px}#pet,#close,#panel>nav:not(#controlIA32),#panel>details,#list{display:none}#form{flex-wrap:nowrap}#msg{margin:0}#form input{border-radius:22px;background:#202636;padding:14px}#send{border-radius:24px;background:#bdfd62}#panel>button{flex-shrink:0}':''}
+${ventana32?'#panel{position:fixed;inset:0!important;margin:auto;width:min(100%,740px);height:100dvh;max-height:none;border:0;background:#090c17;border-radius:0;display:flex;flex-direction:column;gap:6px}#hilo32{max-height:none;flex:1;min-height:85px}#pet,#close,#panel>nav:not(#controlIA32):not(#barra32),#panel>details,#list{display:none}#form{flex-wrap:nowrap}#msg{margin:0}#form input{border-radius:22px;background:#202636;padding:14px}#send{border-radius:24px;background:#bdfd62}#panel>button{flex-shrink:0}':''}
 </style>
 <button id="pet" aria-label="Abrir IA 32, ${name}" aria-expanded="false"><svg viewBox="0 0 80 94" aria-hidden="true">
 <ellipse cx="40" cy="48" rx="37" ry="14" fill="none" stroke="${color}" stroke-width="2" transform="rotate(-22 40 48)"/>
@@ -427,6 +427,106 @@ function ayudaLocal32(texto){
   'Toca Detener para cerrar el motor local. Si dice Detener y borrar, también elimina la conversación. Para conservarla, usa Pausar.'
  ][a]
 }
+function montarHerramientas32(){
+ panel.querySelector('b').insertAdjacentHTML('afterend',`
+ <style>
+ #panel>nav#barra32:not(#controlIA32){display:flex;gap:5px;margin:0;flex-wrap:nowrap}
+ #barra32 button{flex:1;padding:6px 3px;font-size:13px;min-height:44px;background:#161e30;border:1px solid #303a4d}
+ #barra32 button:first-child{flex:1.5;color:var(--c)}
+ #barra32 button[aria-expanded=true]{border-color:var(--c)}
+ #panel #hilo32{min-height:64px}
+ #panel #controlIA32{margin:0}
+ #panel #form{margin:5px 0}
+ #util32{box-sizing:border-box;width:min(440px,94vw);max-height:88dvh;background:#111929;color:white;border:1px solid #3c4b65;border-radius:20px;padding:16px;overflow:auto;overflow-wrap:anywhere}
+ #util32::backdrop{background:#030610bd}
+ #util32 header,#util32 li{display:flex;align-items:center;gap:8px}
+ #util32 h2{font-size:18px;margin:0;flex:1}
+ #util32 [hidden]{display:none}
+ #util32 button{min-height:44px}
+ #util32 textarea{box-sizing:border-box;width:100%;background:#090e1b;color:white;padding:12px;border:1px solid #495975;border-radius:12px;font:16px monospace}
+ #util32 ul{list-style:none;padding:0}
+ #util32 li{border-bottom:1px solid #293348;padding:5px 0}
+ #util32 label{flex:1;display:flex;align-items:center;min-height:44px;gap:8px;min-width:0}
+ #util32 label input{flex:none;width:20px;height:20px;accent-color:var(--c)}
+ #util32 label:has(:checked){text-decoration:line-through;color:#abb6cd}
+ #util32 button[data-primary]{background:var(--c);color:#081225;font-weight:600}
+ @media(max-width:420px),(max-height:540px){#panel{padding:10px;gap:4px}#panel #controlIA32 button{padding:6px;font-size:13px}}
+ </style>
+ <nav id="barra32" aria-label="Herramientas del chat">
+ <button id="crear32">＋ Crear nuevo</button><button id="dot32">Tu Dot</button><button id="ada32">Ada</button>
+ </nav>
+ <dialog id="util32" aria-labelledby="titulo32">
+ <header><h2 id="titulo32"></h2><button id="salir32" aria-label="Cerrar panel">Cerrar</button></header>
+ <div id="nuevo32" hidden><p>Se detendrá la respuesta y se borrarán el chat y el borrador actuales. Tus tareas y el texto de Ada se conservan en esta pestaña.</p>
+ <button id="cancelar32">Cancelar</button> <button id="confirmar32" data-primary>Iniciar chat vacío</button></div>
+ <div id="tareas32" hidden><p>Organiza tus tareas aquí. Se conservan hasta recargar o cerrar la página.</p>
+ <form id="alta32"><input id="tarea32" aria-label="Nueva tarea" placeholder="Nueva tarea" maxlength="150" required><button data-primary>Añadir</button></form>
+ <small id="total32" role="status">Sin tareas</small><ul id="pendientes32"></ul></div>
+ <div id="editor32" hidden><p>Ada local · Revisa JSON sin ejecutar código ni enviar datos. El texto se pierde al recargar.</p>
+ <textarea id="json32" aria-label="JSON para revisar" rows="6" maxlength="16000" spellcheck="false" placeholder='{"escena": "Bahía 32"}'></textarea>
+ <nav><button id="revisar32" data-primary>Validar JSON</button><button id="limpiar32">Limpiar</button></nav>
+ <small id="resultado32" role="status"></small></div>
+ </dialog>`)
+ const dlg=$('util32'),opciones=[['crear32','nuevo32','Nuevo chat','cancelar32'],['dot32','tareas32','Tu Dot · Tareas locales','tarea32'],['ada32','editor32','Ada · JSON','json32']]
+ let origen,nuevo=false
+ for(const [id,seccion,titulo,foco] of opciones){
+  const btn=$(id)
+  btn.setAttribute('aria-haspopup','dialog')
+  btn.setAttribute('aria-controls','util32')
+  btn.setAttribute('aria-expanded','false')
+  btn.onclick=()=>{
+   origen=btn
+   for(const [,zona] of opciones)$(zona).hidden=zona!==seccion
+   $('titulo32').textContent=titulo
+   btn.setAttribute('aria-expanded','true')
+   dlg.showModal()
+   $(foco).focus()
+  }
+ }
+ dlg.onclose=()=>{
+  origen.setAttribute('aria-expanded','false')
+  if(nuevo)$('q').focus();else origen.focus()
+  nuevo=false
+ }
+ $('salir32').onclick=$('cancelar32').onclick=()=>dlg.close()
+ $('confirmar32').onclick=()=>{
+  $('stopIA32').click()
+  $('q').value='';$('msg').textContent='¿En qué te ayudo?'
+  origen.setAttribute('aria-expanded','false')
+  nuevo=true
+  dlg.close()
+ }
+ const lista=$('pendientes32'),campo=$('tarea32')
+ function contar(){
+  const n=lista.childElementCount
+  $('total32').textContent=n?lista.querySelectorAll('input:checked').length+' de '+n+' completadas':'Sin tareas'
+ }
+ $('alta32').onsubmit=e=>{
+  e.preventDefault()
+  const texto=campo.value.trim()
+  if(!texto)return
+  const li=document.createElement('li'),label=document.createElement('label'),check=document.createElement('input'),borrar=document.createElement('button')
+  check.type='checkbox';check.onchange=contar
+  label.append(check,texto)
+  borrar.textContent='Quitar';borrar.setAttribute('aria-label','Quitar '+texto)
+  borrar.onclick=()=>{li.remove();contar();campo.focus()}
+  li.append(label,borrar);lista.append(li);campo.value='';contar();campo.focus()
+ }
+ const json=$('json32'),resultado=$('resultado32')
+ json.oninput=()=>{resultado.textContent=''}
+ $('limpiar32').onclick=()=>{json.value='';json.oninput();json.focus()}
+ $('revisar32').onclick=()=>{
+  try{
+   const v=JSON.parse(json.value)
+   resultado.textContent='JSON válido · '+(Array.isArray(v)?v.length+' elementos':v===null?'null':typeof v==='object'?Object.keys(v).length+' claves':typeof v)
+  }catch(e){
+   const pos=/position (\d+)/.exec(e.message)
+   resultado.textContent='JSON inválido. '+(pos?'Revisa el carácter '+(Number(pos[1])+1)+'.':'Revisa comillas, comas y cierres.')
+   if(pos){json.focus();json.setSelectionRange(+pos[1],+pos[1]+1)}
+  }
+ }
+}
+
 const inicio32=document.querySelector('#overlay')
 if(inicio32&&document.getElementById('cosmos32')){
  const mostrar32=()=>{host.hidden=panel.hidden&&!inicio32.classList.contains('hidden')}
@@ -437,6 +537,7 @@ if(ventana32){
  $('msg').textContent='¿En qué te ayudo?'
  $('q').placeholder='Escribe a IA32'
  panel.querySelector('b').textContent='ChatGPT32 · Qwen local'
+ montarHerramientas32()
  host.style.inset='0';open(true)
 }
 document.addEventListener('ia32-talk',e=>chat(e.detail))
