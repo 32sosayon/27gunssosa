@@ -138,7 +138,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   return {estado,detalle,ocupado:ocupado(),precarga:!!tarea&&!tarea.t,cola:!!cola,
    puedeEnviar:estado!=='pausado'&&(!tarea||!tarea.t&&!cola),
    puedePreparar:!worker&&estado!=='pausado',
-   puedePausar:!!worker,puedeReanudar:estado==='pausado',puedeDetener:!!worker||estado==='pausado'}
+   puedePausar:!!worker,puedeReanudar:estado==='pausado',puedeDetener:!!worker||estado==='pausado',hayHistorial:historial.length>0}
  }
  function publicar(e,d){estado=e;detalle=d;actualizar(estadoActual())}
  function desarmar(){turnoTemporizador++;if(temporizador!==null){cancelar(temporizador);temporizador=null}}
@@ -222,9 +222,11 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   const x=pausa;pausa=null;cola=x.cola
   return ejecutar(x.t)
  }
- function detener(){
+ function detener(borrar=false){
+  const borrarHistorial=borrar&&historial.length>0
+  if(borrarHistorial)historial=[]
   cerrarWorker();tarea=null;cola='';pausa=null
-  publicar('detenido','Qwen detenido. Carga o envía una nueva pregunta para volver a iniciarlo.')
+  publicar('detenido',borrarHistorial?'Historial borrado en esta pestaña.':'Qwen detenido. Carga o envía una nueva pregunta para volver a iniciarlo.')
   return true
  }
  actualizar(estadoActual())
@@ -247,7 +249,11 @@ const control32=crearControlIA32({
   $('model').textContent=e.estado==='listo'?'Qwen listo':'Preparar Qwen'
   $('pauseIA32').disabled=!e.puedePausar
   $('resumeIA32').disabled=!e.puedeReanudar
-  $('stopIA32').disabled=!e.puedeDetener
+  // Liberar el trabajador por inactividad conserva la conversación en RAM.
+  const stop=$('stopIA32')
+  stop.disabled=!e.puedeDetener&&!e.hayHistorial
+  const etiqueta=e.hayHistorial?(e.puedeDetener?'Detener y borrar':'Borrar historial'):'Detener'
+  if(stop.textContent!==etiqueta)stop.textContent=etiqueta
  },
  responder:say,
  recuperar:t=>{if(!$('q').value)$('q').value=t}
@@ -255,7 +261,11 @@ const control32=crearControlIA32({
 $('model').onclick=()=>control32.preparar()
 $('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
 $('resumeIA32').onclick=()=>control32.reanudar()
-$('stopIA32').onclick=()=>{control32.detener();window.speechSynthesis?.cancel()}
+$('stopIA32').onclick=()=>{
+ if(control32.estado().hayHistorial)$('msg').textContent=''
+ control32.detener(true)
+ window.speechSynthesis?.cancel()
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){control32.pausar(true);window.speechSynthesis?.cancel()}})
 addEventListener('pagehide',evento=>{
  if(evento.persisted)control32.pausar(true)
