@@ -1,14 +1,26 @@
-let model
-self.onmessage=async({data:{t,artist,history}})=>{
+let model,device
+async function elegir(){
+ // La detección puede quedar pendiente. Una respuesta tardía no cambia la sesión.
+ let reloj
  try{
- if(!model){
+  const gpu=self.navigator?.gpu
+  if(!gpu?.requestAdapter)return 'wasm'
+  const a=await Promise.race([
+   gpu.requestAdapter(),
+   new Promise(resolve=>{reloj=setTimeout(()=>resolve(null),2500)})
+  ])
+  if(a&&!a.isFallbackAdapter&&!a.info?.isFallbackAdapter)return 'webgpu'
+ }catch{}finally{if(reloj!==undefined)clearTimeout(reloj)}
+ return 'wasm'
+}
+async function cargar(device){
  const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2')
  env.allowLocalModels=false
  env.useBrowserCache=true
  env.backends.onnx.wasm.numThreads=1
  // Si falta el tamaño total, solo los bytes nuevos renuevan el plazo de IA32.
  const avances=new Map()
- model=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{device:'wasm',dtype:'q4',progress_callback:p=>{
+ return pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{device,dtype:'q4',progress_callback:p=>{
  if(p.status!=='progress')return
  const bytes=Number.isFinite(p.loaded)&&p.loaded>0?p.loaded:0
  const porcentaje=Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=100?Math.round(p.progress):null
@@ -27,9 +39,26 @@ self.onmessage=async({data:{t,artist,history}})=>{
  postMessage({status:p.file+' · '+avance})
  }})
  }
- if(!t)return postMessage({answer:''})
+self.onmessage=async({data:{t,artist,history}})=>{
+ try{
+ device??=await elegir()
+ for(;;){
+ try{
+ if(!model){
+  postMessage({status:device==='webgpu'?'Probando WebGPU…':'Cargando en CPU…'})
+  model=await cargar(device)
+ }
+ if(!t)return postMessage({answer:'',device})
  const messages=[{role:'system',content:'Eres IA 32 en la página de '+artist+'. Conversa en español sobre cualquier tema. Responde breve. No inventes noticias ni fechas.'},...history,{role:'user',content:t}]
  const [out]=await model(messages,{max_new_tokens:100,do_sample:false})
- postMessage({answer:out.generated_text.at(-1).content})
+ return postMessage({answer:out.generated_text.at(-1).content,device})
+ }catch(err){
+  if(device!=='webgpu')throw err
+  device='wasm'
+  try{await model?.dispose?.()}catch{}
+  model=null
+  postMessage({status:'WebGPU no disponible. Reintentando en CPU…'})
+ }
+ }
  }catch{postMessage({error:true})}
 }
