@@ -47,9 +47,23 @@ function place(x,y){
 function align(){const r=host.getBoundingClientRect();place(r.left,r.top)}
 new ResizeObserver(align).observe(panel);addEventListener('resize',align)
 for(const evt of ['keydown','keyup','pointerdown','click','touchstart','wheel'])host.addEventListener(evt,e=>e.stopPropagation())
-pet.onpointerdown=e=>{pet.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,host.offsetLeft,host.offsetTop];moved=false}
-pet.onpointermove=e=>{if(!drag)return;const [x,y,a,b]=drag,dx=e.clientX-x,dy=e.clientY-y;if(Math.hypot(dx,dy)>5)moved=true;if(moved)place(a+dx,b+dy)}
-pet.onpointerup=pet.onpointercancel=()=>{drag=null}
+// Solo el puntero que inició el arrastre puede mover la mascota o soltarla.
+pet.onpointerdown=e=>{
+ if(drag||e.button!==0)return
+ moved=false
+ try{pet.setPointerCapture(e.pointerId)}catch{return}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:host.offsetLeft,top:host.offsetTop}
+}
+pet.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(Math.hypot(dx,dy)>5)moved=true
+ if(moved)place(drag.left+dx,drag.top+dy)
+}
+pet.onpointerup=e=>{if(drag?.id===e.pointerId)drag=null}
+pet.onpointercancel=pet.onlostpointercapture=e=>{
+ if(drag&&drag.id===e.pointerId){drag=null;moved=true}
+}
 function open(on){
  if(!on&&!panel.hidden){
   const estado=control32.estado()
@@ -61,7 +75,7 @@ function open(on){
  pet.setAttribute('aria-expanded',String(on))
  align()
 }
-pet.onclick=e=>{if(!moved||!e.detail)open(panel.hidden);moved=false}
+pet.onclick=e=>{if(e.detail&&drag)return;if(!moved||!e.detail)open(panel.hidden);moved=false}
 $('close').onclick=()=>open(false)
 $('voice').onclick=()=>{voice=!voice;$('voice').textContent=voice?'Silenciar':'Voz apagada';if(voice)say($('msg').textContent);else window.speechSynthesis?.cancel()}
 function play(c){
