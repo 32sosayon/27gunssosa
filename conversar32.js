@@ -210,7 +210,7 @@ $('copy32').onclick=async()=>{
  catch{$('result32').textContent=text}
 }
 // Control local por trabajador. Pausar libera el Worker y conserva la pregunta en RAM.
-function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,recuperar,programar=setTimeout,cancelar=clearTimeout}){
+function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,recuperar,estaOculta=()=>false,programar=setTimeout,cancelar=clearTimeout}){
  let estado='inactivo',detalle='Qwen local · carga bajo solicitud.',worker=null,tarea=null,cola='',pausa=null,temporizador=null,turnoTemporizador=0,autorizado=false,historial=[]
  // Solo en memoria del controlador. Mantener tres turnos recientes
  // y rescatar como máximo una pareja anterior por coincidencia léxica.
@@ -259,6 +259,8 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
  }
  function recibir(actual,data){
   if(actual!==worker||!tarea)return
+  // El mensaje del worker puede llegar antes que visibilitychange.
+  if(estaOculta())return pausar(true)
   if(!data||data.error)return error()
   if(typeof data.status==='string'){
    vigilar();publicar(tarea.t?'generando':'preparando',(cola?'Pregunta en espera · ':'')+data.status.slice(0,180));return
@@ -286,7 +288,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
  }
  function ejecutar(t){
   if(!worker){
-   if(!autorizado){if(!permitir())return false;autorizado=true}
+   if(!autorizado){if(!permitir()||estaOculta())return false;autorizado=true}
    try{
     const actual=crearWorker();worker=actual
     actual.onmessage=e=>recibir(actual,e.data)
@@ -301,7 +303,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   return true
  }
  function enviar(t){
-  if(typeof t!=='string')return false
+  if(estaOculta()||typeof t!=='string')return false
   t=t.trim().slice(0,350);if(!t)return false
   if(estado==='pausado')return false
   if(tarea){
@@ -310,7 +312,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   }
   return ejecutar(t)
  }
- function preparar(){return !worker&&estado!=='pausado'&&ejecutar('')}
+ function preparar(){return !estaOculta()&&!worker&&estado!=='pausado'&&ejecutar('')}
  function pausar(oculta=false){
   if(!worker)return false
   if(oculta&&!tarea)return detener()
@@ -319,7 +321,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
   return true
  }
  function reanudar(){
-  if(estado!=='pausado'||!pausa)return false
+  if(estaOculta()||estado!=='pausado'||!pausa)return false
   const x=pausa;pausa=null;cola=x.cola
   return ejecutar(x.t)
  }
@@ -336,6 +338,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
 
 const control32=crearControlIA32({
  artista:artist,
+ estaOculta:()=>document.hidden,
  crearWorker:()=>new Worker('./ia32-chat.js',{type:'module'}),
  permitir:()=>{
   if(typeof Worker!=='function'){status.textContent='Este navegador no admite IA local mediante Worker.';return false}
@@ -376,7 +379,7 @@ addEventListener('pagehide',evento=>{
 })
 if(new URLSearchParams(location.search).get('ia32')==='radio'){open(true);if(!own)$('play').click()}
 function chat(t){
- if(typeof t!=='string')return false
+ if(document.hidden||typeof t!=='string')return false
  t=t.trim().slice(0,350);if(!t)return false
  open(true)
  if(!ventana32&&/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return true}
