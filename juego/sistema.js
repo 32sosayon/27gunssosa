@@ -53,7 +53,7 @@ export function crearSistema(api) {
     const campo=el('input',{placeholder:'Ej. grabar voz',maxLength:100})
     const zona=el('div')
     function liberar(stream){
-      stream?.getTracks().forEach(t=>t.stop())
+      stream?.getTracks().forEach(t=>{t.onended=null;t.stop()})
       if(media===stream)media=null
     }
     function solicitarFin(r,stream){
@@ -137,6 +137,10 @@ export function crearSistema(api) {
             stop.disabled=true
             try{solicitarFin(r,stream)}catch{fallo()}
           }
+          // Si el sistema revoca una pista, cerrar también la otra sin reemplazar la toma anterior.
+          const pistas=stream.getTracks()
+          if(pistas.some(t=>t.readyState==='ended')){fallo();return}
+          for(const pista of pistas)pista.onended=()=>{if(!finSolicitado)fallo()}
           r.onerror=fallo
           r.onstop=()=>{
             liberar(stream)
