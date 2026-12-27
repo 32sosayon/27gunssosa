@@ -71,7 +71,7 @@ function entorno({consentimiento=true,fallarPublicacion=false,fallarCreacion=fal
 }
 assert.ok(!codigo.includes('requestIdleCallback(preparar32'))
 assert.match(codigo,/document.addEventListener\('visibilitychange',\(\)=>\{if\(document.hidden\)\{control32.pausar\(true\)/)
-assert.match(codigo,/addEventListener\('pagehide',\(\)=>\{control32.detener\(\)/)
+assert.match(codigo,/addEventListener\('pagehide',evento=>\{\s*if\(evento\.persisted\)control32\.pausar\(true\)\s*else control32\.detener\(\)/)
 assert.match(codigo,/if\(typeof t!=='string'\)return false/)
 console.log('OK: arranque voluntario, pausa/reanudación con cola, cierre del Worker, respuestas tardías descartadas, historial, detención, rechazo de descarga, error y timeout.')
 // Ejecutar el script público entero con DOM mínimo para probar el cableado de los botones.
@@ -98,6 +98,6 @@ console.log('OK: arranque voluntario, pausa/reanudación con cola, cierre del Wo
  document.hidden=true;evDoc.visibilitychange();assert.ok(workers[1].terminated)
  assert.ok(!n('stopIA32').disabled);n('stopIA32').onclick();assert.ok(n('resumeIA32').disabled)
  assert.equal(workers.length,2)
- evWindow.pagehide()
+ evWindow.pagehide({persisted:false})
  console.log('OK: inicialización del widget, formulario, botones y ocultación de pestaña ejecutados con DOM simulado.')
 }

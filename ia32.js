@@ -3,7 +3,7 @@ const artist=document.currentScript.dataset.artist, own=artist==='32sosayon'
 const [tag,color,name]=own?['32','#65f4ff','Órbita']:artist==='27gunssosa'?['27','#ffc468','Chispa']:['509','#dd99ff','Eco']
 const clips=[...document.querySelectorAll('[data-clip]')]
 const host=document.createElement('div')
-host.style.cssText='position:fixed;z-index:2147483600;bottom:16%;right:14px;pointer-events:auto'
+host.style.cssText='position:fixed;z-index:2147483600;bottom:14px;left:12px;pointer-events:auto' // a la izquierda: a la derecha ya vive la mascota del artista
 document.body.append(host)
 const root=host.attachShadow({mode:'open'}), $=id=>root.getElementById(id)
 root.innerHTML=`<style>

@@ -1,4 +1,7 @@
+import { extras as extras32 } from './extra32.mjs'
+import { CATALOGO as AUTOS32, tengo } from './autos32.mjs'
 import {tarjetasRed32} from './redes-telefono32.mjs'
+import { sumarApps } from './apps32.mjs'
 // Telefono y computador del juego. Las mismas aplicaciones sirven en los dos.
 const CATALOGO=Object.freeze([Object.freeze({id:'serp',nombre:'Serpiente',tipo:'Integrado · sin descarga'})]);
 export function bibliotecaTelefono(so,storage){
@@ -19,17 +22,17 @@ export function crearSistema(api) {
   const D = document, el = (t, p = {}, ...h) => { const e = D.createElement(t); for (const k in p) k === 'st' ? e.style.cssText = p[k] : k.startsWith('on') ? e[k] = p[k] : k in e ? e[k] = p[k] : e.setAttribute(k, p[k]); e.append(...h.filter(x => x != null)); return e }
   D.head.append(el('style', { textContent: `
   #tel{position:fixed;right:max(18px,4vw);bottom:18px;width:min(312px,calc(100vw - 24px));height:min(640px,calc(100vh - 36px));background:#050608;border-radius:44px;padding:11px;box-sizing:border-box;box-shadow:0 0 0 2px #3a3d44,0 30px 80px #000c;z-index:20;transition:transform .35s cubic-bezier(.2,.9,.3,1);font:15px/1.4 system-ui,sans-serif;color:#f4f5f7}
-  #tel[hidden]{display:block!important;transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .3s,visibility 0s .3s}
+  #tel[hidden]{display:block!important;transform:translateY(calc(100% + 60px));visibility:hidden;pointer-events:none;transition:transform .3s,visibility 0s .3s}
   .pant{height:100%;border-radius:34px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(170deg,#1d2b53,#7e2553 55%,#f2915a);position:relative}.bar{display:flex;justify-content:space-between;padding:10px 24px 6px;font-weight:650;font-size:13px}.isla{position:absolute;top:9px;left:50%;width:78px;height:22px;margin-left:-39px;background:#000;border-radius:14px}
   .rej{overflow:auto;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;padding:22px 16px}.ico{all:unset;cursor:pointer;display:grid;justify-items:center;gap:5px;font-size:11.5px;text-align:center}.ico i{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:800 21px system-ui;color:#fff;box-shadow:0 4px 10px #0004}.ico svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ico:focus-visible i{outline:3px solid #fff}
   .app{flex:1;min-height:0;display:flex;flex-direction:column;background:#0f1115}.cab{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;font-weight:700;font-size:17px}.cue{flex:1;min-height:0;overflow:auto;padding:0 14px 18px;display:grid;gap:10px;align-content:start}
-  .cue button,.cab button,.cue .b{font:600 14px system-ui;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:#23262e;color:#f4f5f7;cursor:pointer;text-align:left}.cue button[aria-pressed=true]{background:#ffba78;color:#1c0d04}.cue input,.cue textarea{font:16px system-ui;width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid #3a3e48;background:#181b21;color:#fff}.cue p{margin:0}.gr{font-size:44px;font-weight:250;line-height:1.1}.mut{color:#a9afbb;font-size:12.5px}.fil{display:flex;gap:8px;flex-wrap:wrap}.fil>*{flex:1 1 auto}.cue canvas,.cue img{position:static!important;width:100%!important;height:auto!important;border-radius:14px;display:block;background:#14171d}
-  .avisoDirectoTel32{flex:0 0 auto;margin:8px 12px 3px;padding:9px 12px;min-height:44px;border:1px solid #bca5ff70;border-radius:12px;color:#f9f5ff;background:#35245ee8;text-align:left;cursor:pointer;display:grid;gap:2px;font:650 12px system-ui}.avisoDirectoTel32 small{font:400 11px system-ui;color:#d6c8ff}
+  .cue button,.cab button,.cue .b{font:600 14px system-ui;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:#23262e;color:#f4f5f7;cursor:pointer;text-align:left}.cue button[aria-pressed=true]{background:#ffba78;color:#1c0d04}.cue input,.cue textarea{font:16px system-ui;width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid #3a3e48;background:#181b21;color:#fff}.cue p{margin:0}.gr{font-size:44px;font-weight:250;line-height:1.1}.mut{color:#a9afbb;font-size:12.5px}.fil{display:flex;gap:8px;flex-wrap:wrap}.fil>*{flex:1 1 auto;min-width:0;max-width:100%;white-space:normal}.cue canvas,.cue img{position:static!important;width:100%!important;height:auto!important;border-radius:14px;display:block;background:#14171d}
   .cas{height:26px;display:grid;place-items:center;background:#0000;border:0;cursor:pointer;width:100%}.cas:before{content:"";width:110px;height:5px;border-radius:3px;background:#ffffffc8}
   #pcx{position:fixed;inset:0;z-index:19;background:#030406;display:grid;place-items:center;font:14px/1.4 system-ui,sans-serif;color:#eef0f4}#pcx .mon{position:relative;width:min(1500px,100vw);height:min(860px,100vh);overflow:hidden;background:radial-gradient(circle at 70% 20%,#5a2a6b,#131a3a 55%,#070a16)}#pcx .esc{position:absolute;inset:0 0 50px;padding:18px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,92px);grid-auto-columns:92px;gap:8px;align-content:start}
   #pcx .tar{position:absolute;left:0;right:0;bottom:0;height:50px;background:#0b0e18e8;display:flex;align-items:center;gap:8px;padding:0 12px}#pcx .tar button{font:600 13px system-ui;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:#ffffff14;color:#fff;cursor:pointer}#pcx .ven{position:absolute;width:min(560px,94vw);height:min(500px,74vh);background:#0f1115;border:1px solid #333845;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 20px 60px #000a;overflow:hidden}#pcx .ven.g{width:min(1100px,96vw);height:min(700px,84vh)}#pcx .tit{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 14px;background:#1a1e28;cursor:move;touch-action:none;font-weight:650}#pcx .tit button{all:unset;cursor:pointer;width:40px;height:34px;text-align:center;font-size:18px}#pcx .ven .cue{padding-top:12px}#pcx iframe{border:0;width:100%;height:100%;background:#fff}
+  #tel[data-vista=compacta]{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:min(220px,48vw);height:min(430px,55vh);padding:5px;border-radius:22px;box-shadow:0 0 0 1px #3a3d44,0 8px 22px #0007;font-size:14px}#tel[data-vista=compacta] .pant{border-radius:17px}#tel[data-vista=compacta] .isla{display:none}#tel[data-vista=compacta] .bar{padding:2px 5px;align-items:center;gap:4px}#tel .vista32{min-width:44px;min-height:44px;font:600 18px system-ui;color:#fff;background:#182236a8;border:1px solid #8e99ac99;border-radius:10px;cursor:pointer}#tel[data-vista=compacta] .rej{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 3px;padding:6px 4px;overscroll-behavior:contain;touch-action:pan-y}#tel[data-vista=compacta] .ico{font-size:11px;min-width:0;overflow-wrap:anywhere}#tel[data-vista=compacta] .ico i{width:44px;height:44px;border-radius:11px}#tel[data-vista=compacta] .ico svg{width:25px;height:25px}#tel[data-vista=compacta] .cab{font-size:14px;padding:3px;gap:3px;overflow-wrap:anywhere}#tel[data-vista=compacta] .cue{padding:3px 6px 10px;gap:6px;overflow-wrap:anywhere;overscroll-behavior:contain;touch-action:pan-y}#tel[data-vista=compacta] .cue button,#tel[data-vista=compacta] .cab button,#tel[data-vista=compacta] .cue .b{font-size:13px;padding:6px;min-width:44px}#tel .cab button,#tel .cas{min-height:44px;min-width:44px}#tel[data-vista=compacta] .cas{min-height:44px}#tel[data-vista=compacta] .cas:before{width:65px}#tel[data-vista=compacta] .gr{font-size:26px}@media(max-height:500px){#tel[data-vista=compacta]{height:min(330px,calc(100vh - 16px))}}
   @media(prefers-reduced-motion:reduce){#tel{transition:none}}` + (TE.css || '') }))
-  const SVG = { estudio32:'<path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/>', concierto32:'<path d="M3 20V4m18 16V4M6 16l3-8 3 11 3-11 3 8"/><path d="M2 21h20"/>',youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', cohete: '<path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 13l-3 4 3-.5M16 13l3 4-3-.5M10.500 18l1.500 3 1.500-3"/><circle cx="12" cy="9.500" r="1.500"/>', trucos: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', armas: '<path d="M3 8h15v4h-7l-1 3H8l-2 4H3l2-6H3z"/>', autos: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', mar: '<path d="M3 9c3-3 5 2 8-1s5 2 10-1M3 14c3-3 5 2 8-1s5 2 10-1M3 19c3-3 5 2 8-1s5 2 10-1"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
+  const SVG = { youtube:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9v6l5-3z"/>',instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',tiktok:'<path d="M14 4v11a4 4 0 1 1-4-4m4-7c1 4 3 5 6 5"/>', clip: '<path d="M3 8h18v12H3zM3 8l3-4h3L6 8m6 0 3-4h3l-3 4"/>', coleccion: '<path d="M3 16v-3l3-6h12l3 6v3H3zM5 13h14M7 16v3M17 16v3"/>', mods: '<path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"/>', realismo: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>', clima: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>', foto: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.500"/>', radio: '<path d="M4 9h16v10H4zM7 9l9-5"/><circle cx="9" cy="14" r="2.500"/><path d="M14 13h3M14 16h3"/>', ropa: '<path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>', globo: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>', auto: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', nota: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', aj: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', casa: '<path d="m3 11 9-7 9 7M6 9v11h12V9"/>', term: '<path d="m5 7 5 5-5 5M12 18h7"/>', web: '<path d="M3 5h18v14H3zM3 9h18"/>', cohete: '<path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 13l-3 4 3-.5M16 13l3 4-3-.5M10.500 18l1.500 3 1.500-3"/><circle cx="12" cy="9.500" r="1.500"/>', trucos: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>', armas: '<path d="M3 8h15v4h-7l-1 3H8l-2 4H3l2-6H3z"/>', autos: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.500" cy="16.500" r="1.800"/><circle cx="16.500" cy="16.500" r="1.800"/>', mar: '<path d="M3 9c3-3 5 2 8-1s5 2 10-1M3 14c3-3 5 2 8-1s5 2 10-1M3 19c3-3 5 2 8-1s5 2 10-1"/>', serp: '<path d="M5 18h9a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h9"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>' }
   const texto = (t, c = '') => el('p', { className: c, textContent: t }), boton = (t, f, p) => { const b = el('button', { type: 'button', textContent: t, onclick: f }); if (p != null) b.setAttribute('aria-pressed', p); return b }
   SVG.bienestar32='<path d="M12 20S3 15 3 8a4 4 0 0 1 9-1 4 4 0 0 1 9 1c0 7-9 12-9 12zM7 12h3l1-2 2 4 1-2h3"/>';SVG.aspecto32='<path d="M6 5h12v14H6zM9 8h6M9 12h6M9 16h6"/>';SVG.portadas32='<path d="M3 4h18v16H3zM3 16l6-6 4 4 3-2 5 5"/>'; SVG.guia='<path d="M4 5h16v13H8l-4 3zM8 9h8M8 13h5"/>'; SVG.biblioteca='<path d="M4 6h16v13H4zM8 10h8M8 14h8M4 3h16"/>';
   function mostrarRed32(red,q){
@@ -43,178 +46,7 @@ export function crearSistema(api) {
   }
   let vistaSalud32=0;
   SVG.hogar32='<path d="M3 11l9-7 9 7M6 10v10h12V10M12 20v-6M14 12c4-4 5 0 3 2-2 1-3 0-3-2"/>';
-  function estudio32(q){
-    const clave='estudio32:'+document.title
-    const opciones=['Ritmos','Voz','Video']
-    let fav='Ritmos',url,media,rec,ctx,fin,activo=true
-    try{const f=localStorage.getItem(clave);if(opciones.includes(f))fav=f}catch{}
-    const nota=texto('Elige una herramienta o escribe qué quieres crear.')
-    nota.role='status'
-    const campo=el('input',{placeholder:'Ej. grabar voz',maxLength:100})
-    const zona=el('div')
-    function liberar(stream){
-      stream?.getTracks().forEach(t=>{t.onended=null;t.stop()})
-      if(media===stream)media=null
-    }
-    function solicitarFin(r,stream){
-      clearTimeout(fin)
-      if(r&&rec===r)finSolicitado=true
-      try{if(r&&r.state!=='inactive')r.stop()}
-      finally{liberar(stream)}
-      if(r&&rec===r)fin=setTimeout(()=>{if(rec===r)r.onerror()},5000)
-    }
-    function detenerCaptura(){
-      const r=rec,stream=media;rec=null;finSolicitado=false
-      try{solicitarFin(r,stream)}catch{}
-    }
-    function limpiar(){
-      detenerCaptura()
-      if(url)URL.revokeObjectURL(url);url=null
-      ctx?.close().catch(()=>{});ctx=null
-    }
-    let version=0,intento=0,finSolicitado=false,restaurarControles=()=>{}
-    function cerrar(){
-      activo=false;version++;limpiar();obs.disconnect()
-      document.removeEventListener('visibilitychange',ocultar)
-      window.removeEventListener('pagehide',alSalir)
-    }
-    function pausar(){
-      // Nunca reanudar la captura automáticamente. Conservar solo la toma ya terminada en RAM.
-      intento++
-      // Una toma ya detenida puede entregar sus datos después de ocultar la página.
-      // Las pistas ya se cerraron al solicitar ese final.
-      if(!finSolicitado||rec?.state!=='inactive')detenerCaptura()
-      restaurarControles()
-      nota.textContent=url?'Captura detenida por privacidad. Tu toma anterior sigue disponible.':'Sesión detenida por privacidad.'
-    }
-    function ocultar(){if(document.hidden)pausar()}
-    function alSalir(e){
-      if(e.persisted && q.isConnected && !tel.hidden)pausar()
-      else cerrar()
-    }
-    const obs=new MutationObserver(()=>{if(!q.isConnected||tel.hidden)cerrar()})
-    obs.observe(tel,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})
-    document.addEventListener('visibilitychange',ocultar)
-    window.addEventListener('pagehide',alSalir)
-    function elegir(tipo){
-      fav=tipo;const v=++version;limpiar();restaurarControles=()=>{};zona.replaceChildren()
-      try{localStorage.setItem(clave,tipo)}catch{}
-      nota.textContent=tipo+' · Se abrirá primero la próxima vez.'
-      if(tipo==='Ritmos'){
-        zona.append(texto('Sin ritmos de sustitución. Abre Radio para elegir una grabación autorizada.'));
-        return
-      }
-      const video=tipo==='Video'
-      const inicio=boton('Grabar hasta 30 s',async()=>{
-        if(inicio.disabled||!activo||v!==version||!q.isConnected||tel.hidden||document.hidden)return
-        if(window.isSecureContext===false){
-          nota.textContent='Para grabar, abre Estudio IA32 desde una dirección HTTPS.'
-          return
-        }
-        if(!window.MediaRecorder||typeof navigator.mediaDevices?.getUserMedia!=='function'){
-          nota.textContent='Este navegador no admite grabación en Estudio IA32.'
-          return
-        }
-        salida.querySelector('audio,video')?.pause()
-        const id=++intento
-        inicio.disabled=true;stop.disabled=false
-        nota.textContent='Esperando permiso del navegador…'
-        try{
-          const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{width:{ideal:640},height:{ideal:360}}:false})
-          if(!activo||v!==version||id!==intento||!q.isConnected||tel.hidden||document.hidden){liberar(stream);return}
-          media=stream
-          const r=rec=new MediaRecorder(stream),partes=[]
-          r.ondataavailable=e=>{if(e.data.size)partes.push(e.data)}
-          const fallo=()=>{
-            if(rec!==r)return
-            detenerCaptura()
-            if(!activo||v!==version)return
-            stop.disabled=true;inicio.disabled=false
-            nota.textContent='Grabación interrumpida. Revisa permisos y dispositivo.'
-          }
-          const terminar=()=>{
-            if(rec!==r)return
-            stop.disabled=true
-            try{solicitarFin(r,stream)}catch{fallo()}
-          }
-          // Si el sistema revoca una pista, cerrar también la otra sin reemplazar la toma anterior.
-          const pistas=stream.getTracks()
-          if(pistas.some(t=>t.readyState==='ended')){fallo();return}
-          for(const pista of pistas)pista.onended=()=>{if(!finSolicitado)fallo()}
-          r.onerror=fallo
-          r.onstop=()=>{
-            liberar(stream)
-            if(!activo||v!==version||rec!==r)return
-            rec=null;finSolicitado=false;clearTimeout(fin);stop.disabled=true;inicio.disabled=false
-            if(!partes.length){nota.textContent='No se capturó audio o video.';return}
-            if(url)URL.revokeObjectURL(url)
-            const mime=r.mimeType||partes[0].type||''
-            const formato=mime.split(';')[0].trim().toLowerCase()
-            const ext=({'audio/mp4':'m4a','video/mp4':'mp4','audio/ogg':'ogg','video/ogg':'ogv','audio/webm':'webm','video/webm':'webm','audio/wav':'wav','audio/mpeg':'mp3'})[formato]||'bin'
-            url=URL.createObjectURL(new Blob(partes,{type:mime}))
-            salida.replaceChildren(el(video?'video':'audio',{controls:true,src:url,st:'width:100%'}),el('a',{href:url,download:'IA32.'+ext,textContent:'Guardar toma'}))
-            nota.textContent='Guarda la toma antes de salir o grabar otra.'
-          }
-          r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
-          fin=setTimeout(terminar,30000)
-        }catch(error){
-          if(!activo||v!==version||id!==intento)return
-          detenerCaptura();stop.disabled=true;inicio.disabled=false
-          switch(error?.name){
-            case 'NotAllowedError':
-              nota.textContent='Grabación no autorizada. Revisa los permisos de este sitio en el navegador.'
-              break
-            case 'NotFoundError':
-              nota.textContent=video?'No se encontró micrófono o cámara.':'No se encontró un micrófono.'
-              break
-            case 'NotReadableError':
-              nota.textContent='El dispositivo de captura no está disponible. Cierra otras apps que lo estén usando y reintenta.'
-              break
-            default:
-              nota.textContent='No se pudo iniciar la captura. Revisa la compatibilidad del navegador.'
-          }
-        }
-      })
-      const stop=boton('Detener',()=>{
-        if(stop.disabled)return
-        stop.disabled=true
-        if(!rec){
-          intento++
-          inicio.disabled=false
-          nota.textContent='Solicitud de grabación cancelada.'
-          return
-        }
-        try{solicitarFin(rec,media)}
-        catch{detenerCaptura();inicio.disabled=false;nota.textContent='Grabación interrumpida.'}
-      }),salida=el('div')
-      restaurarControles=()=>{
-        inicio.disabled=!!rec;stop.disabled=true
-        salida.querySelector('audio,video')?.pause()
-      }
-      stop.disabled=true;zona.append(inicio,stop,salida)
-    }
-    q.append(campo,boton('Abrir',()=>{
-      const t=campo.value.toLowerCase()
-      if(/video|vídeo|clip|cámara/.test(t))elegir('Video')
-      else if(/voz|micro|grab|cantar/.test(t))elegir('Voz')
-      else if(/ritmo|beat|música|musica|base/.test(t))elegir('Ritmos')
-      else nota.textContent='Prueba con ritmo, voz o video.'
-    }),...opciones.map(t=>boton(t,()=>elegir(t))),nota,zona)
-    elegir(fav)
-  }
   const APPS = {
-    estudio32:{interna:true,n:'Estudio IA32',c:'#0c8079',f:estudio32},
-    concierto32:{n:'Siete mareas',c:'#6d28d9',f(q,re){
-      const k=api.concierto;if(!k)return q.append(texto('Concierto no disponible.'));
-      const e=k.estado();
-      const etiqueta=texto('En directo · '+e.movimiento);etiqueta.dataset.directo32='1';
-      q.append(etiqueta,texto('Escenario visual · sin pista autorizada todavía','mut'));
-      q.append(boton(e.activo?'Volver al escenario':'Unirme al concierto',()=>{if(!k.entrar())re()}));
-      if(e.activo)q.append(boton('Salir del concierto',()=>{k.salir();re()}));
-      if(!e.puede&&!e.activo)q.append(texto('Disponible en tierra, en modo libre.','mut'));
-      q.append(boton(e.auto?'Entrada automática al abrir: sí':'Entrada automática al abrir: no',()=>{k.activarAuto(!e.auto);re()},e.auto),
-        texto('Si activas la entrada automática, abrir el teléfono te incorpora una vez por sesión.','mut'));
-    }},
     hogar32:{n:'Hogar y huerto',c:'#436f47',f(q,re){
       if(!api.hogar)return q.append(texto('Hogar no disponible.'));
       const t=api.hogar,e=t.estado(),r=texto('','mut');r.setAttribute('role','status');
@@ -298,20 +130,18 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
         }),boton('Quitar '+j.nombre,()=>{if(bib.quitar(j.id))re()}));
       }
     } },
-    mapa: { n: 'Mapa', c: '#2f9e5b', f(q, re) { const i = el('input', { placeholder: 'Calle, ciudad o país', 'aria-label': 'Buscar un lugar', autocomplete: 'off' }), e = texto(api.enReal() ? api.donde() : 'Escribe un lugar del mundo real.', 'mut'); e.setAttribute('role', 'status'); const f = el('form', { className: 'fil', onsubmit: async v => { v.preventDefault(); if (!i.value.trim()) return; e.textContent = 'Buscando…'; const r = await api.buscar(i.value.trim(), t => e.textContent = t); if (r) A.cerrar() } }, i, el('button', { textContent: 'Ir' })); const cv = el('canvas', { width: 560, height: 560 }); q.append(f, e); if (api.enReal()) { q.append(cv); const t = () => { if (!cv.isConnected) return; api.plano(cv); setTimeout(t, 160) }; setTimeout(t) } q.append(boton('Elegir en el globo terráqueo', () => { A.cerrar(); api.globo() })); for (const [n, la, lo] of api.lugares) q.append(boton(n, async () => { e.textContent = 'Viajando…'; if (await api.ir(la, lo, n, t => e.textContent = t)) A.cerrar() })); q.append(texto('© colaboradores de OpenStreetMap · OpenFreeMap · OpenMapTiles. Búsqueda: Nominatim.', 'mut')) } },
-    clima: { n: 'Clima', c: '#3b82f6', f(q, re) { const c = api.cielo(); if (!api.enReal() || !c) return q.append(texto('El clima verdadero funciona en el mundo real. Abre el Mapa y viaja a un lugar.')); const d = c.dato; q.append(el('p', { className: 'gr', textContent: d?.temp != null ? Math.round(d.temp) + '°' : '—' }), texto(c.texto()), texto(d ? `Viento ${Math.round(d.vi * 3.6)} km/h · Humedad ${Math.round(d.hum || 0)} % · Hora solar ${c.local()}` : 'No llegaron los datos del clima.', 'mut'), texto('Elegir el clima')); const l = el('div', { className: 'fil' }, boton('El verdadero', () => { c.elegir(null); re() }, !c.tipo)); for (const k in c.TIPO) l.append(boton(c.TIPO[k].n, () => { c.elegir(k); re() }, c.tipo === k)); q.append(l, texto('Elegir la hora')); const h = el('div', { className: 'fil' }, boton('La verdadera', () => { c.ponerHora(null); re() }, c.hora == null)); for (const [n, v] of [['Amanecer', 6.6], ['Mediodía', 13], ['Atardecer', 19.6], ['Noche', 23.5]]) h.append(boton(n, () => { c.ponerHora(v); re() }, c.hora === v)); q.append(h, texto('Datos: MET Norway (CC BY 4.0).', 'mut')) } },
+    mapa: { n: 'Mapa', c: '#2f9e5b', f(q, re) { const i = el('input', { placeholder: 'Calle, ciudad o país', 'aria-label': 'Buscar un lugar', autocomplete: 'off' }), e = texto(api.enReal() ? api.donde() : 'Escribe un lugar del mundo real.', 'mut'); e.setAttribute('role', 'status'); const f = el('form', { className: 'fil', onsubmit: async v => { v.preventDefault(); if (!i.value.trim()) return; e.textContent = 'Buscando…'; const r = await api.buscar(i.value.trim(), t => e.textContent = t); if (r) A.cerrar() } }, i, el('button', { textContent: 'Ir' })); const cv = el('canvas', { width: 560, height: 560 }); q.append(f, e); { const p = extra.presenta('mapaapp'); if (p) q.append(p) } if (api.enReal()) { q.append(cv); const t = () => { if (!cv.isConnected) return; api.plano(cv); setTimeout(t, 160) }; setTimeout(t) } q.append(boton('Aparecer donde estoy', () => { e.textContent = 'Pidiendo tu ubicación…'; navigator.geolocation?.getCurrentPosition(async p => { if (await api.ir(p.coords.latitude, p.coords.longitude, 'Tu ubicación', t => e.textContent = t)) { try { localStorage.setItem('aqui32', '1') } catch { } A.cerrar() } }, () => e.textContent = 'No se pudo leer la ubicación. Revisa el permiso del navegador.', { enableHighAccuracy: true, timeout: 15000 }) }), texto('Tu ubicación solo sirve para cargar el mapa de esa zona.', 'mut')); q.append(boton('Elegir en el globo terráqueo', () => { A.cerrar(); api.globo() })); for (const [n, la, lo] of api.lugares) q.append(boton(n, async () => { e.textContent = 'Viajando…'; if (await api.ir(la, lo, n, t => e.textContent = t)) A.cerrar() })); q.append(texto('© colaboradores de OpenStreetMap · OpenFreeMap · OpenMapTiles. Búsqueda: Nominatim.', 'mut')) } },
+    clima: { n: 'Clima', c: '#3b82f6', f(q, re) { const c = api.cielo(); if (!api.enReal() || !c) return q.append(texto('El clima verdadero funciona en el mundo real. Abre el Mapa y viaja a un lugar.')); const d = c.dato; q.append(el('p', { className: 'gr', textContent: d?.temp != null ? Math.round(d.temp) + '°' : '—' }), texto(c.texto()), texto(d ? `Viento ${Math.round(d.vi * 3.6)} km/h · Humedad ${Math.round(d.hum || 0)} % · Hora solar ${c.local()}` : 'No llegaron los datos del clima.', 'mut'), texto('Elegir el clima')); const l = el('div', { className: 'fil' }, boton('El verdadero', () => { c.elegir(null); re() }, !c.tipo)); for (const k in c.TIPO) l.append(boton(c.TIPO[k].n, () => { c.elegir(k); re() }, c.tipo === k)); q.append(l, texto('Elegir la hora')); const h = el('div', { className: 'fil' }, boton('La verdadera', () => { c.ponerHora(null); re() }, c.hora == null)); for (const [n, v] of [['Amanecer', 6.6], ['Mediodía', 13], ['Atardecer', 19.6], ['Noche', 23.5]]) h.append(boton(n, () => { c.ponerHora(v); re() }, c.hora === v)); q.append(h, texto('Datos: MET Norway (CC BY 4.0).', 'mut')); { const p = extra.presenta('clima'); if (p) q.append(p) } } },
     foto: { n: 'Foto real', c: '#e2571a', f(q) { if (!api.enReal()) return q.append(texto('Esta aplicación muestra fotos verdaderas de la calle donde estás. Viaja a un lugar del mundo real.')); const e = texto('Buscando fotos de esta calle…'); q.append(e); const [la, lo] = api.coord(), d = .0022, dx = d / Math.cos(la * Math.PI / 180); fetch(`https://api.panoramax.xyz/api/search?limit=12&bbox=${[lo - dx, la - d, lo + dx, la + d].map(v => v.toFixed(5)).join(',')}`).then(r => { if (!r.ok) throw 0; return r.json() }).then(j => { const l = (j.features || []).map(f => ({ f, d: Math.hypot((f.geometry.coordinates[0] - lo) * Math.cos(la * Math.PI / 180), f.geometry.coordinates[1] - la) * 111320 })).sort((a, b) => a.d - b.d).slice(0, 4); if (!l.length) { e.textContent = 'Todavía no hay fotos abiertas de esta calle en Panoramax.'; return } e.textContent = 'Fotos verdaderas cerca de ti:'; for (const { f, d } of l) { const s = f.assets?.sd?.href || f.assets?.thumb?.href; if (!s) continue; const au = f.providers?.map(p => p.name).join(', ') || 'Panoramax'; q.append(el('img', { src: s, alt: 'Foto de la calle', loading: 'lazy' }), texto(`A ${Math.round(d)} m · ${(f.properties?.datetime || '').slice(0, 10)} · ${au} · ${f.properties?.license || 'ver licencia en Panoramax'}`, 'mut')) } }).catch(() => e.textContent = 'El servicio de fotos no respondió.') } },
-     radio: { n: 'Radio', c: '#b0368c', f(q, re) {
-       const r=api.radio;if(!r)return q.append(texto('Radio no disponible.'));
-       q.append(texto(r.on&&r.tema?'Suena «'+r.tema.n+'» — '+r.tema.artista:'Sin pista seleccionada · silencio.'));
-       const permiso=el('input',{type:'checkbox','aria-label':'Tengo autorización para reproducir mis archivos'}),f=el('input',{type:'file',accept:'.mp3,.wav,.ogg,.m4a,.flac,.aac',multiple:true,'aria-label':'Elegir grabaciones originales'}),st=texto('Selecciona los archivos originales de este artista. Permanecen en tu dispositivo.','mut');
-       q.append(el('label',{},permiso,' Tengo autorización para esos audios'),f,boton('Cargar archivos locales',()=>{if(!r.cargarArchivos(f.files,permiso.checked)){st.textContent='Selecciona archivos de audio válidos y confirma autorización.';return}re()}),st);
-       q.append(texto('Pistas locales: '+r.disponibles,'mut'),boton(r.on?'Detener':'Reproducir',()=>{r.prender(!r.on);setTimeout(re,60)}),boton('Siguiente',()=>{r.cambiar();setTimeout(re,60)}));
-     } },
+    radio: { n: 'Radio', c: '#b0368c', f(q, re) { const r = api.radio; q.append(texto(r.on && r.tema ? `Suena «${r.tema.n}»${r.tema.artista ? ' — ' + r.tema.artista : ''}` : 'La radio está apagada.')); r.EM.forEach((e, i) => q.append(boton(`${e.n} · ${e.g} · con ${e.loc[0]}`, () => { r.prender(true, i); setTimeout(re, 60) }, r.on && r.em === i))); q.append(boton(r.on ? 'Apagar' : 'Prender', () => { r.prender(!r.on); setTimeout(re, 60) })) } },
     globo: { n: 'Globo', c: '#1c4fb8', f(q) { q.append(texto('Mira la Tierra desde el espacio, gírala y toca el lugar donde quieres aterrizar.'), boton('Subir', () => { A.cerrar(); api.globo() })) } },
     casa: { n: TE.casa || 'Mi puerto', c: '#a3215c', f(q) { if(api.hogar)q.append(boton('Hogar y huerto',()=>app('hogar32')));for (const [k, n] of api.propios) q.append(boton(n, () => { A.cerrar(); api.propio(k) })) } },
     ropa: { n: 'Ropa', c: '#7a5a3a', f(q) { A.cerrar(); api.ropa() }, d: 1 },
     auto: { n: 'Mi auto', c: '#444a58', f(q) { A.cerrar(); api.auto() }, d: 1 },
+    realismo: { n: 'Realismo', c: '#166534', f(q, re) { const m = api.realismo(); q.append(texto('Mods que hacen que la ciudad se comporte como en la vida real.', 'mut')); for (const [k, n] of [['cansancio', 'Cansancio: si corres mucho te falta el aire'], ['lluvia', 'Lluvia: te moja la ropa y el auto frena peor'], ['linterna', 'Linterna del teléfono cuando oscurece'], ['limpia', 'Pantalla limpia: los botones siguen ahí, invisibles']]) q.append(boton(n, () => { m.pon(k, !m.e[k]); re() }, m.e[k])) } },
+    clip: { n: 'Videoclip', c: '#be185d', f(q) { q.append(texto('Cámara de cine con tu personaje actuando. Toca la pantalla (o Esc) para salir.', 'mut'), boton('Grabar videoclip', () => { A.cerrar(); api.videoclip() })) } },
+    coleccion: { n: 'Colección', c: '#1d4ed8', f(q) { const t = tengo(); q.append(texto(`Tu colección: ${AUTOS32.filter(m => t.has(m.id)).length} de ${AUTOS32.length}. Acércate a un auto de la calle (ciudad real) para sumarlo; los antiguos casi no aparecen. Toca uno tuyo para traerlo.`, 'mut')); for (const m of AUTOS32) if (t.has(m.id)) q.append(boton(`${m.nombre} · ${m.rareza}`, () => { A.cerrar(); api.traeAuto(m) })) } },
+    mods: { n: 'Mods', c: '#b91c1c', f(q, re) { const m = api.mods(); q.append(texto('Cambia el juego a lo loco. Cierra el teléfono para verlo.', 'mut')); for (const [k, n] of [['meteoros', 'Lluvia de meteoritos'], ['pelotas', 'Lluvia de pelotas que rebotan'], ['perros', 'Manada de perros que te sigue'], ['monos', 'Tropa de monos'], ['globos', 'Globos por toda la ciudad'], ['gigantes', 'Perros gigantes'], ['cabezon', 'Cabezón']]) q.append(boton(n, () => { m.pon(k, !m.e[k]); re() }, m.e[k])); q.append(boton('Aparecer otro auto (en la ciudad real)', () => { A.cerrar(); api.truco('otroauto') }), boton('Poner un bloque delante (se apilan)', () => { m.bloque(); A.cerrar() }), boton('Quitar todos los mods', () => { m.limpia(); re() })); const total = m.grupos.reduce((a, g) => a + g[1].length, 0); q.append(texto(`Catálogo: ${total} mods más. Toca un grupo para abrirlo.`, 'mut')); for (const [g, l] of m.grupos) { const d = el('details', {}, el('summary', { textContent: `${g} (${l.length})`, st: 'padding:10px 0;font-weight:700;cursor:pointer' })); d.open = l.some(([k]) => m.e[k]); for (const [k, n] of l) { const b = boton(n, () => { m.pon(k, !m.e[k]); b.setAttribute('aria-pressed', !!m.e[k]) }, !!m.e[k]); d.append(b) } q.append(d) } } },
     trucos: { n: 'Trucos', c: '#7c3aed', f(q, re) { q.append(texto('Panel para modificar el juego. También puedes escribir la palabra mientras juegas, o abrirlo con Tab.', 'mut'))
       const T_ = api.TR, des = (n, k, a, b, p, u, lee, pon) => { const v = lee ? lee() : T_[k], o = el('output', { textContent: u(v), st: 'font-weight:700' }), i = el('input', { type: 'range', min: a, max: b, step: p, value: v, 'aria-label': n, st: 'padding:0;min-height:30px;accent-color:#ffba78', oninput: () => { const x = +i.value; pon ? pon(x) : T_[k] = x; o.textContent = u(x) } }); q.append(el('label', { st: 'display:grid;gap:2px' }, el('span', { st: 'display:flex;justify-content:space-between' }, n, o), i)) }, x1 = v => (+v).toLocaleString('es-CL', { maximumFractionDigits: 2 })
       des('Velocidad', 'vel', .5, 12, .5, v => '×' + x1(v)); des('Salto', 'salto', 2, 40, .5, v => x1(v) + ' m/s'); des('Tamaño', 'tam', .2, 12, .1, v => '×' + x1(v)); des('Gravedad', 'grav', 0, 3, .05, v => '×' + x1(v)); des('Paso del tiempo', 'lento', .1, 2, .05, v => '×' + x1(v)); des('Campo de visión', 'fov', 0, 110, 1, v => v < 30 ? 'normal' : v + '°'); if (api.enReal()) des('Hora del día', '', 0, 24, .25, v => `${Math.floor(v)}:${String(Math.round(v % 1 * 60)).padStart(2, '0')}`, () => api.horaV() ?? 12, v => api.hora(v))
@@ -321,39 +151,22 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
     autos: { n: 'Autos', c: '#0891b2', f(q, re) { const k = api.crimen(); if (!k) return q.append(texto('La automotora está en el mundo real. Abre el Mapa y viaja.')); q.append(texto(`Tienes $${Math.round(k.E.plata).toLocaleString('es-CL')}`, 'gr')); k.AUT.forEach((a, i) => { const m = k.E.autos.includes(i); q.append(boton(`${a[0]} · ${Math.round(a[2] * 3.6)} km/h · ${m ? (k.E.auto === i ? 'en uso' : 'tuyo') : '$' + a[1].toLocaleString('es-CL')}`, () => { if (m || k.compra(a[1], () => k.E.autos.push(i))) { k.elige(i); api.auto() } re() }, k.E.auto === i)) }) } },
     armas: { n: 'Armas', c: '#991b1b', f(q, re) { const k = api.crimen(); if (!k) return q.append(texto('Funciona en el mundo real. Abre el Mapa y viaja.')); const l = k.locs().find(l => l.k === 'armeria'), p = api.pos(), ok = l && Math.hypot(l.x - p.x, l.z - p.z) < 4; q.append(texto(`Tienes $${Math.round(k.E.plata).toLocaleString('es-CL')} y ${k.E.balas} balas`)); if (!ok) q.append(texto('Para comprar, ve a la A roja del minimapa.', 'mut')); Object.keys(k.ARM).forEach(n => { const i = k.E.armas.indexOf(n); if (i >= 0) q.append(boton('Usar ' + n, () => { k.cambia(i); A.cerrar() })); else if (ok) q.append(boton(`${n} · $${k.ARM[n].p}`, () => { k.compra(k.ARM[n].p, () => { k.E.armas.push(n); k.E.balas += 40; k.cambia(k.E.armas.length - 1) }); re() })) }); if (ok) q.append(boton('50 balas · $80', () => { k.compra(80, () => k.E.balas += 50); re() })) } },
     nota: { n: 'Notas', c: '#d9a21b', f(q) { let v = ''; try { v = localStorage.getItem('notas32') || '' } catch { } const t = el('textarea', { value: v, rows: 12, 'aria-label': 'Notas', oninput: () => { try { localStorage.setItem('notas32', t.value) } catch { } } }); q.append(t, texto('Se guardan solo en este navegador.', 'mut')) } },
-    aj: { n: 'Ajustes', c: '#6b7280', f(q, re) { const o = api.ajustes; q.append(texto('Calidad de imagen')); const l = el('div', { className: 'fil' }); for (const [n, v] of [['Automática', 0], ['Alta', 1], ['Máxima', 2]]) l.append(boton(n, () => { o.calidad = v; api.guardar(); re() }, o.calidad === v)); q.append(l, texto('Sonido')); q.append(el('div', { className: 'fil' }, boton('Con sonido', () => { o.sonido = true; api.guardar(); api.concierto?.habilitarSonido(); re() }, o.sonido), boton('Sin sonido', () => { o.sonido = false; api.guardar(); re() }, !o.sonido)), texto('Gotas en el lente')); q.append(el('div', { className: 'fil' }, boton('Sí', () => { o.gotas = true; api.guardar(); re() }, o.gotas), boton('No', () => { o.gotas = false; api.guardar(); re() }, !o.gotas))); if (api.otro) q.append(el('a', { className: 'b', href: api.otro[1], textContent: 'Saltar al juego de ' + api.otro[0], st: 'text-decoration:none;display:flex;align-items:center' })) } },
+    aj: { n: 'Ajustes', c: '#6b7280', f(q, re) { const o = api.ajustes; q.append(texto('Calidad de imagen')); const l = el('div', { className: 'fil' }); for (const [n, v] of [['Automática', 0], ['Alta', 1], ['Máxima', 2]]) l.append(boton(n, () => { o.calidad = v; api.guardar(); re() }, o.calidad === v)); q.append(l, texto('Sonido')); q.append(el('div', { className: 'fil' }, boton('Con sonido', () => { o.sonido = true; api.guardar(); re() }, o.sonido), boton('Sin sonido', () => { o.sonido = false; api.guardar(); re() }, !o.sonido)), texto('Gotas en el lente')); q.append(el('div', { className: 'fil' }, boton('Sí', () => { o.gotas = true; api.guardar(); re() }, o.gotas), boton('No', () => { o.gotas = false; api.guardar(); re() }, !o.gotas))); if (api.otro) q.append(el('a', { className: 'b', href: api.otro[1], textContent: 'Saltar al juego de ' + api.otro[0], st: 'text-decoration:none;display:flex;align-items:center' })) } },
     info: { n: 'Controles', c: '#0f766e', f(q) { for (const t of api.tactil() ? ['Dedo izquierdo: caminar. Más lejos, corre.', 'Dedo derecho: mirar.', 'Un toque: usar lo que tienes cerca.', 'Botón Teléfono: abrir o cerrar.', 'Desliza el lado derecho hacia arriba: saltar o subir volando. Hacia abajo: bajar.', 'Cohete: pídelo en el teléfono y toca cerca para subir.'] : ['WASD: moverse. Mayús: correr. Espacio: saltar.', 'E: usar, abrir, conversar, subir al auto.', 'T: teléfono. Q: cambiar la radio en el auto.', 'R: ropa. Tab: trucos.', 'Cohete: pídelo en el teléfono y sube con E. En el espacio, arrastra para girar y usa la rueda para acercarte.', 'Volar: Espacio sube, C baja. En otros mundos, C baja con el propulsor.', 'Clic o F: golpear y disparar. Tres golpes seguidos hacen combo. Clic derecho: apuntar. Rueda o 1 a 4: cambiar de arma.', 'Minimapa: T taller, A armería, $ automotora, C comisaría.']) q.append(texto(t)); q.append(texto('Auto: Car Concept, de Eric Chadwick / Darmstadt Graphics Group, CC BY 4.0, simplificado. Perros: Fox, de PixelMannen (CC0), animación de tomkranis (CC BY 4.0). Pasto: ambientCG (CC0). Mapas de la Tierra: NASA. Mapa: OpenStreetMap. Clima: MET Norway. Cielo: Gaia EDR3 (ESA/Gaia/DPAC) por Kevinmloch, estrellas HYG 4.1 y galaxias OpenNGC (CC BY-SA 4.0); planetas: Solar System Scope (CC BY 4.0), NASA y USGS.', 'mut'), el('a', { href: './e/CREDITOS.md', target: '_blank', rel: 'noopener', textContent: 'Créditos completos del cielo', st: 'color:inherit' })) } },
     web: { n: 'Navegador', c: '#2563eb', pc: 1, g: 1, f(q) { q.style.padding = 0; q.style.display = 'flex'; q.append(el('iframe', { src: TE.web || 'https://32sosayon.com/apps-32/', title: 'Navegador' })) } },
     serp: { n: 'Serpiente', c: '#16a34a', pc: 1, interna:1, f(q) { const c = el('canvas', { width: 400, height: 400, st: 'max-width:380px;margin:auto', tabIndex: 0 }), x = c.getContext('2d'), p = texto('Flechas para mover. Puntos: 0'); let s = [[10, 10]], d = [1, 0], u = d, f = [5, 5], n = 0; q.append(p,c); const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]},dirigir=k=>{if(k[0]!==-u[0]||k[1]!==-u[1])d=k}; if(api.tactil()){const pad=el('div',{className:'fil'});for(const [n,k] of [['↑ Arriba','ArrowUp'],['↓ Abajo','ArrowDown'],['← Izquierda','ArrowLeft'],['→ Derecha','ArrowRight']])pad.append(boton(n,()=>dirigir(dirs[k])));q.append(pad)}else setTimeout(()=>c.focus());c.onkeydown=e=>{const k=dirs[e.key];if(k){e.preventDefault();dirigir(k)}}; const t = setInterval(() => { if (!c.isConnected) return clearInterval(t); u = d; const h = [(s[0][0] + d[0] + 20) % 20, (s[0][1] + d[1] + 20) % 20]; if (s.some(q => q[0] === h[0] && q[1] === h[1])) { s = [[10, 10]]; n = 0 } else { s.unshift(h); if (h[0] === f[0] && h[1] === f[1]) { n++; f = [Math.random() * 20 | 0, Math.random() * 20 | 0] } else s.pop() } p.textContent = 'Flechas para mover. Puntos: ' + n; x.fillStyle = '#0b120d'; x.fillRect(0, 0, 400, 400); x.fillStyle = '#ffba78'; x.fillRect(f[0] * 20 + 3, f[1] * 20 + 3, 14, 14); x.fillStyle = '#4ade80'; for (const q of s) x.fillRect(q[0] * 20 + 1, q[1] * 20 + 1, 18, 18) }, 120) } },
     term: { n: 'Terminal', c: '#111827', pc: 1, f(q) { const o = el('pre', { st: 'margin:0;white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;color:#b8f5c8', textContent: SO + '\nEscribe ayuda.\n' }), i = el('input', { 'aria-label': 'Comando', autocomplete: 'off', st: 'font-family:ui-monospace,monospace' }), w = t => { o.textContent += t + '\n'; i.scrollIntoView({ block: 'nearest' }) }; q.append(o, el('form', { onsubmit: async e => { e.preventDefault(); const t = i.value.trim(); i.value = ''; if (!t) return; w('> ' + t); const [c, ...r] = t.split(' '), a = r.join(' '), k = api.cielo(); if (c === 'ayuda') w('ir <lugar>\nclima <verdadero|' + (k ? Object.keys(k.TIPO).join('|') : 'tornado') + '>\nhora <0-24|verdadera>\nradio <0-3|no>\ndonde\nlimpiar'); else if (c === 'ir') { if (await api.buscar(a, w)) A.cerrar() } else if (c === 'clima' && k) { if (a === 'verdadero') k.elegir(null); else if (k.TIPO[a]) k.elegir(a); else return w('Ese clima no existe.'); w('Listo.') } else if (c === 'hora' && k) { k.ponerHora(a === 'verdadera' || isNaN(+a) ? null : Math.max(0, Math.min(24, +a))); w('Listo.') } else if (c === 'radio') { a === 'no' ? api.radio.prender(false) : api.radio.prender(true, +a || 0); w('Listo.') } else if (c === 'donde') w(api.enReal() ? api.donde() : 'En ' + (TE.casa || 'Mi puerto').toLowerCase() + '.'); else if (c === 'limpiar') o.textContent = ''; else w('No conozco ese comando.') } }, i)); setTimeout(() => i.focus()) } } }
+  const extra = sumarApps(APPS, SVG, { api, el, texto, boton, cerrar: () => A.cerrar() }), orden = ['ia32', 'navega', 'garaje', 'higiene32', 'audifonos32', 'rueda32', 'salto32', 'online32', 'clima', 'muro', 'eventos', 'mapa', 'radio', 'youtube', 'tele', 'camara', 'cohete', 'clip', 'coleccion', 'mods', 'realismo', 'trucos', 'tienda'], resto = { ...APPS }; for (const k in APPS) delete APPS[k]; for (const k of orden) if (resto[k]) APPS[k] = resto[k]; for (const k in resto) if (!orden.includes(k)) APPS[k] = resto[k]
   if (!api.hogar) delete APPS.hogar32; if (!api.salud32) delete APPS.bienestar32; if (!api.cosmetica32) delete APPS.aspecto32
   const icono = (k, f) => el('button', { className: 'ico', type: 'button', onclick: f }, Object.assign(el('i', { st: 'background:' + APPS[k].c }), { innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>` }), APPS[k].n)
-  const tel = el('section', { id: 'tel', hidden: true, 'aria-label': 'Teléfono' }), hora = el('span'), cont = el('div', { st: 'flex:1;min-height:0;display:flex;flex-direction:column' }); tel.append(el('div', { className: 'pant' }, el('div', { className: 'isla' }), el('div', { className: 'bar' }, hora, el('span', { textContent: SO })), cont, el('button', { className: 'cas', type: 'button', 'aria-label': 'Inicio', onclick: () => act ? inicio() : A.cerrar() }))); D.body.append(tel); let act = null, pc = null
-  const enfocarTelefono = control => { if (!tel.hidden) control?.focus({ preventScroll: true }) }
-  const inicio = () => { if(act==='biblioteca')cerrarBib(); act = null; const g = el('div', { className: 'rej' }); for (const k in APPS) if (!APPS[k].pc && (k!=='concierto32'||api.concierto)) g.append(icono(k, () => app(k))); 
-    if(api.concierto){const e=api.concierto.estado(),av=el('button',{type:'button',className:'avisoDirectoTel32',onclick:()=>{if(!api.concierto.entrar())app('concierto32')}},el('span',{textContent:e.activo?'Siete mareas · Volver al escenario':'Siete mareas · Unirme ahora'}),el('small',{textContent:e.movimiento,'data-directo32':'1'}));cont.replaceChildren(av,g)}
-    else cont.replaceChildren(g)
-    enfocarTelefono(g.querySelector('button'))
-  }
+  const tel = el('section', { id: 'tel', hidden: true, 'aria-label': 'Teléfono' }), hora = el('span'), cont = el('div', { st: 'flex:1;min-height:0;display:flex;flex-direction:column' }); tel.append(el('div', { className: 'pant' }, el('div', { className: 'isla' }), el('div', { className: 'bar' }, hora, el('span', { textContent: '5G' })), cont, el('button', { className: 'cas', type: 'button', 'aria-label': 'Inicio', onclick: () => act ? inicio() : A.cerrar() }))); D.body.append(tel); const ex32=extras32({APPS,SVG,api,el,texto,boton,cerrar:()=>A.cerrar(),zona:SO==='27 OS'?'27':SO==='509 OS'?'509':'32',tel}); tel.addEventListener('abre32',e=>app(e.detail)); const vista32=el('button',{className:'vista32',type:'button'}); function cambiarVista32(amplia){tel.dataset.vista=amplia?'ampliada':'compacta';vista32.textContent=amplia?'↙':'⤢';vista32.setAttribute('aria-label',amplia?'Vista compacta':'Ampliar teléfono');vista32.title=vista32.getAttribute('aria-label');vista32.setAttribute('aria-pressed',String(amplia))} vista32.onclick=()=>cambiarVista32(tel.dataset.vista!=='ampliada');tel.querySelector('.bar').append(vista32);cambiarVista32(false); let act = null, pc = null
+  const inicio = () => { if(act==='biblioteca')cerrarBib(); act = null; const g = el('div', { className: 'rej' }); let u32 = {}; try { u32 = JSON.parse(localStorage.getItem('usoapps32') || '{}') } catch { }
+    // lo que cada persona más abre queda primero; la cuenta no sale de su equipo
+    for (const k of Object.keys(APPS).sort((a, b) => (u32[b] || 0) - (u32[a] || 0))) if (!APPS[k].pc) g.append(icono(k, () => { u32[k] = (u32[k] || 0) + 1; try { localStorage.setItem('usoapps32', JSON.stringify(u32)) } catch { } app(k) })); const pie = extra.pie('telefono'); g.style.flex = 1; g.style.alignContent = 'start'; cont.replaceChildren(...[ex32.logo(), g, pie].filter(Boolean)) }
   const llenar = (k, q) => { const re = () => { const y = q.scrollTop; q.replaceChildren(); APPS[k].f(q, re); q.scrollTop = y }; re() }
-  const app = k => { if (APPS[k].d) return APPS[k].f(); act = k; const q = el('div', { className: 'cue' }); cont.replaceChildren(el('div', { className: 'app' }, el('div', { className: 'cab' }, el('button', { type: 'button', textContent: '‹', 'aria-label': 'Volver', onclick: inicio }), APPS[k].n), q)); llenar(k, q); enfocarTelefono(cont.querySelector('.cab button')) }
-  const reloj = () => { const t = api.horaTxt(); if(hora.textContent!==t)hora.textContent = t; const r = D.getElementById('pch'); if (r&&r.textContent!==t) r.textContent = t;
-    if(!tel.hidden&&api.concierto){const e=api.concierto.estado(),n=cont.querySelector('[data-directo32]');if(n&&n.textContent!==e.movimiento)n.textContent=e.movimiento}
-  }; setInterval(reloj, 1000)
+  const app = k => { if (APPS[k].d) return APPS[k].f(); act = k; const q = el('div', { className: 'cue' }); cont.replaceChildren(el('div', { className: 'app' }, el('div', { className: 'cab' }, el('button', { type: 'button', textContent: '‹', 'aria-label': 'Volver', onclick: inicio }), APPS[k].n), q)); llenar(k, q) }
+  const reloj = () => { const t = api.horaTxt(); hora.textContent = t; const r = D.getElementById('pch'); if (r) r.textContent = t }; setInterval(reloj, 5000)
   function abrirPC() { if (pc) return; A.cerrar(); let z = 5, n = 0; const mon = el('div', { className: 'mon' }), ven = k => { if (APPS[k].d) return APPS[k].f(); const q = el('div', { className: 'cue' }), x = 330 + n % 5 * 34, y = 24 + n++ % 5 * 28, v = el('div', { className: 'ven' + (APPS[k].g ? ' g' : ''), st: `left:min(${x}px,max(0px,100vw - 600px));top:${y}px;z-index:${++z}` }), t = el('div', { className: 'tit' }, APPS[k].n, el('button', { type: 'button', textContent: '×', 'aria-label': 'Cerrar ventana', onclick: () => v.remove() })); v.onpointerdown = () => v.style.zIndex = ++z; t.onpointerdown = e => { if (e.target.tagName === 'BUTTON') return; const ox = e.clientX - v.offsetLeft, oy = e.clientY - v.offsetTop; t.setPointerCapture(e.pointerId); t.onpointermove = m => { v.style.left = Math.max(-200, m.clientX - ox) + 'px'; v.style.top = Math.max(0, m.clientY - oy) + 'px' } }; t.onpointerup = () => t.onpointermove = null; v.append(t, q); mon.append(v); llenar(k, q) }
-    const es = el('div', { className: 'esc' }); for (const k in APPS) if (!APPS[k].d&&!APPS[k].interna) es.append(icono(k, () => ven(k))); mon.append(es, el('div', { className: 'tar' }, el('b', { textContent: SO }), el('span', { id: 'pch', st: 'margin-left:auto' }), el('button', { type: 'button', textContent: 'Levantarse', onclick: () => A.cerrar() }))); pc = el('section', { id: 'pcx', 'aria-label': 'Computador' }, mon); D.body.append(pc); D.exitPointerLock?.(); reloj(); api.pausa(true) }
-  let focoAntesTelefono = null
-  const A = { get abierto() { return !tel.hidden || !!pc }, get telefonoAbierto() { return !tel.hidden }, telefono(k) { if (pc) return; if(!k&&api.concierto?.entradaAutomatica())return; if(tel.hidden)focoAntesTelefono = D.activeElement; D.exitPointerLock?.(); tel.hidden = false; reloj(); k ? app(k) : inicio(); api.pausa(true) }, cerrar() {
-    const h = A.abierto
-    const foco = D.activeElement
-    const devolverFoco = !tel.hidden && tel.contains(foco)
-    const anterior = focoAntesTelefono
-    focoAntesTelefono = null
-    tel.hidden = true
-    if(act==='biblioteca')inicio()
-    if(h && (devolverFoco || pc))foco?.blur?.()
-    pc?.remove(); pc = null; cerrarBib()
-    if(h)api.pausa(false)
-    if(devolverFoco && anterior?.isConnected && !tel.contains(anterior))anterior.focus?.({ preventScroll: true })
-  }, alternar() { A.abierto ? A.cerrar() : A.telefono() }, pc: abrirPC }
+    const es = el('div', { className: 'esc' }); for (const k in APPS) if (!APPS[k].d&&!APPS[k].interna) es.append(icono(k, () => ven(k))); mon.append(es, el('div', { className: 'tar' }, el('b', { textContent: SO }), el('span', { id: 'pch', st: 'margin-left:auto' }), el('button', { type: 'button', textContent: 'Levantarse', onclick: () => A.cerrar() }))); { const b = extra.pie('pc'); if (b) { b.style.cssText += ';position:absolute;right:16px;bottom:62px;max-width:280px;margin:0;border-radius:8px'; mon.append(b) } } pc = el('section', { id: 'pcx', 'aria-label': 'Computador' }, mon); D.body.append(pc); D.exitPointerLock?.(); reloj(); api.pausa(true) }
+  const A = { get abierto() { return !tel.hidden || !!pc }, get telefonoAbierto() { return !tel.hidden }, telefono(k) { if (pc) return; D.exitPointerLock?.(); cambiarVista32(false); tel.hidden = false; reloj(); k ? app(k) : inicio(); api.pausa(true) }, cerrar() { const h = A.abierto; tel.hidden = true; if(act==='biblioteca')inicio(); pc?.remove(); pc = null; cerrarBib(); if (h) { D.activeElement?.blur?.(); api.pausa(false) } }, alternar() { A.abierto ? A.cerrar() : A.telefono() }, pc: abrirPC }
   return A }
