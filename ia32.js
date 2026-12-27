@@ -130,7 +130,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
  function desarmar(){turnoTemporizador++;if(temporizador!==null){cancelar(temporizador);temporizador=null}}
  function cerrarWorker(){
   desarmar();const w=worker;worker=null
-  if(w){w.onmessage=w.onerror=null;try{w.terminate()}catch{}}
+  if(w){w.onmessage=w.onmessageerror=w.onerror=null;try{w.terminate()}catch{}}
  }
  function error(mensaje){
   const borrador=cola||tarea?.t||pausa?.cola||pausa?.t||''
@@ -175,6 +175,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
    try{
     const actual=crearWorker();worker=actual
     actual.onmessage=e=>recibir(actual,e.data)
+    actual.onmessageerror=()=>{if(worker===actual)error('Qwen no pudo leer la respuesta del trabajador local. Puedes reintentar la pregunta.')}
     actual.onerror=()=>{if(worker===actual)error()}
    }catch{if(t)recuperar(t);error('No se pudo iniciar el trabajador local.');return false}
   }
