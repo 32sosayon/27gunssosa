@@ -387,9 +387,45 @@ function chat(t){
  if(!ventana32&&/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
  // Comandos visuales del sitio, sin terminal ni acceso al control privado.
  if(!ventana32&&own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
+ const guia=ayudaLocal32(t)
+ if(guia){burbuja32(t,true);burbuja32(guia);say(guia);$('msg').textContent='';return true}
  const ok=control32.enviar(t)
  if(ok){$('msg').textContent='';burbuja32(t,true)}
  return ok
+}
+// Clasificadores locales de ayuda. Solo explican botones, nunca ejecutan órdenes.
+function ayudaLocal32(texto){
+ const limpio=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!.,]/g,'').trim()
+ if(!/^(como |ayuda para |quiero )/.test(limpio))return ''
+ const palabras=limpio.split(/\s+/).filter(p=>!['como','la','el','ia','qwen','poner','en','quiero','ayuda','para','saber'].includes(p))
+ if(!palabras.length||palabras.length>3)return ''
+ const pesos={"palabras":{"borrar":[0,0,408,0],"borro":[0,0,204,0],"chat":[0,0,204,204],"conversacion":[0,0,408,0],"detener":[0,0,0,612],"detengo":[0,0,0,408],"eliminar":[0,0,408,0],"historial":[0,0,612,0],"limpiar":[0,0,204,0],"parar":[0,0,0,612],"pausa":[471,0,0,0],"pausar":[707,0,0,0],"pauso":[471,0,0,0],"pregunta":[236,436,0,204],"reanudar":[0,655,0,0],"reanudo":[0,436,0,0],"retomar":[0,436,0,0]},"trigramas":{"^bo":[0,0,197,0],"^ch":[0,0,66,71],"^co":[0,0,131,0],"^de":[0,0,0,357],"^el":[0,0,131,0],"^hi":[0,0,197,0],"^li":[0,0,66,0],"^pa":[483,0,0,214],"^pr":[69,126,0,71],"^re":[0,441,0,0],"aci":[0,0,131,0],"al$":[0,0,197,0],"anu":[0,315,0,0],"ar$":[207,315,328,214],"ara":[0,0,0,214],"at$":[0,0,66,71],"aus":[483,0,0,0],"bor":[0,0,197,0],"cha":[0,0,66,71],"cio":[0,0,131,0],"con":[0,0,131,0],"dar":[0,189,0,0],"det":[0,0,0,357],"do$":[0,126,0,0],"ean":[0,315,0,0],"egu":[69,126,0,71],"eli":[0,0,131,0],"ene":[0,0,0,214],"eng":[0,0,0,143],"er$":[0,0,0,214],"ers":[0,0,131,0],"ete":[0,0,0,357],"eto":[0,126,0,0],"go$":[0,0,0,143],"gun":[69,126,0,71],"hat":[0,0,66,71],"his":[0,0,197,0],"ial":[0,0,197,0],"iar":[0,0,66,0],"imi":[0,0,131,0],"imp":[0,0,66,0],"ina":[0,0,131,0],"ion":[0,0,131,0],"ist":[0,0,197,0],"lim":[0,0,197,0],"mar":[0,126,0,0],"min":[0,0,131,0],"mpi":[0,0,66,0],"nar":[0,0,131,0],"ner":[0,0,0,214],"ngo":[0,0,0,143],"nta":[69,126,0,71],"nud":[0,315,0,0],"nve":[0,0,131,0],"oma":[0,126,0,0],"on$":[0,0,131,0],"onv":[0,0,131,0],"ori":[0,0,197,0],"orr":[0,0,197,0],"par":[0,0,0,214],"pau":[483,0,0,0],"pia":[0,0,66,0],"pre":[69,126,0,71],"rar":[0,0,131,214],"rea":[0,315,0,0],"reg":[69,126,0,71],"ret":[0,126,0,0],"ria":[0,0,197,0],"ro$":[0,0,66,0],"rra":[0,0,131,0],"rro":[0,0,66,0],"rsa":[0,0,131,0],"sa$":[138,0,0,0],"sac":[0,0,131,0],"sar":[207,0,0,0],"so$":[138,0,0,0],"sto":[0,0,197,0],"ta$":[69,126,0,71],"ten":[0,0,0,357],"tom":[0,126,0,0],"tor":[0,0,197,0],"uda":[0,189,0,0],"udo":[0,126,0,0],"unt":[69,126,0,71],"usa":[345,0,0,0],"uso":[138,0,0,0],"ver":[0,0,131,0]}}
+ if(!palabras.every(p=>Object.prototype.hasOwnProperty.call(pesos.palabras,p)))return ''
+ const acciones=palabras.filter(p=>!['chat','pregunta','historial','conversacion','pausa'].includes(p))
+ if(acciones.length+(palabras.includes('pausa')?1:0)!==1)return ''
+ const votar=(modelo,rasgos)=>{
+  const suma=[0,0,0,0]
+  for(const r of rasgos){
+   const fila=modelo[r]
+   if(fila)for(let i=0;i<4;i++)suma[i]+=fila[i]
+  }
+  const [a,b]=[0,1,2,3].sort((i,j)=>suma[j]-suma[i])
+  const norma=Math.sqrt(rasgos.size)
+  return suma[a]>=300*norma&&suma[a]-suma[b]>80*norma?a:-1
+ }
+ const tri=new Set()
+ for(const p of palabras){
+  const t='^'+p+'$'
+  for(let i=0;i<p.length;i++)tri.add(t.slice(i,i+3))
+ }
+ const a=votar(pesos.palabras,new Set(palabras))
+ if(a<0||a!==votar(pesos.trigramas,tri))return ''
+ return [
+  'Toca Pausar para liberar memoria y conservar la pregunta pendiente. Al reanudar, la respuesta empieza de nuevo.',
+  'Vuelve a esta pestaña y toca Reanudar. La pregunta pendiente se procesa de nuevo.',
+  'Toca Borrar historial o Detener y borrar. Se eliminará la conversación de esta pestaña. El borrador escrito se conserva.',
+  'Toca Detener para cerrar el motor local. Si dice Detener y borrar, también elimina la conversación. Para conservarla, usa Pausar.'
+ ][a]
 }
 const inicio32=document.querySelector('#overlay')
 if(inicio32&&document.getElementById('cosmos32')){
