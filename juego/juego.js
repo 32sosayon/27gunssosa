@@ -442,20 +442,32 @@ let ultimoIngresoDirecto32=null,ultimoAvisoDirecto32=null,ultimoChequeoDirecto32
 function puedeDirecto32(){
  return cargado&&modo==='juego'&&!SUP&&!enEsp&&!sube&&!bajando&&!cargaMapa32&&!mar32.activa&&!instancia32
 }
+let proximoAvisoDirecto32=0
 function avisoDirecto32(){
  const ahora=performance.now()
  if(ahora-ultimoChequeoDirecto32<1000)return
  ultimoChequeoDirecto32=ahora
- if(!sis||sis.abierto||directo32||!puedeDirecto32()||J.enAuto||J.sec||J.alt>.18)return
- const {sesion}=relojDirecto32()
+ if(document.hidden||!sis||sis.abierto||directo32||!puedeDirecto32()||J.enAuto||J.sec||J.alt>.18)return
+ const ahoraMs=Date.now()
+ if(ahoraMs<proximoAvisoDirecto32||!document.getElementById('avisosEscena32')?.checked)return
+ const {sesion}=relojDirecto32(ahoraMs)
  if(ultimoAvisoDirecto32===sesion||ultimoIngresoDirecto32===sesion)return
- ultimoAvisoDirecto32=sesion
- if(document.hidden||!document.getElementById('avisosEscena32')?.checked)return
+ // Al vencer el plazo, comprobar si otra pestaña ya mostró el aviso.
+ const dia=86400000
  try{
-  const key='avisoDirecto32:'+document.title,ahoraMs=Date.now()
-  if(ahoraMs-Number(localStorage.getItem(key)||0)<86400000)return
+  const key='avisoDirecto32:'+document.title
+  const anterior=Number(localStorage.getItem(key))
+  if(anterior>0&&Number.isFinite(anterior)&&ahoraMs<anterior+dia){
+   proximoAvisoDirecto32=anterior+dia
+   return
+  }
   localStorage.setItem(key,String(ahoraMs))
- }catch{return}
+ }catch{
+  proximoAvisoDirecto32=(sesion+1)*SESION_DIRECTO32*1000
+  return
+ }
+ proximoAvisoDirecto32=ahoraMs+dia
+ ultimoAvisoDirecto32=sesion
  aviso('Siete mareas en curso · abre tu teléfono para unirte',5)
 }
 const conciertoTelefono32={
