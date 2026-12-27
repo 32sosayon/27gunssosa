@@ -1,0 +1,405 @@
+(()=>{
+const ventana32=document.currentScript.dataset.modo==='chat'
+const artist=document.currentScript.dataset.artist, own=artist==='32sosayon'
+const [tag,color,name]=own?['32','#65f4ff','Órbita']:artist==='27gunssosa'?['27','#ffc468','Chispa']:['509','#dd99ff','Eco']
+const clips=[...document.querySelectorAll('[data-clip]')]
+const host=document.createElement('div')
+host.style.cssText='position:fixed;z-index:2147483600;bottom:16%;right:14px;pointer-events:auto'
+document.body.append(host)
+const root=host.attachShadow({mode:'open'}), $=id=>root.getElementById(id)
+root.innerHTML=`<style>
+:host{--c:${color};font:14px system-ui;color:white}
+button,input{font:inherit;color:white;padding:10px;border:0;border-radius:13px;background:#263046;cursor:pointer}
+button:hover,button:focus-visible{outline:2px solid var(--c)}button:disabled{opacity:.46;cursor:default} #controlIA32 button{min-height:44px;flex:1 1 auto}
+#pet{touch-action:none;background:none;padding:0;width:68px;height:80px;cursor:grab}
+svg{filter:drop-shadow(0 4px 6px #0009);animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){svg{animation:none}}
+section{position:fixed;box-sizing:border-box;width:min(330px,94vw);max-height:72dvh;overflow:auto;background:#0c1020fa;padding:16px;border-radius:22px;border:1px solid var(--c);box-shadow:0 12px 40px #0008}
+b{color:var(--c)}p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+nav,form{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+input{min-width:0;flex:1;background:#171e31;cursor:text}
+#send,#play{background:var(--c);color:#091124;font-weight:bold}
+#close{float:right}small{display:block;color:#bac6db}
+#list button{display:block;width:100%;margin:5px 0;text-align:left}
+#hilo32{max-height:32dvh;overflow:auto;user-select:text}
+#hilo32 p{background:#1e2637;border-radius:15px;padding:10px 14px;margin:8px 0;width:fit-content;max-width:89%}
+#hilo32 .yo{background:#274643;margin-left:auto}
+#panel{width:min(405px,96vw);border-color:#71809270;background:#0e1220fa}
+#panel input{font-size:16px}
+#panel button{min-height:42px}
+${ventana32?'#panel{position:fixed;inset:0!important;margin:auto;width:min(100%,740px);height:100dvh;max-height:none;border:0;background:#090c17;border-radius:0;display:flex;flex-direction:column;gap:6px}#hilo32{max-height:none;flex:1;min-height:85px}#pet,#close,#panel>nav:not(#controlIA32),#panel>details,#list{display:none}#form{flex-wrap:nowrap}#msg{margin:0}#form input{border-radius:22px;background:#202636;padding:14px}#send{border-radius:24px;background:#bdfd62}#panel>button{flex-shrink:0}':''}
+</style>
+<button id="pet" aria-label="Abrir IA 32, ${name}" aria-expanded="false"><svg viewBox="0 0 80 94" aria-hidden="true">
+<ellipse cx="40" cy="48" rx="37" ry="14" fill="none" stroke="${color}" stroke-width="2" transform="rotate(-22 40 48)"/>
+<path d="M17 79Q13 52 40 50Q67 52 63 79L51 85H29Z" fill="${color}"/>
+<path d="M10 39Q9 7 40 7Q71 7 70 39L65 54Q40 65 15 54Z" fill="#182236" stroke="${color}" stroke-width="3"/>
+<rect x="15" y="23" width="50" height="28" rx="14" fill="#060817"/>
+<path stroke="${color}" stroke-linecap="round" stroke-width="5" d="M29 33v7m22-7v7"/>
+${own?'<ellipse cx="40" cy="10" rx="21" ry="5" stroke="white" fill="none"/>':tag==='27'?'<path d="M13 23L9 4L28 14L40 1L53 14L71 4L67 23Z" fill="#ffc468"/>':'<path d="M8 44V33A32 32 0 0 1 72 33V44" stroke="#dd99ff" stroke-width="8" fill="none"/>'}
+<text x="40" y="76" text-anchor="middle" font-weight="900">${tag}</text></svg></button>
+<section id="panel" hidden><button id="close" aria-label="Cerrar">×</button><b>${name} · ${artist}</b>
+<div id="hilo32" role="log" aria-label="Conversación" aria-live="polite"></div><p id="msg" role="status"></p><form id="form"><input id="q" aria-label="Mensaje" maxlength="350" placeholder="Hablemos de lo que quieras"><button id="send">Enviar</button></form>
+<nav><button id="play">▶ Radio</button><button id="show">Show automático</button><button id="new">Estrenos</button><button id="voice">Voz apagada</button></nav>
+<div id="list"></div><nav><button id="install">Instalar</button>${own?'<button id="linux32" type="button">Linux32</button>':''}<button id="alerts">Avisos</button><button id="personalize32" type="button" aria-pressed="false">Personalizar: no</button><button id="model" type="button">Preparar Qwen</button></nav><small id="personalTip32" role="status"></small><nav id="controlIA32" aria-label="Control de IA local"><button id="pauseIA32" type="button" disabled>Pausar</button><button id="resumeIA32" type="button" disabled>Reanudar</button><button id="stopIA32" type="button" disabled>Detener</button></nav><small id="status" role="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small><small>Conversación en este navegador. Sin acceso al terminal privado. No ingreses claves ni datos sensibles.</small></section>`
+const panel=$('panel'),pet=$('pet'),status=$('status');const linux32Url=new URL('./linux32/',document.currentScript.src);if($('linux32'))$('linux32').onclick=()=>{location.href=linux32Url.href}
+let voice=false,drag,moved=false,promptEvent,timer
+function burbuja32(t,yo=false){
+ const hilo=$('hilo32'),p=document.createElement('p')
+ p.textContent=t;p.className=yo?'yo':'respuesta';p.setAttribute('aria-label',yo?'Tú':'IA32')
+ hilo.append(p);while(hilo.childElementCount>32)hilo.firstElementChild.remove()
+ hilo.scrollTop=hilo.scrollHeight
+ $('stopIA32').disabled=false
+ if($('stopIA32').textContent==='Detener')$('stopIA32').textContent='Detener y borrar'
+}
+function say(s){$('msg').textContent=s;if(voice&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='es-CL';speechSynthesis.speak(u)}}
+say(own?'¿Volamos por Bahía 32 con Sube el pulso?':'¿Qué te tinca escuchar de '+artist+'? Toca Radio para elegir.')
+function place(x,y){
+ const a=Math.max(0,Math.min(innerWidth-68,x)),b=Math.max(0,Math.min(innerHeight-80,y))
+ Object.assign(host.style,{left:a+'px',top:b+'px',bottom:'auto',right:'auto'})
+ panel.style.left=Math.max(2,Math.min(innerWidth-panel.offsetWidth-6,a-125))+'px'
+ panel.style.top=Math.max(3,Math.min(innerHeight-panel.offsetHeight-6,b-panel.offsetHeight))+'px'
+}
+function align(){if(ventana32)return;const r=host.getBoundingClientRect();place(r.left,r.top)}
+new ResizeObserver(align).observe(panel);addEventListener('resize',align)
+for(const evt of ['keydown','keyup','pointerdown','click','touchstart','wheel'])host.addEventListener(evt,e=>e.stopPropagation())
+// Solo el puntero que inició el arrastre puede mover la mascota o soltarla.
+pet.onpointerdown=e=>{
+ if(drag||e.button!==0)return
+ moved=false
+ try{pet.setPointerCapture(e.pointerId)}catch{return}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:host.offsetLeft,top:host.offsetTop}
+}
+pet.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(Math.hypot(dx,dy)>5)moved=true
+ if(moved)place(drag.left+dx,drag.top+dy)
+}
+pet.onpointerup=e=>{if(drag?.id===e.pointerId)drag=null}
+pet.onpointercancel=pet.onlostpointercapture=e=>{
+ if(drag&&drag.id===e.pointerId){drag=null;moved=true}
+}
+function open(on){
+ if(on)host.hidden=false
+ if(!on&&!panel.hidden){
+  const estado=control32.estado()
+  if(estado.ocupado)control32.pausar()
+  else if(estado.puedePausar)control32.detener()
+  window.speechSynthesis?.cancel()
+ }
+ panel.hidden=!on
+ pet.setAttribute('aria-expanded',String(on))
+ if(!on&&document.querySelector('#overlay:not(.hidden)'))host.hidden=true
+ align()
+}
+pet.onclick=e=>{if(e.detail&&drag)return;if(!moved||!e.detail)open(panel.hidden);moved=false}
+$('close').onclick=()=>open(false)
+$('voice').onclick=()=>{voice=!voice;$('voice').textContent=voice?'Silenciar':'Voz apagada';if(voice)say($('msg').textContent);else window.speechSynthesis?.cancel()}
+function play(c){
+ open(false)
+ if(c)c.click()
+ else if(own)document.dispatchEvent(new Event('ia32-track'))
+}
+$('play').onclick=()=>{
+ if(own)return play()
+ $('list').replaceChildren()
+ for(const c of clips){const b=document.createElement('button');b.textContent='▶ '+c.dataset.title;b.onclick=()=>play(c);$('list').append(b)}
+}
+$('new').onclick=()=>window.open((own?'https://www.youtube.com/@32sosayon':'https://www.youtube.com/channel/'+(tag==='27'?'UCnF3K1g7vj-qCGYUXjaDjMA':'UCQ1ekUNc2GBatyjxV-8K5ZA'))+'/videos','_blank','noopener')
+const stage=document.createElement('div')
+stage.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9990'
+document.body.append(stage)
+function scene(i){
+ const hues=own?[185,273,322]:tag==='27'?[35,12,217]:[272,330,199]
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ stage.animate([{boxShadow:'inset 0 0 0 transparent'},{boxShadow:'inset 0 0 12vmin hsl('+hues[i%3]+' 95% 55% / .48)'},{boxShadow:'inset 0 0 0 transparent'}],5500)
+}
+$('show').onclick=()=>{
+ if(timer){clearInterval(timer);timer=null;$('show').textContent='Show automático';return}
+ let i=0;play(clips[Math.floor(Math.random()*clips.length)])
+ scene(i++);timer=setInterval(()=>{if(!document.hidden)scene(i++)},6000)
+ $('show').textContent='Detener luces'
+}
+document.addEventListener('ia32-scene',e=>scene(Number(e.detail)||0))
+function ia32Instalada(){
+ return !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+}
+function ia32GuiaInstalacion(){
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+ return ios?'En Safari, toca Compartir y luego Añadir a pantalla de inicio.':'Abre el menú del navegador y elige Instalar aplicación o Añadir a pantalla de inicio, si está disponible.';
+}
+function ia32MarcarInstalada(){
+ promptEvent=null;$('install').textContent='Instalada';$('install').disabled=true;
+}
+if(ia32Instalada())ia32MarcarInstalada();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(!ia32Instalada())promptEvent=e});
+addEventListener('appinstalled',ia32MarcarInstalada);
+$('install').onclick=async()=>{
+ if(ia32Instalada()){ia32MarcarInstalada();return}
+ if(!promptEvent){status.textContent=ia32GuiaInstalacion();return}
+ const evento=promptEvent;promptEvent=null;$('install').disabled=true;
+ try{
+  await evento.prompt();const v=await evento.userChoice;
+  if(v?.outcome==='accepted')status.textContent='Instalación solicitada; el navegador confirmará cuando termine.';
+  else status.textContent='Instalación cancelada. Puedes volver a intentarlo desde el menú.';
+ }catch{status.textContent=ia32GuiaInstalacion()}
+ finally{if(!ia32Instalada()&&$('install').textContent!=='Instalada')$('install').disabled=false}
+};
+// Preferencias de interacción locales, voluntarias y aisladas por artista.
+const prefKey='ia32-preferencias-v1:'+artist, permitidos=new Set(['play','show','new','model','salida']);
+function cargarPref32(){
+ try{
+  const p=JSON.parse(localStorage.getItem(prefKey)||'null');
+  if(p?.activo!==true)return {activo:false,conteos:{}};
+  const datos={};for(const k of permitidos)if(Number.isSafeInteger(p.conteos?.[k])&&p.conteos[k]>=0)datos[k]=Math.min(1000,p.conteos[k]);
+  return {activo:true,conteos:datos};
+ }catch{return {activo:false,conteos:{}}}
+}
+let pref32=cargarPref32();
+function pintarPref32(){
+ const b=$('personalize32');b.textContent=pref32.activo?'Personalizar: sí (borrar)':'Personalizar: no';
+ b.setAttribute('aria-pressed',String(pref32.activo));
+ const opciones={play:'clips',show:'experiencias visuales',new:'chat',model:'IA local'};
+ const k=Object.keys(opciones).sort((a,b)=>(pref32.conteos[b]||0)-(pref32.conteos[a]||0))[0];
+ $('personalTip32').textContent=pref32.activo&&pref32.conteos[k]>0?'Sugerido según tus preferencias locales: '+opciones[k]+'.':'';
+}
+function guardarPref32(){
+ try{if(pref32.activo)localStorage.setItem(prefKey,JSON.stringify(pref32));else localStorage.removeItem(prefKey);return true}catch{return false}
+}
+function contarPref32(k){
+ if(!pref32.activo||!permitidos.has(k))return;
+ pref32.conteos[k]=Math.min(1000,(pref32.conteos[k]||0)+1);
+ guardarPref32();pintarPref32();
+}
+pintarPref32();
+$('personalize32').onclick=()=>{
+ pref32={activo:!pref32.activo,conteos:{}};
+ if(!guardarPref32()){pref32={activo:false,conteos:{}};status.textContent='No se pudieron guardar preferencias; función desactivada.'}
+ else status.textContent=pref32.activo?'Preferencias guardadas solo aquí: acciones de la app y salidas, sin datos de cámara ni texto. Toca otra vez para borrarlas.':'Personalización desactivada; preferencias borradas.';
+ pintarPref32();
+};
+root.addEventListener('click',e=>{
+ const id=e.composedPath().find(n=>permitidos.has(n?.id))?.id;
+ if(id)contarPref32(id);
+});
+addEventListener('pagehide',()=>contarPref32('salida'));
+
+const sw=navigator.serviceWorker?.register('./ia32-sw.js').catch(()=>null)
+$('alerts').onclick=async()=>{
+ if(!sw||!('Notification'in window)){status.textContent='Avisos no disponibles aquí.';return}
+ const permission=await Notification.requestPermission()
+ status.textContent=permission==='granted'&&await sw?'Permiso concedido. Falta conectar el servicio de envíos.':'Avisos desactivados.'
+}
+const oferta=document.createElement('details')
+oferta.innerHTML='<summary style="cursor:pointer;padding:10px 0">Cotizar con 32sosayon</summary><label>Servicio <select id="serv32" style="max-width:100%"><option>Desarrollo de apps</option><option>Bases de datos</option><option>Integración de IA local</option><option>Páginas web y juegos 3D</option><option>Patrocinar un concierto</option></select></label><textarea id="brief32" rows="3" maxlength="600" style="width:100%;box-sizing:border-box" aria-label="Proyecto y plazo" placeholder="¿Qué necesitas y para cuándo? Sin claves ni datos privados."></textarea><button type="button" id="share32">Compartir solicitud</button><button type="button" id="copy32">Copiar</button><small role="status" id="result32">Elige el destinatario al compartir. No se envía automáticamente.</small>'
+panel.append(oferta)
+function pedido32(){
+ const idea=$('brief32').value.trim()
+ if(!idea){$('brief32').focus();$('result32').textContent='Describe tu proyecto primero.';return ''}
+ return 'Cotización para 32sosayon · '+$('serv32').value+' · '+artist+'\n'+idea
+}
+$('share32').hidden=!navigator.share
+$('share32').onclick=async()=>{
+ const text=pedido32();if(!text)return
+ try{await navigator.share({text})}catch(e){if(e.name!=='AbortError')$('result32').textContent='Prueba con Copiar.'}
+}
+$('copy32').onclick=async()=>{
+ const text=pedido32();if(!text)return
+ try{await navigator.clipboard.writeText(text);$('result32').textContent='Solicitud copiada. Falta enviarla.'}
+ catch{$('result32').textContent=text}
+}
+// Control local por trabajador. Pausar libera el Worker y conserva la pregunta en RAM.
+function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,recuperar,programar=setTimeout,cancelar=clearTimeout}){
+ let estado='inactivo',detalle='Qwen local · carga bajo solicitud.',worker=null,tarea=null,cola='',pausa=null,temporizador=null,turnoTemporizador=0,autorizado=false,historial=[]
+ // Solo en memoria del controlador. Mantener tres turnos recientes
+ // y rescatar como máximo una pareja anterior por coincidencia léxica.
+ function claves32(texto){
+  const palabras=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9]{3,}/g)||[]
+  return new Set(palabras.filter(p=>!/^(que|como|para|por|una|con|las|los|del|donde|cuando|esto|esa|ese|dime|sobre|puedes|quiero|necesito|recuerdas|era|cual|tengo|ahora|mas|hacer|otra|vez)$/.test(p)))
+ }
+ function contexto32(t){
+  const recientes=historial.slice(-6)
+  if(!t||historial.length<=6)return recientes
+  const consulta=claves32(t)
+  let mejor=-1,puntaje=0
+  for(let i=historial.length-8;i>=0;i-=2){
+   const temas=claves32(historial[i].content)
+   let n=0
+   for(const p of consulta)if(temas.has(p))n++
+   if(n<2)continue
+   const valor=n/Math.sqrt(consulta.size*temas.size)
+   if(valor>=.45&&valor>puntaje){mejor=i;puntaje=valor}
+  }
+  if(mejor<0)return recientes
+  return [historial[mejor],{role:'assistant',content:historial[mejor+1].content.slice(0,320)},...recientes]
+ }
+ const ocupado=()=>!!tarea
+ function estadoActual(){
+  return {estado,detalle,ocupado:ocupado(),precarga:!!tarea&&!tarea.t,cola:!!cola,
+   puedeEnviar:estado!=='pausado'&&(!tarea||!tarea.t&&!cola),
+   puedePreparar:!worker&&estado!=='pausado',
+   puedePausar:!!worker,puedeReanudar:estado==='pausado',puedeDetener:!!worker||estado==='pausado',hayHistorial:historial.length>0}
+ }
+ function publicar(e,d){estado=e;detalle=d;actualizar(estadoActual())}
+ function desarmar(){turnoTemporizador++;if(temporizador!==null){cancelar(temporizador);temporizador=null}}
+ function cerrarWorker(){
+  desarmar();const w=worker;worker=null
+  if(w){w.onmessage=w.onmessageerror=w.onerror=null;try{w.terminate()}catch{}}
+ }
+ function error(mensaje){
+  const borrador=cola||tarea?.t||pausa?.cola||pausa?.t||''
+  cerrarWorker();tarea=null;cola='';pausa=null
+  if(borrador)recuperar(borrador)
+  publicar('error',mensaje||'Qwen no pudo ejecutarse. Comprueba la conexión y la memoria; reintenta manualmente.')
+ }
+ function vigilar(){
+  desarmar();const actual=worker,trabajo=tarea,turno=turnoTemporizador
+  temporizador=programar(()=>{if(turno===turnoTemporizador&&worker===actual&&tarea===trabajo&&trabajo)error('Qwen no respondió a tiempo. Puedes reintentar la pregunta.')},180000)
+ }
+ function recibir(actual,data){
+  if(actual!==worker||!tarea)return
+  if(!data||data.error)return error()
+  if(typeof data.status==='string'){
+   vigilar();publicar(tarea.t?'generando':'preparando',(cola?'Pregunta en espera · ':'')+data.status.slice(0,180));return
+  }
+  if(typeof data.answer!=='string')return error()
+  const hecha=tarea;desarmar();tarea=null
+  if(hecha.t){
+   const respuesta=data.answer.trim()
+   if(!respuesta){tarea=hecha;return error('Qwen devolvió una respuesta vacía. Puedes reintentar.')}
+   historial=[...historial,{role:'user',content:hecha.t},{role:'assistant',content:respuesta}].slice(-32)
+   try{responder(respuesta)}catch{}
+  }
+  const siguiente=cola;cola=''
+  publicar('listo','Qwen local listo')
+  if(siguiente)ejecutar(siguiente)
+  else liberarAlQuedarInactivo()
+ }
+ function liberarAlQuedarInactivo(){
+  const actual=worker,turno=turnoTemporizador
+  temporizador=programar(()=>{
+   if(turno!==turnoTemporizador||worker!==actual||tarea)return
+   cerrarWorker()
+   publicar('inactivo','Qwen liberó memoria por inactividad. Puedes enviar otra pregunta.')
+  },120000)
+ }
+ function ejecutar(t){
+  if(!worker){
+   if(!autorizado){if(!permitir())return false;autorizado=true}
+   try{
+    const actual=crearWorker();worker=actual
+    actual.onmessage=e=>recibir(actual,e.data)
+    actual.onmessageerror=()=>{if(worker===actual)error('Qwen no pudo leer la respuesta del trabajador local. Puedes reintentar la pregunta.')}
+    actual.onerror=()=>{if(worker===actual)error()}
+   }catch{if(t)recuperar(t);error('No se pudo iniciar el trabajador local.');return false}
+  }
+  tarea={t}
+  publicar(t?'generando':'preparando',t?'Preparando respuesta local…':'Preparando Qwen…')
+  vigilar()
+  try{worker.postMessage({artist:artista,t,history:contexto32(t)})}catch{error();return false}
+  return true
+ }
+ function enviar(t){
+  if(typeof t!=='string')return false
+  t=t.trim().slice(0,350);if(!t)return false
+  if(estado==='pausado')return false
+  if(tarea){
+   if(!tarea.t&&!cola){cola=t;publicar('preparando','Pregunta en espera hasta que Qwen esté listo');return true}
+   return false
+  }
+  return ejecutar(t)
+ }
+ function preparar(){return !worker&&estado!=='pausado'&&ejecutar('')}
+ function pausar(oculta=false){
+  if(!worker)return false
+  if(oculta&&!tarea)return detener()
+  pausa={t:tarea?.t||'',cola};cerrarWorker();tarea=null;cola=''
+  publicar('pausado',oculta?'Pausado al salir de la pestaña. Reanuda cuando quieras.':'Pausado. Se liberó el trabajador; reanudar reinicia la tarea pendiente.')
+  return true
+ }
+ function reanudar(){
+  if(estado!=='pausado'||!pausa)return false
+  const x=pausa;pausa=null;cola=x.cola
+  return ejecutar(x.t)
+ }
+ function detener(borrar=false){
+  const borrarHistorial=borrar&&historial.length>0
+  if(borrarHistorial)historial=[]
+  cerrarWorker();tarea=null;cola='';pausa=null
+  publicar('detenido',borrarHistorial?'Historial borrado en esta pestaña.':'Qwen detenido. Carga o envía una nueva pregunta para volver a iniciarlo.')
+  return true
+ }
+ actualizar(estadoActual())
+ return {enviar,preparar,pausar,reanudar,detener,estado:estadoActual}
+}
+
+const control32=crearControlIA32({
+ artista:artist,
+ crearWorker:()=>new Worker('./ia32-chat.js',{type:'module'}),
+ permitir:()=>{
+  if(typeof Worker!=='function'){status.textContent='Este navegador no admite IA local mediante Worker.';return false}
+  const red=navigator.connection,limitada=red?.saveData||/2g|3g/.test(red?.effectiveType||''),memoria=navigator.deviceMemory
+  const aviso=(limitada?' La conexión indica ahorro de datos o velocidad baja.':'')+(Number.isFinite(memoria)&&memoria<4?' El dispositivo indica poca memoria disponible.':'')
+  return confirm('Preparar Qwen local. Si el modelo no está en caché, se descargan varios cientos de MB y se utiliza memoria del dispositivo.'+aviso+' ¿Continuar?')
+ },
+ actualizar:e=>{
+  status.textContent=e.detalle
+  $('send').disabled=!e.puedeEnviar
+  $('model').disabled=!e.puedePreparar
+  $('model').textContent=e.estado==='listo'?'Qwen listo':'Preparar Qwen'
+  $('pauseIA32').disabled=!e.puedePausar
+  $('resumeIA32').disabled=!e.puedeReanudar
+  // Liberar el trabajador por inactividad conserva la conversación en RAM.
+  const stop=$('stopIA32')
+  stop.disabled=!e.puedeDetener&&!e.hayHistorial&&!$('hilo32').childElementCount
+  const etiqueta=e.hayHistorial||$('hilo32').childElementCount?(e.puedeDetener?'Detener y borrar':'Borrar historial'):'Detener'
+  if(stop.textContent!==etiqueta)stop.textContent=etiqueta
+ },
+ responder:s=>{burbuja32(s);say(s);$('msg').textContent=''},
+ recuperar:t=>{if(!$('q').value)$('q').value=t}
+})
+$('model').onclick=()=>control32.preparar()
+$('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
+$('resumeIA32').onclick=()=>control32.reanudar()
+$('stopIA32').onclick=()=>{
+ $('msg').textContent=''
+ $('hilo32').replaceChildren();$('msg').textContent=''
+ control32.detener(true)
+ window.speechSynthesis?.cancel()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){control32.pausar(true);window.speechSynthesis?.cancel()}})
+addEventListener('pagehide',evento=>{
+ if(evento.persisted)control32.pausar(true)
+ else control32.detener()
+ window.speechSynthesis?.cancel()
+})
+if(new URLSearchParams(location.search).get('ia32')==='radio'){open(true);if(!own)$('play').click()}
+function chat(t){
+ if(typeof t!=='string')return false
+ t=t.trim().slice(0,350);if(!t)return false
+ open(true)
+ if(!ventana32&&/^(cotizar|servicios|presupuesto|patrocinio)\b/i.test(t)){oferta.open=true;oferta.scrollIntoView({block:'nearest'});return true}
+ if(/^(hola|buenas|hola buenas|qué haces?|que haces?)[!?. ]*$/i.test(t.replace(/^¿/,''))){const saludo='¡Buenas! Soy '+name+'. ¿Qué quieres hacer hoy?';burbuja32(t,true);burbuja32(saludo);say(saludo);$('msg').textContent='';return true}
+ if(!ventana32&&/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
+ // Comandos visuales del sitio, sin terminal ni acceso al control privado.
+ if(!ventana32&&own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
+ const ok=control32.enviar(t)
+ if(ok){$('msg').textContent='';burbuja32(t,true)}
+ return ok
+}
+const inicio32=document.querySelector('#overlay')
+if(inicio32&&document.getElementById('cosmos32')){
+ const mostrar32=()=>{host.hidden=panel.hidden&&!inicio32.classList.contains('hidden')}
+ new MutationObserver(mostrar32).observe(inicio32,{attributes:true,attributeFilter:['class']});mostrar32()
+}
+document.addEventListener('ia32-open',()=>{open(true);$('q').focus()})
+if(ventana32){
+ $('msg').textContent='¿En qué te ayudo?'
+ $('q').placeholder='Escribe a IA32'
+ panel.querySelector('b').textContent='ChatGPT32 · Qwen local'
+ host.style.inset='0';open(true)
+}
+document.addEventListener('ia32-talk',e=>chat(e.detail))
+$('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&chat(t))$('q').value=''}
+})()

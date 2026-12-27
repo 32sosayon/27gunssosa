@@ -1,0 +1,59 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Universo32 · Encuentro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#122745,#050916 70%);color:#f0f5ff;font:16px system-ui;min-height:100vh}main{max-width:750px;margin:auto;padding:24px}header,section{display:flex;justify-content:space-between;align-items:center;gap:12px}header{font:600 12px monospace;letter-spacing:2px;color:#85e8ff}h1{font-size:clamp(28px,6vw,42px);letter-spacing:-1.4px;margin:26px 0 5px}p{color:#bfcee4;line-height:1.5;margin:8px 0}canvas{width:100%;display:block;background:#080f20;border:1px solid #263851;border-radius:18px;margin:18px 0}input{width:100%;accent-color:#70e9f8;height:38px}button{font:600 16px system-ui;color:#04142a;background:#85e8ff;border:0;border-radius:14px;width:100%;padding:15px;cursor:pointer}b,output{font-variant-numeric:tabular-nums;color:#96f1ff}small{color:#9daec7;display:block;line-height:1.6;margin-top:20px}#feedback{min-height:3em;color:#ffc488}
+@media(max-width:420px){main{padding:13px}header,section{flex-wrap:wrap;font-size:13px}h1{font-size:25px;margin-top:12px}canvas{margin:10px 0}p{font-size:14px}}a{color:#bdfd62;text-decoration:none;font-size:14px}</style><main><a id="volver32" href="../">← 27gunssosa</a><header>UNIVERSO32 <span id="score"></span></header><h1>Encuentro orbital</h1>
+<p>Ajusta la velocidad para que los centros de dos galaxias pasen a la distancia indicada. Tienes tres intentos.</p>
+<canvas width="1050" height="400" aria-label="Esquema de separación mínima. La línea dorada marca el objetivo."></canvas>
+<section><span>Objetivo <b id="target"></b></span><span>Desplazamiento <b id="offset"></b></span></section>
+<p id="feedback" role="status"></p>
+<section><label for="speed">Velocidad inicial</label><output id="read"></output></section>
+<input type="range" min="300" max="700" value="500" id="speed">
+<button id="play">Probar velocidad</button>
+<small>Margen ±0,01 · Unidades normalizadas. Esquema del acercamiento mínimo, basado en 168 simulaciones de 1.024 partículas. Las velocidades intermedias usan interpolación. La puntuación se conserva mientras esta pestaña siga abierta.</small></main>
+<script type="module">
+import {encuentro32,desplazamientos32} from './encuentros32.mjs'
+const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d')
+if(window.self!==window.top)document.getElementById('volver32').hidden=true
+let round=0,won=0,b,goal,tries,done
+const fmt=n=>n.toFixed(3).replace('.',',')
+function draw(d){
+ ctx.fillStyle='#070d1c';ctx.fillRect(0,0,1050,400)
+ let seed=32
+ const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<700;i++){ctx.fillStyle='rgba(194,224,255,'+rnd()*.65+')';ctx.fillRect(rnd()*1050,rnd()*400,2,2)}
+ for(const sign of [-1,1]){
+ const x=525+sign*goal*460
+ ctx.fillStyle='#ffd48b';ctx.fillRect(x,60,2,280)
+ if(d===null)continue
+ ctx.save();ctx.translate(525+sign*d*460,200);ctx.rotate(.48*sign);ctx.scale(1,.52);ctx.globalCompositeOperation='lighter'
+ for(let i=0;i<2600;i++){
+ const r=175*rnd()**2,t=r/32+(i%2)*Math.PI+rnd()*.83
+ ctx.fillStyle=sign<0?'#559ff07a':'#ec855274'
+ ctx.fillRect(r*Math.cos(t)+rnd()*12-6,r*Math.sin(t)+rnd()*12-6,3,3)
+ }
+ ctx.restore()
+ }
+}
+function next(){
+ b=desplazamientos32[round%8];round++;tries=0;done=false
+ goal=+encuentro32((30+2*Math.floor(Math.random()*21))/100,b).minima.toFixed(3)
+ $('target').textContent=fmt(goal);$('offset').textContent=fmt(b)
+ $('score').textContent=won+' ACIERTOS · RONDA '+round
+ $('feedback').textContent='Las líneas doradas marcan la separación objetivo.'
+ $('play').textContent='Probar velocidad';draw(null)
+}
+$('speed').oninput=()=>$('read').textContent=fmt($('speed').value/1000)
+$('play').onclick=()=>{
+ if(done)return next()
+ const r=encuentro32($('speed').value/1000,b)
+ // Puntuar en milésimas visibles, sin redondear la posición de las galaxias.
+ const minimaVisible=Number(r.minima.toFixed(3))
+ const diff=Math.round((minimaVisible-goal)*1000)
+ const ok=Math.abs(diff)<=10
+ tries++;draw(r.minima);done=ok||tries===3
+ if(ok){won++;$('score').textContent=won+' ACIERTOS · RONDA '+round}
+ $('feedback').textContent=(ok?'¡Acertaste!':diff<0?'Demasiado cerca.':'Demasiado lejos.')+' Mínima '+fmt(minimaVisible)+' · Final '+fmt(r.final)+(done?'':' · Intentos restantes '+(3-tries))
+ if(done)$('play').textContent='Siguiente ronda'
+}
+$('speed').oninput();next()
+</script></html>
