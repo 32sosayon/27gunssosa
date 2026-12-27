@@ -504,9 +504,18 @@ function escenario32(id){
  bosque.computeBoundingSphere();raiz.add(bosque)
  const niveles=Array.from({length:4},()=>new T.Color())
  const tonos=[.08,.97,.71,.53,.87,.34,.64],desfase=id==='27'?.15:id==='509'?.46:0
+ // Las ondas cierran ciclos completos en 112 pulsos y los anillos en una sesión UTC.
+ const vuelta=2*Math.PI,giros=.22*SESION_DIRECTO32/vuelta
+ const direcciones=new Float32Array(192)
+ for(let i=0;i<96;i++){
+   const ang=i*Math.PI/48
+   direcciones[2*i]=Math.sin(ang);direcciones[2*i+1]=Math.cos(ang)
+ }
  function animar(t,bajo,brillo,reducir){
    const b=t/pulso32%112,n=Math.floor(b/16),u=b%16/16,trans=T.MathUtils.smoothstep(u,.78,1)
    const a=reducir?.18:1, pulso=bajo*a
+   const fase=b*vuelta/112,sesion=t*vuelta/SESION_DIRECTO32
+   const giro=sesion*Math.round(giros*a),siguiente=(n+1)%7
    const tono=(tonos[n]+desfase)%1
    color.setHSL(tono,.85,.56).lerp(halo.color.setHSL((tonos[(n+1)%7]+desfase)%1,.85,.56),trans)
    halo.color.copy(color).multiplyScalar(2.2);halo.opacity=.54+.21*pulso
@@ -522,15 +531,17 @@ function escenario32(id){
    for(let i=0;i<4;i++){
      const h=anillos[i]
      h.position.copy(disco.position)
-     h.rotation.set(.18*i+a*.25*ola,i*.32+a*.28*Math.sin(t*.7+i),t*.22*a)
+     h.rotation.set(.18*i+a*.25*ola,i*.32+a*.28*Math.sin(sesion*107+i),giro)
      h.scale.setScalar(3+i*.75+.45*pulso)
    }
    for(let i=0;i<96;i++){
-     const ang=i*Math.PI/48,onda=.5+.5*Math.sin(ang*(3+n)+b*.8)
+     const ang=i*Math.PI/48,actual=Math.sin(ang*(3+n)+fase*14)
+     // El cambio de forma comparte la transición de color y conserva la unión del círculo.
+     const onda=.5+.5*(trans>0?actual+trans*(Math.sin(ang*(3+siguiente)+fase*14)-actual):actual)
      const alto=1.3+a*(onda*(2+4*brillo)+pulso*2)
-     const radio=8+1.2*Math.sin(ang*6+b*.4)*a
-     obj.position.set(Math.sin(ang)*radio,alto*.5+.25,Math.cos(ang)*radio)
-     obj.rotation.set(.12*a*ola,ang,.07*a*Math.cos(ang*3+b))
+     const radio=8+1.2*Math.sin(ang*6+fase*7)*a
+     obj.position.set(direcciones[2*i]*radio,alto*.5+.25,direcciones[2*i+1]*radio)
+     obj.rotation.set(.12*a*ola,ang,.07*a*Math.cos(ang*3+fase*18))
      obj.scale.set(.09,alto,.09);obj.updateMatrix();bandas.setMatrixAt(i,obj.matrix)
      bandas.setColorAt(i,color)
    }
