@@ -28,7 +28,7 @@ input{min-width:0;flex:1;background:#171e31;cursor:text}
 #panel{width:min(405px,96vw);border-color:#71809270;background:#0e1220fa}
 #panel input{font-size:16px}
 #panel button{min-height:42px}
-${ventana32?'#panel{position:fixed;inset:0!important;margin:auto;width:min(100%,740px);height:100dvh;max-height:none;border:0;background:#090c17;border-radius:0;display:flex;flex-direction:column;gap:6px}#hilo32{max-height:none;flex:1;min-height:85px}#pet,#close,#panel>nav:not(#controlIA32):not(#barra32),#panel>details,#list{display:none}#form{flex-wrap:nowrap}#msg{margin:0}#form input{border-radius:22px;background:#202636;padding:14px}#send{border-radius:24px;background:#bdfd62}#panel>button{flex-shrink:0}':''}
+${ventana32?'#panel{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;position:fixed;top:0;right:0;bottom:0;left:0;margin:auto;width:100%;max-width:740px;height:100vh;height:100dvh;max-height:none;border:0;background:#090c17;border-radius:0;display:flex;flex-direction:column;gap:6px}#hilo32{max-height:none;flex:1;min-height:85px}#pet,#close,#panel>nav:not(#controlIA32):not(#barra32),#panel>details,#list{display:none}#form{flex-wrap:nowrap}#msg{margin:0}#form input{border-radius:22px;background:#202636;padding:14px}#send{border-radius:24px;background:#bdfd62}#panel>button{flex-shrink:0}':''}
 </style>
 <button id="pet" aria-label="Abrir IA 32, ${name}" aria-expanded="false"><svg viewBox="0 0 80 94" aria-hidden="true">
 <ellipse cx="40" cy="48" rx="37" ry="14" fill="none" stroke="${color}" stroke-width="2" transform="rotate(-22 40 48)"/>
@@ -367,7 +367,7 @@ $('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
 $('resumeIA32').onclick=()=>control32.reanudar()
 $('stopIA32').onclick=()=>{
  $('msg').textContent=''
- $('hilo32').replaceChildren();$('msg').textContent=''
+ $('hilo32').textContent=''
  control32.detener(true)
  window.speechSynthesis?.cancel()
 }
@@ -437,81 +437,146 @@ function montarHerramientas32(){
  #panel #hilo32{min-height:64px}
  #panel #controlIA32{margin:0}
  #panel #form{margin:5px 0}
- #util32{box-sizing:border-box;width:min(440px,94vw);max-height:88dvh;background:#111929;color:white;border:1px solid #3c4b65;border-radius:20px;padding:16px;overflow:auto;overflow-wrap:anywhere}
- #util32::backdrop{background:#030610bd}
+ #nuevo32{box-sizing:border-box;width:min(440px,94vw);max-height:88vh;max-height:88dvh;background:#111929;color:white;border:1px solid #3c4b65;border-radius:20px;padding:16px;overflow:auto;overflow-wrap:anywhere}
+ #nuevo32::backdrop{background:#030610bd}
  #util32 header,#util32 li{display:flex;align-items:center;gap:8px}
- #util32 h2{font-size:18px;margin:0;flex:1}
+ #nuevo32 h2,#util32 h2{font-size:18px;margin:0;flex:1}
  #util32 [hidden]{display:none}
- #util32 button{min-height:44px}
+ #nuevo32 button,#util32 button{min-height:44px}
  #util32 textarea{box-sizing:border-box;width:100%;background:#090e1b;color:white;padding:12px;border:1px solid #495975;border-radius:12px;font:16px monospace}
  #util32 ul{list-style:none;padding:0}
  #util32 li{border-bottom:1px solid #293348;padding:5px 0}
  #util32 label{flex:1;display:flex;align-items:center;min-height:44px;gap:8px;min-width:0}
  #util32 label input{flex:none;width:20px;height:20px;accent-color:var(--c)}
  #util32 label:has(:checked){text-decoration:line-through;color:#abb6cd}
- #util32 button[data-primary]{background:var(--c);color:#081225;font-weight:600}
+ #nuevo32 button[data-primary],#util32 button[data-primary]{background:var(--c);color:#081225;font-weight:600}
  @media(max-width:420px),(max-height:540px){#panel{padding:10px;gap:4px}#panel #controlIA32 button{padding:6px;font-size:13px}}
- #util32.dotAbierto{width:min(490px,96vw);background:radial-gradient(ellipse at 50% 0,#422c52,transparent 55%),#15131e;border-color:#564963}
- #tareas32:not([hidden]){display:flex;flex-direction:column;text-align:center;height:min(590px,calc(85dvh - 94px));min-height:210px}
+ #panel>nav#barra32 button{min-height:44px}
+ #panel>nav#barra32 button+button{margin-left:4px}
+ #panel.conVista32>:not(#barra32):not(#util32):not(#nuevo32){display:none!important}
+ #util32:not([hidden]){flex:1 0 240px;min-height:0;display:flex;flex-direction:column;overflow:auto;overflow-wrap:anywhere;padding:10px 12px;background:#111929;border-radius:18px;margin-top:6px}
+ #util32.dotAbierto{background:radial-gradient(ellipse at 50% 0,#382742,transparent 55%),#15131e}
+ #util32 header{flex:none}
+ #util32 h2{font-size:15px;color:#dbd4e6}
+ #salir32{background:#ffffff10;font-size:13px}
+ #tareas32:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;text-align:center}
+ #tareas32>small{font-size:12px;margin-top:3px}
+ #alta32{flex:none}
+ #alta32 button{flex:none}
+ #tareas32>strong{margin-top:2px}
+ @media(max-height:460px){
+  #panel.conVista32 #util32{padding:4px 10px;flex-basis:185px}
+  #tareas32 #flor32,#tareas32>strong,#tareas32>small:last-child{display:none}
+  #tareas32 #alta32{margin:4px 0}
+  #tareas32 #dialogo32{margin-top:2px}
+ }
+ #pendientes32 label{overflow-wrap:anywhere}
+ @media(min-width:740px){
+  #panel{--rail32:clamp(174px,21vw,238px);--margen32:max(22px,calc((100vw - var(--rail32) - 790px) / 2));max-width:none;padding:20px var(--margen32) 20px calc(var(--rail32) + var(--margen32))}
+  #panel>nav#barra32:not(#controlIA32){position:fixed;left:0;top:0;bottom:0;box-sizing:border-box;width:var(--rail32);padding:25px 12px;flex-direction:column;background:#0f1422;border-right:1px solid #ffffff14;overflow:auto}
+  #barra32:before{content:"ChatGPT32";font-weight:650;letter-spacing:.2px;padding:0 12px 22px;font-size:16px}
+  #panel>nav#barra32 button{flex:none;margin:0 0 4px;text-align:left;border:0;background:transparent;padding:10px 12px;color:#e1e6f2;font-size:14px}
+  #panel>nav#barra32 button+button{margin-left:0}
+  #panel>nav#barra32 button[aria-expanded=true]{background:#222e44;color:var(--c)}
+  #panel>nav#barra32 button:before{display:inline-block;width:25px;color:var(--c)}
+  #crear32:before{content:"＋"}
+  #dot32:before{content:"✿"}
+  #ada32:before{content:"{}"}
+  #util32:not([hidden]){padding:16px 22px;margin:0}
+  #tareas32 #alta32{margin:12px 0 6px}
+  #intercambio32 p{max-width:76%}
+  #panel #json32{min-height:220px}
+ }
  #flor32{flex:none;margin:6px auto 12px;width:22px;height:22px;background:#ffeadb;border-radius:50%;box-shadow:0 -8px #ffeadb,8px -3px #ffeadb,5px 7px #ffeadb,-5px 7px #ffeadb,-8px -3px #ffeadb,0 0 25px #f9adad66}
  #flor32 span{display:block;width:3px;height:6px;border-radius:3px;background:#41294e;transform:translate(6px,8px);box-shadow:7px 0 #41294e}
- #dialogo32{overflow:auto;flex:1;text-align:left;min-height:48px;margin-top:10px;overscroll-behavior:contain}
+ #dialogo32{overflow:auto;flex:1 1 0;text-align:left;min-height:48px;margin-top:10px;overscroll-behavior:contain}
+ #dialogo32,#hilo32{scrollbar-color:#655974 transparent;scrollbar-width:thin;padding-right:5px}
+ #dialogo32::-webkit-scrollbar,#hilo32::-webkit-scrollbar{width:6px}
+ #dialogo32::-webkit-scrollbar-thumb,#hilo32::-webkit-scrollbar-thumb{background:#655974;border-radius:6px}
+ #util32 #pendientes32 li:before{margin-right:6px}
+ #util32 #pendientes32 input{margin-right:8px}
  #intercambio32 p{max-width:88%;width:fit-content;margin:9px 0;padding:9px 13px;background:#30283e;border-radius:15px 15px 15px 4px}
  #intercambio32 p.yo{margin-left:auto;background:#ffe4d6;color:#311d32;border-radius:15px 15px 4px 15px}
  #alta32{background:#292433;border-radius:24px;padding:4px;flex-wrap:nowrap}
  #alta32 input{background:transparent;padding-left:14px}
- #alta32 button{border-radius:50%;width:44px;background:#ffe4d6;font-size:20px}
+ #util32 #alta32 button{border-radius:50%;width:44px;background:#ffe4d6;padding:0;position:relative}
+ #alta32 button:before,#alta32 button:after{position:absolute;content:"";left:50%;top:50%}
+ #alta32 button:before{width:2px;height:16px;background:#322537;transform:translate(-50%,-50%)}
+ #alta32 button:after{width:10px;height:10px;border-top:2px solid #322537;border-left:2px solid #322537;transform:translate(-50%,-50%) rotate(45deg)}
+ #alta32 input:focus{outline:0}
+ #alta32:focus-within{box-shadow:0 0 0 2px #ba9dc3}
+ #panel #barra32 button:focus{outline-offset:-3px}
+ #nuevo32{color:#fff;font-family:inherit}
+ #panel button:focus{outline:2px solid var(--c)}
+ #panel button:focus:not(:focus-visible){outline:none}
  #util32 #pendientes32{margin:0;list-style:decimal inside;counter-reset:tarea}
  #pendientes32 li:before{counter-increment:tarea;content:counter(tarea);color:#d0bbdc}
  </style>
  <nav id="barra32" aria-label="Herramientas del chat">
- <button id="crear32">＋ Crear nuevo</button><button id="dot32">Tu Dot</button><button id="ada32">Ada</button>
+ <button id="crear32" aria-haspopup="dialog" aria-controls="nuevo32">Chat nuevo</button><button id="dot32">Tu Dot</button><button id="ada32">Ada</button>
  </nav>
- <dialog id="util32" aria-labelledby="titulo32">
- <header><h2 id="titulo32"></h2><button id="salir32" aria-label="Cerrar panel">Cerrar</button></header>
- <div id="nuevo32" hidden><p>Se detendrá la respuesta y se borrarán el chat y el borrador actuales. Tus tareas y el texto de Ada se conservan en esta pestaña.</p>
- <button id="cancelar32">Cancelar</button> <button id="confirmar32" data-primary>Iniciar chat vacío</button></div>
+ <dialog id="nuevo32" aria-labelledby="nuevoTitulo32">
+ <h2 id="nuevoTitulo32">¿Iniciar un chat nuevo?</h2>
+ <p>Se detendrá la respuesta y se borrarán el chat y el borrador actuales. Se conservarán las tareas de Dot y el texto de Ada en esta pestaña.</p>
+ <button id="cancelar32" autofocus>Cancelar</button> <button id="confirmar32" data-primary>Iniciar chat vacío</button></dialog>
+ <div id="util32" role="region" aria-labelledby="titulo32" hidden>
+ <header><h2 id="titulo32"></h2><button id="salir32">Volver al chat</button></header>
  <div id="tareas32" hidden>
  <div id="flor32" aria-hidden="true"><span></span></div>
  <strong>Dot</strong><small id="total32">Sin tareas · Solo en esta pestaña</small>
  <div id="dialogo32"><div id="intercambio32" role="log" aria-label="Mensajes de tareas"></div>
  <ul id="pendientes32" aria-label="Tareas"></ul></div>
- <form id="alta32"><input id="tarea32" autocomplete="off" aria-label="Mensaje para Dot" placeholder="Escribe una tarea…" maxlength="150" required><button aria-label="Enviar a Dot" data-primary>↑</button></form>
+ <form id="alta32"><input id="tarea32" autocomplete="off" aria-label="Mensaje para Dot" placeholder="Escribe una tarea…" maxlength="150" required><button aria-label="Enviar a Dot" data-primary></button></form>
  <small>Se borra al recargar. Escribe /ayuda para ver los comandos.</small></div>
  <div id="editor32" hidden><p>Ada local · Revisa JSON sin ejecutar código ni enviar datos. El texto se pierde al recargar.</p>
  <textarea id="json32" aria-label="JSON para revisar" rows="6" maxlength="16000" spellcheck="false" placeholder='{"escena": "Bahía 32"}'></textarea>
  <nav><button id="revisar32" data-primary>Validar JSON</button><button id="limpiar32">Limpiar</button></nav>
  <small id="resultado32" role="status"></small></div>
- </dialog>`)
- const dlg=$('util32'),opciones=[['crear32','nuevo32','Nuevo chat','cancelar32'],['dot32','tareas32','Tu Dot · Local','tarea32'],['ada32','editor32','Ada · JSON','json32']]
- let origen,nuevo=false
- for(const [id,seccion,titulo,foco] of opciones){
-  const btn=$(id)
-  btn.setAttribute('aria-haspopup','dialog')
-  btn.setAttribute('aria-controls','util32')
-  btn.setAttribute('aria-expanded','false')
-  btn.onclick=()=>{
-   dlg.classList.toggle('dotAbierto',id==='dot32')
-   origen=btn
-   for(const [,zona] of opciones)$(zona).hidden=zona!==seccion
-   $('titulo32').textContent=titulo
-   btn.setAttribute('aria-expanded','true')
-   dlg.showModal()
-   $(foco).focus()
+ </div>`)
+ const vista=$('util32'),nuevo=$('nuevo32')
+ const opciones=[['dot32','tareas32','Tu Dot · Local','tarea32'],['ada32','editor32','Ada · JSON','json32']]
+ function cambiar(id){
+  if(id&&vista.hidden){
+   // El chat deja de estar visible aunque la pestaña siga activa.
+   const estado=control32.estado()
+   if(estado.ocupado)control32.pausar()
+   else if(estado.puedePausar)control32.detener()
+   window.speechSynthesis?.cancel()
   }
+  panel.classList.toggle('conVista32',!!id)
+  vista.hidden=!id
+  vista.classList.toggle('dotAbierto',id==='dot32')
+  let destino='q'
+  for(const [boton,zona,titulo,foco] of opciones){
+   const activa=id===boton
+   $(boton).setAttribute('aria-expanded',String(activa))
+   $(zona).hidden=!activa
+   if(activa){$('titulo32').textContent=titulo;destino=foco}
+  }
+  $(destino).focus()
  }
- dlg.onclose=()=>{
-  origen.setAttribute('aria-expanded','false')
-  if(nuevo)$('q').focus();else origen.focus()
-  nuevo=false
+ for(const [id,zona] of opciones){
+  const btn=$(id)
+  btn.setAttribute('aria-controls',zona)
+  btn.setAttribute('aria-expanded','false')
+  btn.onclick=()=>cambiar($(zona).hidden?id:null)
  }
- $('salir32').onclick=$('cancelar32').onclick=()=>dlg.close()
+ $('salir32').onclick=()=>cambiar(null)
+ panel.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!e.isComposing&&!nuevo.open&&!vista.hidden){
+   e.preventDefault();cambiar(null)
+  }
+ })
+ $('crear32').onclick=()=>{
+  nuevo.showModal()
+  $('cancelar32').focus()
+ }
+ $('cancelar32').onclick=()=>nuevo.close()
  $('confirmar32').onclick=()=>{
   $('stopIA32').click()
   $('q').value='';$('msg').textContent='¿En qué te ayudo?'
-  origen.setAttribute('aria-expanded','false')
-  nuevo=true
-  dlg.close()
+  nuevo.close()
+  cambiar(null)
  }
  const lista=$('pendientes32'),campo=$('tarea32')
  function decir(texto,yo=false){
@@ -581,8 +646,8 @@ if(ventana32){
  $('q').placeholder='Escribe a IA32'
  panel.querySelector('b').textContent='ChatGPT32 · Qwen local'
  montarHerramientas32()
- host.style.inset='0';open(true)
+ Object.assign(host.style,{top:'0',right:'0',bottom:'0',left:'0'});open(true)
 }
-document.addEventListener('ia32-talk',e=>chat(e.detail))
+document.addEventListener('ia32-talk',e=>{if(!ventana32||($('util32').hidden&&!$('nuevo32').open))chat(e.detail)})
 $('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&chat(t))$('q').value=''}
 })()
