@@ -61,6 +61,7 @@ export function crearSistema(api) {
       if(r&&rec===r)finSolicitado=true
       try{if(r&&r.state!=='inactive')r.stop()}
       finally{liberar(stream)}
+      if(r&&rec===r)fin=setTimeout(()=>{if(rec===r)r.onerror()},5000)
     }
     function detenerCaptura(){
       const r=rec,stream=media;rec=null;finSolicitado=false
