@@ -451,6 +451,18 @@ function montarHerramientas32(){
  #util32 label:has(:checked){text-decoration:line-through;color:#abb6cd}
  #util32 button[data-primary]{background:var(--c);color:#081225;font-weight:600}
  @media(max-width:420px),(max-height:540px){#panel{padding:10px;gap:4px}#panel #controlIA32 button{padding:6px;font-size:13px}}
+ #util32.dotAbierto{width:min(490px,96vw);background:radial-gradient(ellipse at 50% 0,#422c52,transparent 55%),#15131e;border-color:#564963}
+ #tareas32:not([hidden]){display:flex;flex-direction:column;text-align:center;height:min(590px,calc(85dvh - 94px));min-height:210px}
+ #flor32{flex:none;margin:6px auto 12px;width:22px;height:22px;background:#ffeadb;border-radius:50%;box-shadow:0 -8px #ffeadb,8px -3px #ffeadb,5px 7px #ffeadb,-5px 7px #ffeadb,-8px -3px #ffeadb,0 0 25px #f9adad66}
+ #flor32 span{display:block;width:3px;height:6px;border-radius:3px;background:#41294e;transform:translate(6px,8px);box-shadow:7px 0 #41294e}
+ #dialogo32{overflow:auto;flex:1;text-align:left;min-height:48px;margin-top:10px;overscroll-behavior:contain}
+ #intercambio32 p{max-width:88%;width:fit-content;margin:9px 0;padding:9px 13px;background:#30283e;border-radius:15px 15px 15px 4px}
+ #intercambio32 p.yo{margin-left:auto;background:#ffe4d6;color:#311d32;border-radius:15px 15px 4px 15px}
+ #alta32{background:#292433;border-radius:24px;padding:4px;flex-wrap:nowrap}
+ #alta32 input{background:transparent;padding-left:14px}
+ #alta32 button{border-radius:50%;width:44px;background:#ffe4d6;font-size:20px}
+ #util32 #pendientes32{margin:0;list-style:decimal inside;counter-reset:tarea}
+ #pendientes32 li:before{counter-increment:tarea;content:counter(tarea);color:#d0bbdc}
  </style>
  <nav id="barra32" aria-label="Herramientas del chat">
  <button id="crear32">＋ Crear nuevo</button><button id="dot32">Tu Dot</button><button id="ada32">Ada</button>
@@ -459,15 +471,19 @@ function montarHerramientas32(){
  <header><h2 id="titulo32"></h2><button id="salir32" aria-label="Cerrar panel">Cerrar</button></header>
  <div id="nuevo32" hidden><p>Se detendrá la respuesta y se borrarán el chat y el borrador actuales. Tus tareas y el texto de Ada se conservan en esta pestaña.</p>
  <button id="cancelar32">Cancelar</button> <button id="confirmar32" data-primary>Iniciar chat vacío</button></div>
- <div id="tareas32" hidden><p>Organiza tus tareas aquí. Se conservan hasta recargar o cerrar la página.</p>
- <form id="alta32"><input id="tarea32" aria-label="Nueva tarea" placeholder="Nueva tarea" maxlength="150" required><button data-primary>Añadir</button></form>
- <small id="total32" role="status">Sin tareas</small><ul id="pendientes32"></ul></div>
+ <div id="tareas32" hidden>
+ <div id="flor32" aria-hidden="true"><span></span></div>
+ <strong>Dot</strong><small id="total32">Sin tareas · Solo en esta pestaña</small>
+ <div id="dialogo32"><div id="intercambio32" role="log" aria-label="Mensajes de tareas"></div>
+ <ul id="pendientes32" aria-label="Tareas"></ul></div>
+ <form id="alta32"><input id="tarea32" autocomplete="off" aria-label="Mensaje para Dot" placeholder="Escribe una tarea…" maxlength="150" required><button aria-label="Enviar a Dot" data-primary>↑</button></form>
+ <small>Se borra al recargar. Escribe /ayuda para ver los comandos.</small></div>
  <div id="editor32" hidden><p>Ada local · Revisa JSON sin ejecutar código ni enviar datos. El texto se pierde al recargar.</p>
  <textarea id="json32" aria-label="JSON para revisar" rows="6" maxlength="16000" spellcheck="false" placeholder='{"escena": "Bahía 32"}'></textarea>
  <nav><button id="revisar32" data-primary>Validar JSON</button><button id="limpiar32">Limpiar</button></nav>
  <small id="resultado32" role="status"></small></div>
  </dialog>`)
- const dlg=$('util32'),opciones=[['crear32','nuevo32','Nuevo chat','cancelar32'],['dot32','tareas32','Tu Dot · Tareas locales','tarea32'],['ada32','editor32','Ada · JSON','json32']]
+ const dlg=$('util32'),opciones=[['crear32','nuevo32','Nuevo chat','cancelar32'],['dot32','tareas32','Tu Dot · Local','tarea32'],['ada32','editor32','Ada · JSON','json32']]
  let origen,nuevo=false
  for(const [id,seccion,titulo,foco] of opciones){
   const btn=$(id)
@@ -475,6 +491,7 @@ function montarHerramientas32(){
   btn.setAttribute('aria-controls','util32')
   btn.setAttribute('aria-expanded','false')
   btn.onclick=()=>{
+   dlg.classList.toggle('dotAbierto',id==='dot32')
    origen=btn
    for(const [,zona] of opciones)$(zona).hidden=zona!==seccion
    $('titulo32').textContent=titulo
@@ -497,6 +514,14 @@ function montarHerramientas32(){
   dlg.close()
  }
  const lista=$('pendientes32'),campo=$('tarea32')
+ function decir(texto,yo=false){
+  const hilo=$('intercambio32'),p=document.createElement('p')
+  p.textContent=texto;p.className=yo?'yo':'dot'
+  hilo.append(p)
+  while(hilo.childElementCount>12)hilo.firstElementChild.remove()
+  $('dialogo32').scrollTop=$('dialogo32').scrollHeight
+ }
+ decir('¿Qué quieres organizar? Escribe una tarea y la añadiré a la lista.')
  function contar(){
   const n=lista.childElementCount
   $('total32').textContent=n?lista.querySelectorAll('input:checked').length+' de '+n+' completadas':'Sin tareas'
@@ -505,12 +530,30 @@ function montarHerramientas32(){
   e.preventDefault()
   const texto=campo.value.trim()
   if(!texto)return
+  campo.value=''
+  decir(texto,true)
+  if(texto.startsWith('/')){
+   const orden=texto.toLowerCase(),m=/^\/(hecha|reabrir) +([1-9][0-9]*)$/.exec(orden)
+   if(orden==='/ayuda')decir('Escribe una tarea o usa /pendientes, /hecha 1 o /reabrir 1. Los números corresponden a la lista actual.')
+   else if(orden==='/pendientes'){
+    const items=Array.from(lista.children,(li,i)=>li.querySelector('input').checked?'':(i+1)+'. '+li.querySelector('label').textContent).filter(Boolean)
+    decir(items.length?items.slice(0,5).join('\n')+(items.length>5?'\nY otras '+(items.length-5)+'.':''):'No tienes pendientes.')
+   }else if(m){
+    const li=lista.children[Number(m[2])-1]
+    if(!li)decir('No encuentro ese número en la lista.')
+    else{
+     li.querySelector('input').checked=m[1]==='hecha'
+     contar();decir((m[1]==='hecha'?'Completada · ':'Reabierta · ')+li.querySelector('label').textContent)
+    }
+   }else decir('Comando desconocido. Prueba /ayuda.')
+   campo.focus();return
+  }
   const li=document.createElement('li'),label=document.createElement('label'),check=document.createElement('input'),borrar=document.createElement('button')
   check.type='checkbox';check.onchange=contar
   label.append(check,texto)
   borrar.textContent='Quitar';borrar.setAttribute('aria-label','Quitar '+texto)
-  borrar.onclick=()=>{li.remove();contar();campo.focus()}
-  li.append(label,borrar);lista.append(li);campo.value='';contar();campo.focus()
+  borrar.onclick=()=>{li.remove();contar();decir('Tarea quitada.');campo.focus()}
+  li.append(label,borrar);lista.append(li);contar();decir('Tarea '+lista.childElementCount+' añadida.');campo.focus()
  }
  const json=$('json32'),resultado=$('resultado32')
  json.oninput=()=>{resultado.textContent=''}
