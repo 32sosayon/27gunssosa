@@ -198,6 +198,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
  function preparar(){return !worker&&estado!=='pausado'&&ejecutar('')}
  function pausar(oculta=false){
   if(!worker)return false
+  if(oculta&&!tarea)return detener()
   pausa={t:tarea?.t||'',cola};cerrarWorker();tarea=null;cola=''
   publicar('pausado',oculta?'Pausado al salir de la pestaña. Reanuda cuando quieras.':'Pausado. Se liberó el trabajador; reanudar reinicia la tarea pendiente.')
   return true
