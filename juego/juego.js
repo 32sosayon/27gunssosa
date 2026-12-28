@@ -360,7 +360,48 @@ function actualizarLluvia32(tiempo, camara) {
   uL.t.value = tiempo % 2080
   uL.c.value.copy(camara.position)
 }
-if (CFG.lluvia) { const n = CFG.lluvia, a = new Float32Array(n * 6), h = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random() * 26, y = Math.random() * 16, z = Math.random() * 26; a.set([x, y, z, x, y, z], i * 6); h[i * 2 + 1] = 1 } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('h', new T.BufferAttribute(h, 1)); const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...uL, te4: { value: [0, 1, 2, 3].map(i => new T.Vector4(...((CFG.techos || [[-12.7, -20.4, 12.7, -7.6, 5.9], [-9.6, -34, 9.6, -27, 5]])[i] || [0, 0, 0, 0]).slice(0, 4))) }, teh: { value: [0, 1, 2, 3].map(i => (CFG.techos || [[-12.7, -20.4, 12.7, -7.6, 5.9], [-9.6, -34, 9.6, -27, 5]])[i]?.[4] || 0) }, col: { value: V3(...(CFG.gota || [.5, .4, .45])) } }, vertexShader: 'attribute float h;uniform float t,teh[4];uniform vec4 te4[4];uniform vec3 c;varying float a;void main(){vec3 p=position;p.y-=t*11.;p.x+=t*.9;vec3 o=vec3(13.,6.,13.);p=mod(p-c+o,vec3(26.,16.,26.))-o+c;bool te=false;for(int i=0;i<4;i++){vec4 b=te4[i];if(p.x>b.x&&p.x<b.z&&p.z>b.y&&p.z<b.w&&p.y<teh[i])te=true;}a=(te||p.y<0.)?0.:mix(.35,.0,h)*(1.-smoothstep(3.,14.,distance(p,c)));p+=h*vec3(-.03109,.38,0.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col*a,1.);}' })); m.frustumCulled = false; m.userData.sombra = 1; S.add(m); lluvia = m; mF.uniforms.ll.value = 1 }
+if (CFG.lluvia) { const n = CFG.lluvia, a = new Float32Array(n * 6), h = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random() * 26, y = Math.random() * 16, z = Math.random() * 26; a.set([x, y, z, x, y, z], i * 6); h[i * 2 + 1] = 1 } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('h', new T.BufferAttribute(h, 1)); const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...uL, te4: { value: [0, 1, 2, 3].map(i => new T.Vector4(...((CFG.techos || [[-12.7, -20.4, 12.7, -7.6, 5.9], [-9.6, -34, 9.6, -27, 5]])[i] || [0, 0, 0, 0]).slice(0, 4))) }, teh: { value: [0, 1, 2, 3].map(i => (CFG.techos || [[-12.7, -20.4, 12.7, -7.6, 5.9], [-9.6, -34, 9.6, -27, 5]])[i]?.[4] || 0) }, col: { value: V3(...(CFG.gota || [.5, .4, .45])) } }, vertexShader: `attribute float h;uniform float t,teh[4];
+uniform vec4 te4[4];
+uniform vec3 c;
+varying float a;
+void main(){
+  vec3 p=position;
+  p.y-=t*11.;
+  p.x+=t*.9;
+  vec3 o=vec3(13.,6.,13.);
+  p=mod(p-c+o,vec3(26.,16.,26.))-o+c;
+
+  // Reutilizar el segmento que acaba de cruzar el suelo. El viento
+  // sigue moviendo la gota virtual, así que recuperamos el punto de impacto.
+  float edad=max(0.,-p.y/11.);
+  p.x-=edad*.9;
+  bool techo=false;
+  for(int i=0;i<4;i++){
+    vec4 b=te4[i];
+    if(p.x>b.x&&p.x<b.z&&p.z>b.y&&p.z<b.w&&p.y<teh[i])techo=true;
+  }
+  if(techo||edad>=.19){
+    a=0.;
+    gl_Position=vec4(2.,2.,2.,1.);
+    return;
+  }
+  if(p.y>=0.){
+    a=mix(.35,.0,h)*(1.-smoothstep(3.,14.,distance(p,c)));
+    p+=h*vec3(-.03109,.38,0.);
+  }else{
+    // Arco balístico corto. Ambos extremos comparten el mismo origen.
+    float f=fract(dot(position,vec3(.713,.971,.329)));
+    float v=.66+.26*f;
+    float vida=2.*v/9.81;
+    float dt=max(0.,edad-.014*h);
+    float angulo=6.2831853*fract(f*17.);
+    p.xz+=vec2(cos(angulo),sin(angulo))*(.45+.35*f)*dt;
+    p.y=max(0.,dt*(v-4.905*dt));
+    a=.29*(1.-.85*h)*(1.-smoothstep(.02,vida,edad))
+      *(1.-smoothstep(2.,8.,distance(p,c)));
+  }
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`, fragmentShader: 'uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col*a,1.);}' })); m.frustumCulled = false; m.userData.sombra = 1; S.add(m); lluvia = m; mF.uniforms.ll.value = 1 }
 
 // control
 const K = {}, mira = { y: .25, p: .10 }, toque = { x: 0, y: 0 }; let modo = 'menu', cine = null, trauma = 0, pasoAnt = 0
