@@ -579,7 +579,90 @@ const conciertoTelefono32={
  habilitarSonido(){if(directo32&&AJ.sonido)audioDirecto32(directo32)}
 }
 
-// Sin música sintética: usar grabaciones locales autorizadas.
+// Marea viva · inicio
+// Cada acto abre una voz del instrumento. La potencia es un objetivo de ficción.
+let pasosMarea32=0,instanteMarea32=-Infinity,xMarea32=0,zMarea32=0
+function nivelMarea32(marcas){
+ let n=0
+ for(let i=0;i<7;i++)n+=(marcas>>i)&1
+ return .73+.01*n/7
+}
+function saltoMarea32(){
+ if(!puedeDirecto32())return
+ const t=performance.now()/1000
+ if(!directo32){
+   const dt=t-instanteMarea32
+   if(dt<.55)return
+   pasosMarea32=dt<=2.1&&Math.hypot(J.pos.x-xMarea32,J.pos.z-zMarea32)<1.4?pasosMarea32+1:1
+   instanteMarea32=t;xMarea32=J.pos.x;zMarea32=J.pos.z
+   if(pasosMarea32===2)aviso('Otro salto aquí abre Siete mareas',1.8)
+   if(pasosMarea32<3)return
+   pasosMarea32=0
+   if(!iniciarDirecto32())return
+ }
+ const d=directo32,e=d.eco,p=d.esc.raiz.position
+ const dx=J.pos.x-p.x,dz=J.pos.z-p.z
+ if(Math.hypot(dx,dz)>32||t-e.ultimo<.45)return
+ const r=relojDirecto32(),i=r.acto,bit=1<<i
+ e.ultimo=t
+ e.angulo=Math.atan2(dx,dz)-(d.esc.raiz.rotation?.y||0)
+ e.ritmo=Math.abs(r.total/pulso32-Math.round(r.total/pulso32))<.23
+ e.forma=i
+ if(!(e.marcas&bit)){
+   e.marcas|=bit
+   const nivel=nivelMarea32(e.marcas)
+   const tw=10**(10*nivel-6)
+   aviso('Simulación · '+Math.round((nivel-.73)*700)+'/7 · K '+nivel.toFixed(4).replace('.',',')+' · '+tw.toFixed(2).replace('.',',')+' TW',2.4)
+ }
+ if(AJ.sonido)activarInstrumento32(d)
+}
+// Marea viva · fin
+
+// Motivo original de síntesis aditiva. Reloj UTC común, sin descargas ni micrófono.
+const notasMarea32=[0,3,7,10,12,15,19]
+function activarInstrumento32(d){
+ const Audio=window.AudioContext||window.webkitAudioContext
+ if(!Audio||!AJ.sonido||document.hidden)return
+ try{
+   if(!d.instrumento){
+     const ctx=new Audio()
+     d.instrumento=ctx
+     d.salida=ctx.createGain();d.salida.gain.value=.18;d.salida.connect(ctx.destination)
+     d.ultimoBeat=-Infinity
+   }
+   if(d.instrumento.state==='suspended')d.instrumento.resume().catch(()=>{})
+ }catch{ /* El juego sigue en modo visual si no hay dispositivo de audio. */ }
+}
+function compasMarea32(d,r,distancia){
+ const c=d.instrumento
+ if(!c||c.state!=='running'||!d.salida)return
+ const volumen=AJ.sonido&&!document.hidden ? .18*Math.max(0,1-distancia/40):0
+ if(volumen!==d.volumen){
+   d.salida.gain.setTargetAtTime(volumen,c.currentTime,.04)
+   d.volumen=volumen
+ }
+ if(!volumen)return
+ const b=r.total/pulso32,paso=Math.ceil(b),espera=(paso-b)*pulso32
+ const indice=r.sesion*2240+paso
+ if(d.ultimoBeat===indice||espera>.15)return
+ d.ultimoBeat=indice
+ const acto=Math.floor(paso/16)%7,acento=paso%4===0
+ const base=NUM==='27'?49:NUM==='509'?65.406:55
+ const nota=notasMarea32[(acto+paso%4+(d.eco.marcas===127?2:0))%7]
+ const inicio=c.currentTime+espera
+ const o=c.createOscillator(),g=c.createGain()
+ o.type=acento?'sine':NUM==='27'?'triangle':'sine'
+ const freq=acento?base:base*2**(1+nota/12)
+ o.frequency.setValueAtTime(acento?freq*2:freq,inicio)
+ if(acento)o.frequency.exponentialRampToValueAtTime(freq,inicio+.09)
+ g.gain.setValueAtTime(0,inicio)
+ g.gain.linearRampToValueAtTime(acento ? .6 : (d.eco.marcas&(1<<acto)) ? .38 : .16,inicio+.015)
+ g.gain.exponentialRampToValueAtTime(.0001,inicio+.39)
+ o.connect(g).connect(d.salida)
+ o.onended=()=>{o.disconnect();g.disconnect()}
+ o.start(inicio);o.stop(inicio+.4)
+}
+
 function escenario32(id){
  const raiz=new T.Group(),obj=new T.Object3D(),color=new T.Color()
  const geo=new T.BoxGeometry(1,1,1),mat=new T.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending})
@@ -623,10 +706,12 @@ function escenario32(id){
    const ang=i*Math.PI/48
    direcciones[2*i]=Math.sin(ang);direcciones[2*i+1]=Math.cos(ang)
  }
- function animar(t,bajo,brillo,reducir){
+ function animar(t,bajo,brillo,reducir,eco=null){
    const b=t/pulso32%112,n=Math.floor(b/16),u=b%16/16,trans=T.MathUtils.smoothstep(u,.78,1)
    const a=reducir?.18:1, pulso=bajo*a
    const fase=b*vuelta/112,sesion=t*vuelta/SESION_DIRECTO32
+   const golpe=eco?eco.intensidad*a:0
+   const coro=eco?.marcas===127?a*(.5-.5*Math.cos(b*Math.PI/2)):0
    const giro=sesion*Math.round(giros*a),siguiente=(n+1)%7
    const tono=(tonos[n]+desfase)%1
    color.setHSL(tono,.85,.56).lerp(halo.color.setHSL((tonos[(n+1)%7]+desfase)%1,.85,.56),trans)
@@ -644,13 +729,15 @@ function escenario32(id){
      const h=anillos[i]
      h.position.copy(disco.position)
      h.rotation.set(.18*i+a*.25*ola,i*.32+a*.28*Math.sin(sesion*107+i),giro)
-     h.scale.setScalar(3+i*.75+.45*pulso)
+     h.scale.setScalar(3+i*.75+.45*pulso+golpe*(i+1)*.5+coro*i*.85)
    }
    for(let i=0;i<96;i++){
      const ang=i*Math.PI/48,actual=Math.sin(ang*(3+n)+fase*14)
      // El cambio de forma comparte la transición de color y conserva la unión del círculo.
      const onda=.5+.5*(trans>0?actual+trans*(Math.sin(ang*(3+siguiente)+fase*14)-actual):actual)
-     const alto=1.3+a*(onda*(2+4*brillo)+pulso*2)
+     // La ola nace del lado del salto y viaja por las 96 bandas existentes.
+     const cresta=golpe>0?golpe*(.5+.5*Math.cos((ang-eco.angulo)*(1+eco.forma)-eco.edad*vuelta)):0
+     const alto=1.3+cresta*3+coro*onda*4+a*(onda*(2+4*brillo)+pulso*2)
      const radio=8+1.2*Math.sin(ang*6+fase*7)*a
      obj.position.set(direcciones[2*i]*radio,alto*.5+.25,direcciones[2*i+1]*radio)
      obj.rotation.set(.12*a*ola,ang,.07*a*Math.cos(ang*3+fase*18))
@@ -672,6 +759,7 @@ function finDirecto32(){
  d.esc.liberar()
  soltarFuenteDirecto32(d)
  if(d.radio&&J.enAuto&&AJ.sonido&&modo==="juego"&&!enEsp)radio?.prender(true)
+ if(d.instrumento)d.instrumento.close().catch(()=>{})
  if(d.ctx)d.ctx.close().catch(()=>{})
 }
 function sincronizarDirecto32(d,r=relojDirecto32()){
@@ -686,7 +774,7 @@ function sincronizarDirecto32(d,r=relojDirecto32()){
  d.revision=ahora
  return true
 }
-function audioDirecto32(d){ /* Reloj visual en silencio hasta contar con material autorizado. */ }
+function audioDirecto32(d){activarInstrumento32(d)}
 function alternarDirecto32(){
  if(directo32){finDirecto32();return true}
  return iniciarDirecto32()
@@ -700,13 +788,14 @@ function iniciarDirecto32(){
  const suelo=alturaSuelo(x,z)
  esc.raiz.position.set(x,Number.isFinite(suelo)?suelo:p.y-(J.alt||0),z)
  esc.raiz.rotation.y=mira.y
+ esc.raiz.scale.setScalar(movRed32.matches?1:.001)
  S.add(esc.raiz)
- const r=relojDirecto32(),d=directo32={esc,real:REAL,t:r.total,acto:r.acto,datos:new Uint8Array(256)}
+ const r=relojDirecto32(),d=directo32={esc,nace:performance.now(),eco:{marcas:0,ultimo:-Infinity,intensidad:0},real:REAL,t:r.total,acto:r.acto,datos:new Uint8Array(256)}
  ultimoIngresoDirecto32=ultimoAvisoDirecto32=r.sesion
  d.radio=!!radio?.on
  if(d.radio)radio.prender(false)
  if(AJ.sonido)audioDirecto32(d)
- aviso('Siete mareas · '+actos32[r.acto],2)
+ aviso('Siete mareas · salta en cada movimiento',3)
  return true
 }
 function avanzarDirecto32(dt){
@@ -728,11 +817,23 @@ function avanzarDirecto32(dt){
      for(let i=12;i<60;i++)altos+=d.datos[i]/12240
    }else d.t=r.total
  }else{d.t=r.total;bajos=Math.exp(-7*(d.t/pulso32%1));altos=.25}
- const n=d.esc.animar(Math.max(0,d.t),bajos,altos,movRed32.matches)
+ const ahora32=performance.now(),eco=d.eco
+ const u=movRed32.matches?1:Math.min(1,(ahora32-d.nace)/1800)
+ d.esc.raiz.scale.setScalar(Math.max(.001,u*u*(3-2*u)))
+ eco.edad=ahora32/1000-eco.ultimo
+ eco.intensidad=eco.edad<1.5?Math.sin(Math.PI*eco.edad/1.5)*(eco.ritmo?1.4:1):0
+ const origen=d.esc.raiz.position,posicion=J.enAuto?C.pos:J.pos
+ compasMarea32(d,r,Math.hypot(posicion.x-origen.x,posicion.z-origen.z))
+ const n=d.esc.animar(Math.max(0,d.t),bajos,altos,movRed32.matches,eco)
  if(d.acto!==n){if(d.acto>=0)aviso(actos32[n],1.4);d.acto=n}
 }
 document.addEventListener('visibilitychange',()=>{
- const d=directo32;if(!d?.ctx)return
+ const d=directo32
+ if(d?.instrumento){
+   if(document.hidden)d.instrumento.suspend().catch(()=>{})
+   else if(AJ.sonido)activarInstrumento32(d)
+ }
+ if(!d?.ctx)return
  if(document.hidden){
    soltarFuenteDirecto32(d)
    d.ctx.suspend().catch(()=>{})
@@ -1141,6 +1242,7 @@ function saltar(){
  largo32=Math.hypot(J.vel.x,J.vel.z)>3.6
  J.vy=largo32?Math.max(4.35,TR.salto):TR.salto
  J.alt=.01
+ saltoMarea32()
 }
 function paredContacto32(x,z){
  const nx=J.pos.x-x,nz=J.pos.z-z,d=Math.hypot(nx,nz)
@@ -1155,7 +1257,7 @@ function pelea32(){
  combo32=ahora-ultimo32<950?combo32%3+1:1
  ultimo32=ahora;J.pu={k:combo32,t:0}
 }
-addEventListener('keydown', e => { if (e.target.id === 'gq' || e.target.id === 'mrq') return; if (modo === 'intro') return; if (entradaPortada && modo === 'cine' && e.code === 'Escape') return introducir(); if (modo === 'ropero') { if (e.code === 'Escape') cerrarRopero(); return }  if (sis?.abierto) { if (e.code === 'Escape' || e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(e.target.tagName)) sis.cerrar(); return } if (e.code === 'KeyT' && !escr && sis && !enEsp && modo === 'juego') return e.preventDefault(), sis.alternar(); if (e.code === 'KeyQ' && J.enAuto && radio) return radio.cambiar(); if(e.code==='Space' && modo==='juego'&&!J.enAuto){e.preventDefault();if(!e.repeat)saltar()} if(e.code==='KeyH'&&!e.repeat&&modo==='juego')limpio32=!limpio32; if (e.code === 'KeyR' && !escr && modo === 'juego') return abrirRopero(); if (REAL && /^Digit[1-4]$/.test(e.code)) crimen.cambia(+e.code[5] - 1); if(e.code==='KeyF'&&!escr&&!e.repeat)pelea32(); K[e.code] = 1; if (e.code === 'KeyE' && !(escr && pref(3))&&!e.repeat) subir(); if (e.code === 'Escape' && modo !== 'sube' && modo !== 'baja') enEsp ? volver() : menu(); if (modo === 'cine' && e.code === 'Space') libre() }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0 })
+addEventListener('keydown', e => { if (e.target.id === 'gq' || e.target.id === 'mrq') return; if (modo === 'intro') return; if (entradaPortada && modo === 'cine' && e.code === 'Escape') return introducir(); if (modo === 'ropero') { if (e.code === 'Escape') cerrarRopero(); return }  if (sis?.abierto) { if (e.code === 'Escape' || e.code === 'KeyT' && !/INPUT|TEXTAREA/.test(e.target.tagName)) sis.cerrar(); return } if (e.code === 'KeyT' && !escr && sis && !enEsp && modo === 'juego') return e.preventDefault(), sis.alternar(); if (e.code === 'KeyQ' && J.enAuto && radio) return radio.cambiar(); if(e.code==='KeyY'&&!e.repeat&&!escr&&aPie32())return alternarDirecto32(); if(e.code==='Space' && modo==='juego'&&!J.enAuto){e.preventDefault();if(!e.repeat)saltar()} if(e.code==='KeyH'&&!e.repeat&&modo==='juego')limpio32=!limpio32; if (e.code === 'KeyR' && !escr && modo === 'juego') return abrirRopero(); if (REAL && /^Digit[1-4]$/.test(e.code)) crimen.cambia(+e.code[5] - 1); if(e.code==='KeyF'&&!escr&&!e.repeat)pelea32(); K[e.code] = 1; if (e.code === 'KeyE' && !(escr && pref(3))&&!e.repeat) subir(); if (e.code === 'Escape' && modo !== 'sube' && modo !== 'baja') enEsp ? volver() : menu(); if (modo === 'cine' && e.code === 'Space') libre() }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0 })
 // ropero: prendas que se ponen y se sacan, y color de cada pieza. Se guarda en este navegador.
 const PREN = { gorro: { n: 'Gorro', op: { Sombrero: 'Sombrero', Jockey: 'Jockey', '': 'Sin gorro' } }, lentes: { n: 'Lentes', op: { '': 'Sin lentes', Lentes: 'Con lentes' } }, numero: { n: 'Número', op: { '': 'Sin número', si: 'Con ' + NUM } } }
 const PINT = [['JockeyTela', 'Jockey', 'Jockey'], ['JockeyLinea1', 'Línea 1', 'Jockey'], ['JockeyLinea2', 'Línea 2', 'Jockey'], ['Gorro', 'Sombrero', 'Sombrero'], ['LentesMarco', 'Marco', 'Lentes'], ['Pelo', 'Cabello'], ['Poleron', 'Polerón'], ['Estampa', 'Número', 'si'], ['Puno', 'Puños y cuello'], ['PunoRaya', 'Rayas'], ['Polera', 'Polera'], ['Pantalon', 'Pantalón'], ['ZapatillaA', 'Zapatillas'], ['ZapatillaB', 'Detalle'], ['Suela', 'Suela'], ['Metal', 'Cadena']]
@@ -1205,7 +1307,7 @@ function partir(l) {
   cv.addEventListener('click',e=>{if(!ini_){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,once:true});
   J.enAuto=false;J.vel.set(0,0,0);mira.y=Number.isFinite(l.y)?l.y:0;
   libre();$('ini').hidden=true;
-  if(!limpio32)aviso(tactil() ? 'Tres dedos: teléfono · Desliza hacia arriba: saltar · Doble toque derecho: pelea' : 'E usa · T teléfono · F pelea · H interfaz',5)
+  if(!limpio32)aviso(tactil() ? 'Tres dedos: teléfono · Desliza hacia arriba: saltar · Doble toque derecho: pelea · Tres saltos en el sitio: concierto' : 'E usa · T teléfono · F pelea · H interfaz · Y concierto',6)
 }
 const tt = t => sis && tactil() ? t.replace(/^E: /, 'Toca: ') : t
 const tactil = () => matchMedia('(pointer:coarse)').matches
