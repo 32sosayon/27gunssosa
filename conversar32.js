@@ -10,7 +10,11 @@ const root=host.attachShadow({mode:'open'}), $=id=>root.getElementById(id)
 root.innerHTML=`<style>
 :host{--c:${color};font:14px system-ui;color:white}
 button,input{font:inherit;color:white;padding:10px;border:0;border-radius:13px;background:#263046;cursor:pointer}
-button:hover,button:focus-visible{outline:2px solid var(--c)}button:disabled{opacity:.46;cursor:default} #controlIA32 button{min-height:44px;flex:1 1 auto}
+button:hover,button:focus-visible{outline:2px solid var(--c)}button:disabled{opacity:.46;cursor:default} #controlIA32{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)}
+#controlIA32 button{min-height:44px;padding:6px 3px;overflow-wrap:anywhere;font-size:13px}
+#controlIA32 button[hidden]{display:none}
+#frenarIA32:not(:disabled){color:#a4f4e7;background:#1b3a43}
+#stopIA32:not(:disabled){color:#ffd3d8;background:#442634}
 #pet{touch-action:none;background:none;padding:0;width:68px;height:80px;cursor:grab}
 svg{filter:drop-shadow(0 4px 6px #0009);animation:bob 3s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-5px) rotate(4deg)}}
@@ -41,7 +45,7 @@ ${own?'<ellipse cx="40" cy="10" rx="21" ry="5" stroke="white" fill="none"/>':tag
 <section id="panel" hidden><button id="close" aria-label="Cerrar">×</button><b>${name} · ${artist}</b>
 <div id="hilo32" role="log" aria-label="Conversación" aria-live="polite"></div><p id="msg" role="status"></p><form id="form"><input id="q" aria-label="Mensaje" maxlength="350" placeholder="Hablemos de lo que quieras"><button id="send">Enviar</button></form>
 <nav><button id="play">▶ Radio</button><button id="show">Show automático</button><button id="new">Estrenos</button><button id="voice">Voz apagada</button></nav>
-<div id="list"></div><nav><button id="install">Instalar</button>${own?'<button id="linux32" type="button">Linux32</button>':''}<button id="alerts">Avisos</button><button id="personalize32" type="button" aria-pressed="false">Personalizar: no</button><button id="model" type="button">Preparar Qwen</button></nav><small id="personalTip32" role="status"></small><nav id="controlIA32" aria-label="Control de IA local"><button id="pauseIA32" type="button" disabled>Pausar</button><button id="resumeIA32" type="button" disabled>Reanudar</button><button id="stopIA32" type="button" disabled>Detener</button></nav><small id="status" role="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small><small>Conversación en este navegador. Sin acceso al terminal privado. No ingreses claves ni datos sensibles.</small></section>`
+<div id="list"></div><nav><button id="install">Instalar</button>${own?'<button id="linux32" type="button">Linux32</button>':''}<button id="alerts">Avisos</button><button id="personalize32" type="button" aria-pressed="false">Personalizar: no</button><button id="model" type="button">Preparar Qwen</button></nav><small id="personalTip32" role="status"></small><nav id="controlIA32" aria-label="Control de IA local"><button id="pauseIA32" type="button" disabled>Pausar</button><button id="resumeIA32" type="button" disabled>Reanudar</button><button id="frenarIA32" type="button" title="Detener sin borrar la conversación" disabled>Detener</button><button id="stopIA32" type="button" disabled>Borrar historial</button></nav><small id="status" role="status">Chat local · Primera descarga de varios cientos de MB con tu confirmación.</small><small>Conversación en este navegador. Sin acceso al terminal privado. No ingreses claves ni datos sensibles.</small></section>`
 const panel=$('panel'),pet=$('pet'),status=$('status');const linux32Url=new URL('./linux32/',document.currentScript.src);if($('linux32'))$('linux32').onclick=()=>{location.href=linux32Url.href}
 let voice=false,drag,moved=false,promptEvent,timer
 function burbuja32(t,yo=false){
@@ -50,7 +54,7 @@ function burbuja32(t,yo=false){
  hilo.append(p);while(hilo.childElementCount>32)hilo.firstElementChild.remove()
  hilo.scrollTop=hilo.scrollHeight
  $('stopIA32').disabled=false
- if($('stopIA32').textContent==='Detener')$('stopIA32').textContent='Detener y borrar'
+ $('stopIA32').textContent=$('frenarIA32').disabled?'Borrar historial':'Detener y borrar'
 }
 function say(s){$('msg').textContent=s;if(voice&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='es-CL';speechSynthesis.speak(u)}}
 say(own?'¿Volamos por Bahía 32 con Sube el pulso?':'¿Qué te tinca escuchar de '+artist+'? Toca Radio para elegir.')
@@ -351,12 +355,18 @@ const control32=crearControlIA32({
   $('send').disabled=!e.puedeEnviar
   $('model').disabled=!e.puedePreparar
   $('model').textContent=e.estado==='listo'?'Qwen listo':'Preparar Qwen'
-  $('pauseIA32').disabled=!e.puedePausar
-  $('resumeIA32').disabled=!e.puedeReanudar
+  const pausar=$('pauseIA32'),reanudar=$('resumeIA32')
+  const foco=pausar.getRootNode?.().activeElement
+  pausar.disabled=!e.puedePausar
+  reanudar.disabled=!e.puedeReanudar
+  pausar.hidden=e.puedeReanudar
+  reanudar.hidden=!e.puedeReanudar
+  if(foco===pausar||foco===reanudar)(e.puedeReanudar?reanudar:pausar).focus()
+  $('frenarIA32').disabled=!e.puedeDetener
   // Liberar el trabajador por inactividad conserva la conversación en RAM.
   const stop=$('stopIA32')
-  stop.disabled=!e.puedeDetener&&!e.hayHistorial&&!$('hilo32').childElementCount
-  const etiqueta=e.hayHistorial||$('hilo32').childElementCount?(e.puedeDetener?'Detener y borrar':'Borrar historial'):'Detener'
+  stop.disabled=!e.hayHistorial&&!$('hilo32').childElementCount
+  const etiqueta=e.puedeDetener&&!stop.disabled?'Detener y borrar':'Borrar historial'
   if(stop.textContent!==etiqueta)stop.textContent=etiqueta
  },
  responder:s=>{burbuja32(s);say(s);$('msg').textContent=''},
@@ -365,12 +375,19 @@ const control32=crearControlIA32({
 $('model').onclick=()=>control32.preparar()
 $('pauseIA32').onclick=()=>{control32.pausar();window.speechSynthesis?.cancel()}
 $('resumeIA32').onclick=()=>control32.reanudar()
-$('stopIA32').onclick=()=>{
+// Acciones distintas y posiciones fijas para que un segundo toque nunca borre el hilo.
+$('frenarIA32').onclick=()=>{
+ if(!control32.estado().puedeDetener)return
+ control32.detener()
+ window.speechSynthesis?.cancel()
+}
+function borrarConversacion32(){
  $('msg').textContent=''
  $('hilo32').textContent=''
  control32.detener(true)
  window.speechSynthesis?.cancel()
 }
+$('stopIA32').onclick=borrarConversacion32
 document.addEventListener('visibilitychange',()=>{if(document.hidden){control32.pausar(true);window.speechSynthesis?.cancel()}})
 addEventListener('pagehide',evento=>{
  if(evento.persisted)control32.pausar(true)
@@ -424,7 +441,7 @@ function ayudaLocal32(texto){
   'Toca Pausar para liberar memoria y conservar la pregunta pendiente. Al reanudar, la respuesta empieza de nuevo.',
   'Vuelve a esta pestaña y toca Reanudar. La pregunta pendiente se procesa de nuevo.',
   'Toca Borrar historial o Detener y borrar. Se eliminará la conversación de esta pestaña. El borrador escrito se conserva.',
-  'Toca Detener para cerrar el motor local. Si dice Detener y borrar, también elimina la conversación. Para conservarla, usa Pausar.'
+  'Detener cierra el motor y conserva la conversación. Para continuar la pregunta más tarde, usa Pausar. Detener y borrar también elimina el historial.'
  ][a]
 }
 function montarHerramientas32(){
@@ -643,7 +660,7 @@ function montarHerramientas32(){
  }
  $('cancelar32').onclick=()=>nuevo.close()
  $('confirmar32').onclick=()=>{
-  $('stopIA32').click()
+  borrarConversacion32()
   $('q').value='';$('msg').textContent='¿En qué te ayudo?'
   nuevo.close()
   cambiar(null)
