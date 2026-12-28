@@ -509,8 +509,28 @@ function montarHerramientas32(){
  #nuevo32{color:#fff;font-family:inherit}
  #panel button:focus{outline:2px solid var(--c)}
  #panel button:focus:not(:focus-visible){outline:none}
- #util32 #pendientes32{margin:0;list-style:decimal inside;counter-reset:tarea}
- #pendientes32 li:before{counter-increment:tarea;content:counter(tarea);color:#d0bbdc}
+ #util32 #pendientes32{margin:0;list-style:none}
+ #pendientes32 li:before{content:attr(data-id);color:#99f1eb;font-variant-numeric:tabular-nums}
+ #panel.conVista32{background:#201933}
+ #util32.dotAbierto{background:radial-gradient(ellipse at 50% 0,#594180,transparent 68%),linear-gradient(155deg,#31254f,#271d3c);border:1px solid #d5c2ff27;border-radius:20px}
+ #util32.dotAbierto header{padding-bottom:6px}
+ #util32.dotAbierto #flor32{background:#fff7cf;filter:drop-shadow(0 3px 10px #bdc6ff70)}
+ #intercambio32 p{background:#ffffff12;white-space:pre-wrap;line-height:1.42}
+ #intercambio32 p.yo,#util32 #alta32 button{background:#9cebe4;color:#1b2340}
+ #alta32{background:#fff1ff18;border:1px solid #f7eaff42}
+ #alta32 input::placeholder{color:#d7cce8}
+ #tareas32 #total32{font-size:13px;color:#e0d6f4}
+ #util32 #pendientes32 li{padding:4px 10px;margin:5px 0;background:#ffffff0d;border:1px solid #ffffff14;border-radius:14px}
+ #util32 #pendientes32 li[hidden]{display:none}
+ #pendientes32 li.lista32 label{color:#c4b8d9;text-decoration:line-through}
+ #util32 #pendientes32 button,#util32 #filtro32{background:#ffffff10;color:#f6edff;font-size:13px;padding:6px 10px}
+ #util32 #filtro32[aria-pressed=true]{background:#9cebe4;color:#1c2140}
+ #resumen32{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 0 2px}
+ #vacio32{color:#e3d7ef;font-size:14px}
+ @media(min-width:740px){
+  #panel.conVista32>nav#barra32:not(#controlIA32){background:linear-gradient(#38295b,#2d2349)}
+  #panel.conVista32 #barra32 button[aria-expanded=true]{background:#ffffff20;color:#a7f6ee}
+ }
  </style>
  <nav id="barra32" aria-label="Herramientas del chat">
  <button id="crear32" aria-haspopup="dialog" aria-controls="nuevo32">Chat nuevo</button><button id="dot32">Tu Dot</button><button id="ada32">Ada</button>
@@ -523,9 +543,11 @@ function montarHerramientas32(){
  <header><h2 id="titulo32"></h2><button id="salir32">Volver al chat</button></header>
  <div id="tareas32" hidden>
  <div id="flor32" aria-hidden="true"><span></span></div>
- <strong>Dot</strong><small id="total32">Sin tareas · Solo en esta pestaña</small>
+ <strong>Dot</strong>
  <div id="dialogo32"><div id="intercambio32" role="log" aria-label="Mensajes de tareas"></div>
- <ul id="pendientes32" aria-label="Tareas"></ul></div>
+ <div id="resumen32" hidden><small id="total32" role="status"></small><button id="filtro32" type="button" aria-pressed="false">Solo pendientes</button></div>
+ <ul id="pendientes32" aria-label="Tareas"></ul>
+ <p id="vacio32" hidden>Todo listo. Desactiva el filtro para revisar las completadas.</p></div>
  <form id="alta32"><input id="tarea32" autocomplete="off" aria-label="Mensaje para Dot" placeholder="Escribe una tarea…" maxlength="150" required><button aria-label="Enviar a Dot" data-primary></button></form>
  <small>Se borra al recargar. Escribe /ayuda para ver los comandos.</small></div>
  <div id="editor32" hidden><p>Ada local · Revisa JSON sin ejecutar código ni enviar datos. El texto se pierde al recargar.</p>
@@ -587,9 +609,24 @@ function montarHerramientas32(){
   $('dialogo32').scrollTop=$('dialogo32').scrollHeight
  }
  decir('¿Qué quieres organizar? Escribe una tarea y la añadiré a la lista.')
+ // La numeración de los comandos se conserva al borrar o filtrar filas.
+ let siguiente=1,soloPendientes=false
+ const filtro=$('filtro32')
+ filtro.onclick=()=>{soloPendientes=!soloPendientes;contar()}
  function contar(){
   const n=lista.childElementCount
-  $('total32').textContent=n?lista.querySelectorAll('input:checked').length+' de '+n+' completadas':'Sin tareas'
+  if(!n)soloPendientes=false
+  $('resumen32').hidden=!n
+  filtro.setAttribute('aria-pressed',String(soloPendientes))
+  let hechas=0
+  for(const fila of lista.children){
+   const hecha=fila.querySelector('input').checked
+   if(hecha)hechas++
+   fila.classList.toggle('lista32',hecha)
+   fila.hidden=soloPendientes&&hecha
+  }
+  $('vacio32').hidden=!soloPendientes||hechas!==n
+  $('total32').textContent=hechas+' de '+n+' completadas'
  }
  $('alta32').onsubmit=e=>{
   e.preventDefault()
@@ -599,12 +636,12 @@ function montarHerramientas32(){
   decir(texto,true)
   if(texto.startsWith('/')){
    const orden=texto.toLowerCase(),m=/^\/(hecha|reabrir) +([1-9][0-9]*)$/.exec(orden)
-   if(orden==='/ayuda')decir('Escribe una tarea o usa /pendientes, /hecha 1 o /reabrir 1. Los números corresponden a la lista actual.')
+   if(orden==='/ayuda')decir('Escribe una tarea o usa /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
    else if(orden==='/pendientes'){
-    const items=Array.from(lista.children,(li,i)=>li.querySelector('input').checked?'':(i+1)+'. '+li.querySelector('label').textContent).filter(Boolean)
+    const items=Array.from(lista.children,li=>li.querySelector('input').checked?'':li.dataset.id+'. '+li.querySelector('label').textContent).filter(Boolean)
     decir(items.length?items.slice(0,5).join('\n')+(items.length>5?'\nY otras '+(items.length-5)+'.':''):'No tienes pendientes.')
    }else if(m){
-    const li=lista.children[Number(m[2])-1]
+    const li=lista.querySelector('li[data-id="'+m[2]+'"]')
     if(!li)decir('No encuentro ese número en la lista.')
     else{
      li.querySelector('input').checked=m[1]==='hecha'
@@ -614,11 +651,14 @@ function montarHerramientas32(){
    campo.focus();return
   }
   const li=document.createElement('li'),label=document.createElement('label'),check=document.createElement('input'),borrar=document.createElement('button')
-  check.type='checkbox';check.onchange=contar
+  li.dataset.id=String(siguiente++)
+  check.type='checkbox'
+  check.setAttribute('aria-label','Tarea '+li.dataset.id+' · '+texto)
+  check.onchange=()=>{contar();if(li.hidden)filtro.focus()}
   label.append(check,texto)
   borrar.textContent='Quitar';borrar.setAttribute('aria-label','Quitar '+texto)
   borrar.onclick=()=>{li.remove();contar();decir('Tarea quitada.');campo.focus()}
-  li.append(label,borrar);lista.append(li);contar();decir('Tarea '+lista.childElementCount+' añadida.');campo.focus()
+  li.append(label,borrar);lista.append(li);contar();decir('Tarea '+li.dataset.id+' añadida.');campo.focus()
  }
  const json=$('json32'),resultado=$('resultado32')
  json.oninput=()=>{resultado.textContent=''}
