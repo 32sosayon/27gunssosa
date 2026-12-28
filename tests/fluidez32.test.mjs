@@ -84,3 +84,15 @@ test('muestra acotada, ordenada y separada de la prueba local',()=>{
  a.reiniciar()
  assert.equal(a.captura(1,false).ms.length,0)
 })
+
+test('DLS32 muestra más píxeles sin agrandar la escena ni pasar del tamaño nativo',()=>{
+ const ctx={innerWidth:1280,innerHeight:720,devicePixelRatio:1,CFG:{real:true},AJ:{calidad:0},q:.8,
+   R:{setDrawingBufferSize(w,h,d){ctx.salida=Math.floor(w*d)}},rt:{setSize(w,h){ctx.interna=w}},
+   br:[],rAO:{setSize(){}},espejo:{setSize(){}},cam:{updateProjectionMatrix(){}},mF:{uniforms:{as:{}}}}
+ const bloque=js.slice(js.indexOf('let ultimoAncho32='),js.indexOf("addEventListener('resize',()=>{if(!pendienteTam32)"))
+ vm.runInNewContext('let W=2,H=2;'+bloque+';talla()',ctx)
+ assert.equal(ctx.interna,1024)
+ assert.ok(ctx.salida>1024&&ctx.salida<=1280)
+ ctx.q=.4;ctx.talla();assert.equal(ctx.salida,512)
+ ctx.q=1;ctx.talla();assert.equal(ctx.salida,1280)
+})

@@ -292,20 +292,34 @@ const op = { type: T.HalfFloatType, depthBuffer: true, stencilBuffer: true, samp
 const pant = new T.Mesh(new T.PlaneGeometry(2, 2)), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), ps = new T.Scene(); pant.frustumCulled = false; ps.add(pant)
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', sm = (f, u) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 v;' + f, uniforms: u, depthTest: false, depthWrite: false })
 const mB = sm('uniform sampler2D t;uniform vec2 p;uniform float u;void main(){vec3 c=texture2D(t,v).rgb*.25;for(int i=0;i<4;i++){vec2 d=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);c+=texture2D(t,v+d*p).rgb*.125+texture2D(t,v+d*p*2.2).rgb*.0625;}float l=max(c.r,max(c.g,c.b));if(u>0.)c*=smoothstep(u,u*3.,l);gl_FragColor=vec4(min(c,vec3(24.)),1.);}', { t: { value: null }, p: { value: new T.Vector2() }, u: { value: 0 } })
-const mF = sm(`uniform sampler2D t,b0,b1,b2,b3,b4;uniform float ti,ex,as,nu,fl,ll,vj;uniform vec3 tin;uniform float tl,gra,aoK,ne;uniform sampler2D tAO;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+const mF = sm(`uniform sampler2D t,b0,b1,b2,b3,b4;uniform float ti,ex,as,nu,fl,ll,vj;uniform vec3 tin;uniform float tl,gra,aoK,ne,dls32;uniform sampler2D tAO;uniform vec2 px;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec2 len(vec2 p,float ti,float am){vec2 o=vec2(0.);float t=tl;
 for(int i=0;i<2;i++){float s=15.+17.*float(i);vec2 g=p*s,id=floor(g)+float(i)*31.;if(h(id)<am*.20){float a=fract(t*.05+h(id+5.)),R=(.10+.26*h(id+4.)*h(id+8.))*smoothstep(0.,.08,a)*(1.-smoothstep(.75,1.,a));vec2 d=fract(g)-.5-(vec2(h(id+1.),h(id+2.))-.5)*.45;d.y*=.88+.2*h(id+6.);float l=length(d);o-=d/s*(1.-smoothstep(R*.2,max(R,.00001),l))*1.25;}}
 for(int i=0;i<2;i++){float s=5.5+4.*float(i),cx=floor(p.x*s),r=h(vec2(cx,float(i)*7.+2.));float ve=.10+.16*r,y=p.y*1.15+r*5.+t*ve;vec2 id=vec2(cx,floor(y)+float(i)*50.);float n=h(id+3.);if(n<am*.34){float f=fract(y),k=fract(t*(.22+.1*n)+n*7.),pa=.16+.5*(1.-smoothstep(.55,1.,k)*.9);float wx=(n-.5)*.5+sin(p.y*23.+n*30.)*.07;vec2 d=vec2(fract(p.x*s)-.5-wx,(f-pa)*s/1.15);float R=.13+.07*n,l=length(d*vec2(1.,.82));o-=d/s*(1.-smoothstep(R*.2,max(R,.00001),l))*1.2;float es=(1.-smoothstep(.02,.07,abs(d.x)))*step(0.,d.y)*(1.-smoothstep(.0,1.6,d.y));vec2 gt=vec2(d.x,fract(d.y*6.)-.5);o-=gt*vec2(1./s,.02)*(1.-smoothstep(.02,.10,length(gt*vec2(1.,.22))))*es*.6;}}
 return o;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 c=v-.5;c.x*=as;float r2=dot(c,c);vec2 q=c;if(vj>0.){float R=length(q),A=R>0.?atan(q.y,q.x):0.,s6=1.0472;float ka=abs(mod(A+ti*.15*6.2832/10.,s6*2.)-s6);vec2 kq=R*vec2(cos(ka),sin(ka));q=mix(q,kq,smoothstep(.55,1.,vj)*.65);q+=vj*.028*vec2(sin(q.y*11.+ti*1.2566*2.),cos(q.x*10.+ti*1.2566*3.));q*=1.+vj*.06*sin(R*18.-ti*1.2566*4.);}q.x/=as;float ca=min(.00035,(.0004+r2*.0006)*gra)+vj*.012;if(ll>0.&&fl>.5)q+=len(v*vec2(as,1.),ti,ll);vec3 col=vec3(texture2D(t,q*(1.+ca)+.5).r,texture2D(t,q+.5).g,texture2D(t,q*(1.-ca)+.5).b);
-if(gra<1.){vec3 ce=texture2D(t,q+.5).rgb,ve=(texture2D(t,q+.5+vec2(px.x,0.)).rgb+texture2D(t,q+.5-vec2(px.x,0.)).rgb+texture2D(t,q+.5+vec2(0.,px.y)).rgb+texture2D(t,q+.5-vec2(0.,px.y)).rgb)*.25;vec3 df=(ce-ve)*.28;col=max(col+clamp(df,-ce*.14,ce*.14),0.);if(aoK>0.){float a=0.;for(int i=0;i<4;i++)a+=texture2D(tAO,q+.5+vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)*px*1.5).r;col*=mix(1.,a*.25,aoK);}}
+if(gra<1.){
+ vec2 uv32=q+.5;
+ vec3 ce=texture2D(t,uv32).rgb;
+ vec3 iz=texture2D(t,uv32-vec2(px.x,0.)).rgb, de=texture2D(t,uv32+vec2(px.x,0.)).rgb;
+ vec3 ar=texture2D(t,uv32-vec2(0.,px.y)).rgb, ab=texture2D(t,uv32+vec2(0.,px.y)).rgb;
+ vec3 ve=(iz+de+ar+ab)*.25;
+ vec3 df=(ce-ve)*(.28+dls32);
+ vec3 ajuste=clamp(df,-ce*.14,ce*.14);
+ if(dls32>0.){
+   vec3 bajo=min(ce,min(min(iz,de),min(ar,ab)));
+   vec3 alto=max(ce,max(max(iz,de),max(ar,ab)));
+   ajuste=clamp(ajuste,bajo-ce,alto-ce);
+ }
+ col=max(col+ajuste,0.);
+ if(aoK>0.){float a=0.;for(int i=0;i<4;i++)a+=texture2D(tAO,q+.5+vec2(i<2?-1.:1.,i==0||i==2?-1.:1.)*px*1.5).r;col*=mix(1.,a*.25,aoK);}}
 vec2 w=q+.5;vec3 g=texture2D(b0,w).rgb*.30+texture2D(b1,w).rgb*.26+texture2D(b2,w).rgb*.2+texture2D(b3,w).rgb*.14+texture2D(b4,w).rgb*.1;vec3 an=texture2D(b3,vec2(w.x*.55+.225,w.y)).rgb*.05;
 float gl=dot(g,vec3(.33));col+=g*.105+gl*vec3(.016,.014,.012)+an*tin*fl;col*=ex;float vi=1.-smoothstep(.15,.5,dot(v-.5,v-.5));col*=mix(mix(.97,.85,gra),1.,vi);col=aces(col);
 if(nu>0.){float z=0.,am=.5;vec2 k=v*vec2(as,1.)*2.4;for(int i=0;i<5;i++){vec2 a=floor(k),f=fract(k);f=f*f*(3.-2.*f);z+=am*mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+vec2(1,1)),f.x),f.y);k=k*2.03+vec2(ti*.35,0.);am*=.5;}col=mix(col,vec3(.055,.085,.09)*(.6+.9*z),smoothstep(z*.75,z*.75+.3,nu*1.35));}
 if(vj>0.){float g0=dot(col,vec3(.333));vec3 f=.5+.5*cos(6.2832*(g0*1.4+length(c)*.8-ti*.2+vec3(0.,.33,.67)));col=mix(col,(col*.55+f*g0*1.5)*vec3(1.15,.95,1.25),vj*.8);}
 float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.025);col=mix(col,col*tin*1.12,(1.-l)*.30);col=pow(max(col,vec3(0.)),vec3(1./2.2));
-float n=h(gl_FragCoord.xy+fract(ti)*311.)+h(gl_FragCoord.yx*1.7+fract(ti*1.3)*97.)-1.;col+=n*mix(.055,.012,smoothstep(0.,.55,l))*gra;gl_FragColor=vec4(col*(1.-ne),1.);}`, { ne: { value: 0 }, t: { value: rt.texture }, ti: { value: 0 }, ex: { value: 2.7 }, as: { value: 1 }, nu: { value: 0 }, fl: { value: 1 }, ll: { value: 0 }, tl: { value: 0 }, gra: { value: 1 }, aoK: { value: 0 }, tAO: { value: rAO.texture }, px: { value: new T.Vector2() }, vj: { value: 0 }, tin: { value: V3(.80, 1.04, 1.0) }, ...Object.fromEntries(br.map((b, i) => ['b' + i, { value: b.texture }])) })
+float n=h(gl_FragCoord.xy+fract(ti)*311.)+h(gl_FragCoord.yx*1.7+fract(ti*1.3)*97.)-1.;col+=n*mix(.055,.012,smoothstep(0.,.55,l))*gra;gl_FragColor=vec4(col*(1.-ne),1.);}`, { dls32: { value: 0 }, ne: { value: 0 }, t: { value: rt.texture }, ti: { value: 0 }, ex: { value: 2.7 }, as: { value: 1 }, nu: { value: 0 }, fl: { value: 1 }, ll: { value: 0 }, tl: { value: 0 }, gra: { value: 1 }, aoK: { value: 0 }, tAO: { value: rAO.texture }, px: { value: new T.Vector2() }, vj: { value: 0 }, tin: { value: V3(.80, 1.04, 1.0) }, ...Object.fromEntries(br.map((b, i) => ['b' + i, { value: b.texture }])) })
 // sombra de contacto calculada en pantalla
 const mAO = sm(`uniform sampler2D d;uniform mat4 ip;uniform vec2 px;uniform float pr;vec3 P(vec2 u){vec4 p=ip*vec4(u*2.-1.,texture2D(d,u).r*2.-1.,1.);return p.xyz/p.w;}void main(){vec3 p=P(v);if(-p.z>70.){gl_FragColor=vec4(1.);return;}vec3 a=P(v+vec2(px.x,0.))-p,b=p-P(v-vec2(px.x,0.)),c=P(v+vec2(0.,px.y))-p,e=p-P(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(e.z)?c:e));float R=min(.09,.42*pr/-p.z),g=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.2832,s=0.;for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,an=g+float(i)*2.399;vec3 q=P(v+vec2(cos(an),sin(an)*pr/pr)*R*sqrt(f))-p;float l=dot(q,q);s+=max(0.,dot(q,n)-.02-.002*-p.z)/(l+.05)*smoothstep(.55,.10,l);}gl_FragColor=vec4(vec3(pow(max(0.,1.-s*.12),1.2)),1.);}`, { d: { value: rt.depthTexture }, ip: { value: new T.Matrix4() }, px: { value: new T.Vector2() }, pr: { value: 1 } })
 if (CFG.seco) lluvia?.geometry.setDrawRange(0, 0)
@@ -319,7 +333,13 @@ function talla(){
   const d=Math.min(devicePixelRatio||1,CFG.real?(AJ.calidad===2?2:1.75):1.5)*(AJ.calidad===2?1:q)
   if(w===ultimoAncho32&&h===ultimoAlto32&&d===ultimaEscala32)return
   const escala=Math.max(d,1/w,1/h)
-  R.setDrawingBufferSize(w,h,escala)
+  // DLS32 espacial. Mantener los pases 3D a escala interna. Solo elevar
+  // la salida final con margen y hasta 12.5% por eje o 2 MP.
+  const nativa=Math.min(devicePixelRatio||1,CFG.real?(AJ.calidad===2?2:1.75):1.5)
+  const limite=Math.sqrt(2000000/(w*h))
+  const salida=q>=.75&&q<1&&AJ.calidad!==2?Math.max(escala,Math.min(nativa,escala*1.125,limite)):escala
+  R.setDrawingBufferSize(w,h,salida)
+  if(mF.uniforms.dls32)mF.uniforms.dls32.value=salida/escala-1
   W=Math.floor(w*escala);H=Math.floor(h*escala)
   rt.setSize(W,H)
   br.forEach((b,i)=>b.setSize(Math.max(2,W>>(i+1)),Math.max(2,H>>(i+1))))
@@ -1352,7 +1372,19 @@ restaura:o=>{J.pos.copy(o.j);J.dir=o.dir;Object.assign(mira,o.m);J.enAuto=o.auto
 const anclaHogar32=()=>LUG.hotel||LUG.motel||LUG.muelle||Object.values(LUG).find(l=>!l.auto&&l.j&&l.n);
 const hogar32=crearHogar32({ed:NUM,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},punto:()=>anclaHogar32()?.n||'barrio',puedeLavar:tipo=>{const l=anclaHogar32();return tipo==='ropa'||!!(tipo==='auto'&&l&&Math.abs(C.v)<.3&&Math.hypot(C.pos.x-J.pos.x,C.pos.z-J.pos.z)<3.5&&Math.hypot(C.pos.x-l.j[0],C.pos.z-l.j[1])<5)},limpiarObjeto:tipo=>{if(!cosmetica32.limpiarPolvo(tipo))return false;if(rp.raiz)desgasteRopa32();actualizaPolvo32();return true},puede:()=>{const l=anclaHogar32();return !!(l&&cargado&&!cargaMapa32&&!bajando&&!REAL&&!enEsp&&!sube&&modo==='juego'&&!J.enAuto&&!J.sec&&!J.silla&&(J.alt||0)<.08&&Math.hypot(J.pos.x-l.j[0],J.pos.z-l.j[1])<3.2)}});
 if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null }, tema: CFG.tema, artista:NUM==='27'?'Gun Sosa':NUM==='509'?'La FN 509':'32SOSAYON', lugar: () => REAL ? real.nombre.split(',')[0] : CFG.tema?.lugar || 'el puerto', muestra: t => aviso(t, 4) }); sis = crearSistema({
-  rendimiento32:contenedor=>mostrarFluidez32(contenedor,fluidez32.captura(q,AJ.calidad===2)),
+  rendimiento32:contenedor=>{
+    const resultado=mostrarFluidez32(contenedor,fluidez32.captura(q,AJ.calidad===2))
+    const seccion=contenedor.shadowRoot.querySelector('section')
+    const panel=document.createElement('div')
+    panel.style.cssText='margin-top:12px;padding-top:12px;border-top:1px solid #ffffff30;display:grid;gap:8px'
+    panel.innerHTML='<b></b><small>Rattle32 · verificando radio…</small><output aria-live="polite"></output><button type="button" disabled>Pausar radio</button>'
+    panel.querySelector('b').textContent=(mF.uniforms.dls32.value>0?'DLS32 espacial':'Sin reescalado interno')+' · '+W+'×'+H+' → '+R.domElement.width+'×'+R.domElement.height
+    seccion.append(panel)
+    import('./rattle32.mjs').then(({montarRadio32})=>{
+      if(panel.isConnected)montarRadio32(panel,NUM==='27'?'27gunssosa':NUM==='509'?'lafnn509':'32sosayon',radio)
+    }).catch(()=>{panel.querySelector('small').textContent='Rattle32 no disponible. La radio conserva su estado.'})
+    return resultado
+  },
   concierto:conciertoTelefono32,hogar:NUM==='32'?hogar32:null,salud32:NUM==='32'?salud32:null,cosmetica32:NUM==='32'?cosmetica32:null,seguroSalud32, TR, TR0, motor: () => motor, cohete: { llamar: llamarCohete, estado: () => coh?.estado, mundo: () => SUP, mundos: () => Object.keys(esp.cuerpos).filter(n => mundos?.puede(n)), ir: irMundo }, mar: () => mar32.abrir() || aviso('Acércate a la orilla, o nada en el agua, para bajar al mar.', 5), hora: v => cielo?.ponerHora(v), horaV: () => cielo?.hora,vidaActual32:()=>REAL?crimen?.sal:null,repintarRopa32:()=>{if(rp.raiz)vestir();actualizaPolvo32()},portadas:()=>fichas32(NUM,LUG),marcador:marcador32,visita:visitasPortada32,trucos: TRU, truco, crimen: () => REAL ? crimen : null, tema: CFG.tema, enReal: () => REAL, cielo: () => REAL ? cielo : null, radio, ajustes: AJ, otro: CFG.otro, tactil: () => tactil(), propios: Object.entries(LUG).filter(q => q[1].n).map(([k, l]) => [k, l.n]), get lugares() { return LUGR }, donde: () => [real.calle(J.pos), real.nombre].filter(Boolean).join(', '), coord: () => real.coord(J.pos), pos: () => J.pos, buscar: buscarLugar, ir: async (a, b, n, e) => { try { return await entrarReal(a, b, n, e) } catch (x) { e('No se pudo abrir ese lugar: ' + x.message); return null } }, plano, globo, propio: k => ir(k), ropa: abrirRopero, auto: () => { if (J.enAuto) return; const d = J.dir, p = V3(J.pos.x + Math.sin(d) * 4.5, 0, J.pos.z + Math.cos(d) * 4.5); choca(p, 1.4); if (REAL && real.bajoTecho(p)) return aviso('Sal a la calle para pedir tu auto.'); C.pos.copy(p); C.dir = d + Math.PI / 2; C.v = 0; aviso('Tu auto está al frente.') }, horaTxt: () => REAL ? cielo.local() : new Date().toTimeString().slice(0, 5), pausa: v => { for (const k in K) K[k] = 0; limpiaTouch32() }, guardar: () => { try { localStorage.setItem('ajustes32', JSON.stringify(AJ)) } catch { } if (cielo) { cielo.sonido = AJ.sonido; AJ.sonido && cielo.suena() } if (!AJ.sonido) radio.prender(false); talla() } }) }
 const pal = $('pal')
 let dedoPal32 = null
