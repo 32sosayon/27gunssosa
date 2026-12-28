@@ -485,10 +485,38 @@ function busca(texto, base) { const p = llano(texto).split(' ').filter(w => w.le
 function esDiagnosticoDot32(texto){
  return /^\/diagn[oó]stico(?:\s|$)/i.test(texto.normalize('NFC'))
 }
+ function geometria({alturas:a,salto=Infinity}){
+  const w=a?.[0]?.length,h=a?.length
+  if(!Array.isArray(a)||!(w>=2&&w<=64&&h>=2&&h<=64)||!a.every(f=>Array.isArray(f)&&f.length===w&&f.every(y=>y===null||(Number.isFinite(y)&&Math.abs(y)<=10000))))throw Error('Revisa las alturas. Usa filas del mismo tamaño y valores de −10000 a 10000 o null.')
+  if(typeof salto!=='number'||!(salto>=0))throw Error('El salto debe ser un número no negativo.')
+  const puntos=[],caras=[],ids=[]
+  for(let z=0;z<h;z++)for(let x=0;x<w;x++){
+   const y=a[z][x]
+   ids.push(y===null?-1:puntos.push([x,y,z])-1)
+  }
+  function cara(i,j,k){
+   if(i<0||j<0||k<0)return
+   const u=puntos[i][1],v=puntos[j][1],w0=puntos[k][1]
+   if(Math.max(u,v,w0)-Math.min(u,v,w0)<=salto)caras.push([i,j,k])
+  }
+  for(let z=0;z<h-1;z++)for(let x=0;x<w-1;x++){
+   const i=z*w+x,antes=caras.length
+   cara(ids[i],ids[i+w],ids[i+1]);cara(ids[i+1],ids[i+w],ids[i+w+1])
+   // Solo cambiar la diagonal cuando ambas caras originales son inválidas.
+   if(caras.length===antes){
+    cara(ids[i],ids[i+w],ids[i+w+1]);cara(ids[i],ids[i+w+1],ids[i+1])
+   }
+  }
+  if(!caras.length)throw Error('Sin triángulos válidos. Revisa los huecos y el salto.')
+  const ys=puntos.map(p=>p[1]),min=Math.min(...ys),max=Math.max(...ys)
+  const escala=1.76/Math.hypot(w-1,h-1,max-min)
+  return {puntos,caras,xyz:puntos.map(([x,y,z])=>[(x-(w-1)/2)*escala,(y-(min+max)/2)*escala,(z-(h-1)/2)*escala]),rechazadas:2*(w-1)*(h-1)-caras.length}
+ }
 function diagnosticoDot32(){
  const fila=(id,checked)=>({dataset:{id},querySelector:()=>({textContent:'Revisar cámara',checked})})
  const muestra={children:[fila('1',true),fila('2',false)]}
  const controles=[
+  ['relieve de Ada',()=>geometria({alturas:[[0,null],[0,0]]}).caras.length===1],
   ['cálculo',()=>cuenta('2+3*4')===14],
   ['separación de cifras',()=>cuenta('2 3+4')===null],
   ['división por cero',()=>cuenta('1/0')===null],
@@ -841,29 +869,6 @@ function montarHerramientas32(){
   visor.hidden=true;malla=null
   if(enlaceActual)URL.revokeObjectURL(enlaceActual)
   enlaceActual='';enlace.removeAttribute('href')
- }
- function geometria({alturas:a,salto=Infinity}){
-  const w=a?.[0]?.length,h=a?.length
-  if(!Array.isArray(a)||!(w>=2&&w<=64&&h>=2&&h<=64)||!a.every(f=>Array.isArray(f)&&f.length===w&&f.every(y=>y===null||(Number.isFinite(y)&&Math.abs(y)<=10000))))throw Error('Revisa las alturas. Usa filas del mismo tamaño y valores de −10000 a 10000 o null.')
-  if(typeof salto!=='number'||!(salto>=0))throw Error('El salto debe ser un número no negativo.')
-  const puntos=[],caras=[],ids=[]
-  for(let z=0;z<h;z++)for(let x=0;x<w;x++){
-   const y=a[z][x]
-   ids.push(y===null?-1:puntos.push([x,y,z])-1)
-  }
-  function cara(i,j,k){
-   if(i<0||j<0||k<0)return
-   const u=puntos[i][1],v=puntos[j][1],w0=puntos[k][1]
-   if(Math.max(u,v,w0)-Math.min(u,v,w0)<=salto)caras.push([i,j,k])
-  }
-  for(let z=0;z<h-1;z++)for(let x=0;x<w-1;x++){
-   const i=z*w+x
-   cara(ids[i],ids[i+w],ids[i+1]);cara(ids[i+1],ids[i+w],ids[i+w+1])
-  }
-  if(!caras.length)throw Error('Sin triángulos válidos. Revisa los huecos y el salto.')
-  const ys=puntos.map(p=>p[1]),min=Math.min(...ys),max=Math.max(...ys)
-  const escala=1.76/Math.hypot(w-1,h-1,max-min)
-  return {puntos,caras,xyz:puntos.map(([x,y,z])=>[(x-(w-1)/2)*escala,(y-(min+max)/2)*escala,(z-(h-1)/2)*escala]),rechazadas:2*(w-1)*(h-1)-caras.length}
  }
  function dibujar(){
   if(!malla)return

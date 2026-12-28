@@ -15,7 +15,7 @@ test('en empate prioriza pendientes sin mover filas',()=>{
  assert.equal(consulta('/buscar camara',{children}),'9. Mejorar cámara · Pendiente')
 })
 test('autoprueba aislada sin leer tareas personales',()=>{
- const esperado='Dot32 local · 4 de 4 pruebas correctas.'
+ const esperado='Dot32 local · 5 de 5 pruebas correctas.'
  assert.equal(consulta('/diagnostico',null),esperado)
  assert.equal(consulta('/diagnostico',null),esperado)
 })
@@ -30,7 +30,7 @@ for(const [q,v] of [['.5+1','1,5'],[',5 por 2','1'],['2 por .5','1'],['1.000 + 2
 for(const cmd of ['/diagnostico','/diagnóstico','/DIAGNÓSTICO','/diagno\u0301stico']){
  test(cmd+' se resuelve sin modelo ni datos personales',()=>{
   assert.equal(local(cmd),true)
-  assert.equal(consulta(cmd,null),'Dot32 local · 4 de 4 pruebas correctas.')
+  assert.equal(consulta(cmd,null),'Dot32 local · 5 de 5 pruebas correctas.')
  })
 }
 test('el diagnóstico distingue argumentos y prefijos sin salir al modelo con argumentos',()=>{
@@ -38,3 +38,16 @@ test('el diagnóstico distingue argumentos y prefijos sin salir al modelo con ar
  assert.equal(local('/diagnóstico prueba'),true)
  assert.equal(consulta('/diagnóstico prueba',null),'Prueba /diagnostico sin argumentos.')
 })
+
+const geo=vm.runInNewContext(src.slice(src.indexOf('function geometria('),src.indexOf('\n }',src.indexOf('function geometria('))+3)+';geometria')
+for(const valor of [null,9])for(let i=0;i<4;i++){
+ test('Ada mantiene la cara válida con esquina '+i+' = '+valor,()=>{
+  const v=[0,0,0,0];v[i]=valor
+  const m=geo({alturas:[v.slice(0,2),v.slice(2)],salto:1})
+  assert.equal(m.caras.length,1)
+  const [a,b,c]=m.caras[0].map(k=>m.puntos[k])
+  assert.ok([a,b,c].every(p=>p[1]===0))
+  assert.ok((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0)
+ })
+}
+test('Ada no rellena un corte sin superficie',()=>assert.throws(()=>geo({alturas:[[0,null],[null,0]]}),/Sin triángulos/))
