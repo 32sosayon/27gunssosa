@@ -39,13 +39,43 @@ const texs = {}, TL = new T.TextureLoader(), tex = (n, srgb = true) => texs[n] ?
 // Reflejo real del suelo mojado: se dibuja la escena en espejo a media resolucion
 const espejo = new T.WebGLRenderTarget(512, 288, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), camE = new T.PerspectiveCamera(), matE = new T.Matrix4()
 const U = { tE: { value: espejo.texture }, mE: { value: matE }, tC: { value: null }, uE: { value: 1 } }
+U.oleaje32={value:new T.Vector2(0,0)}
+U.cubiertas32={value:Array.from({length:4},()=>new T.Vector4(0,0,0,0))}
+U.altura32={value:[0,0,0,0]}
 function sueloMojado(m, seco) {
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U)
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec4 vE;varying vec3 vP;uniform mat4 mE;void main() {').replace('#include <fog_vertex>', '#include <fog_vertex>\nvec4 wp=modelMatrix*vec4(position,1.);vP=wp.xyz;vE=mE*wp;')
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vE;varying vec3 vP;uniform sampler2D tE,tC;uniform float uE;void main() {').replace('#include <fog_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vE;varying vec3 vP;uniform sampler2D tE,tC;uniform float uE;'+(seco?'':`
+// Ondas32 inicio
+uniform vec2 oleaje32;
+uniform vec4 cubiertas32[4];
+uniform float altura32[4];
+vec2 onda32(vec3 mundo,float agua,float distancia){
+  if(oleaje32.y<=0.||agua<=.12||distancia>=10.)return vec2(0.);
+  vec2 x=mundo.xz;
+  for(int i=0;i<4;i++){
+    vec4 r=cubiertas32[i];
+    if(mundo.y<altura32[i]&&x.x>r.x&&x.y>r.y&&x.x<r.z&&x.y<r.w)return vec2(0.);
+  }
+  // Fase y centro en coordenadas de mundo. La cresta se extingue antes del borde.
+  vec2 celda=x*1.65;
+  vec3 semilla=fract(floor(celda).xyx*vec3(.1031,.1030,.0973));
+  semilla+=dot(semilla,semilla.yzx+33.33);
+  vec3 azar=fract((semilla.xxy+semilla.yzz)*semilla.zyx);
+  float fase=fract(oleaje32.x+azar.z);
+  vec2 delta=fract(celda)-(.36+.28*azar.xy);
+  float radio=length(delta);
+  float frente=radio-.29*fase;
+  float intensidad=(1.-smoothstep(.0,.055,abs(frente)))*(1.-fase);
+  intensidad*=smoothstep(.0,.09,fase)*(1.-smoothstep(3.,10.,distancia));
+  return delta/max(.018,radio)*frente*intensidad*agua*oleaje32.y*.15;
+}
+// Ondas32 fin
+`)+'void main() {').replace('#include <fog_fragment>', `
       float ch=texture2D(tC,vP.xz*.045).r;float gr=texture2D(tC,vP.xz*.9).r;float moj=smoothstep(.42,.72,ch)*${seco ? '.45' : '1.'};
       vec3 ojo=normalize(cameraPosition-vP);float fr=pow(1.-clamp(ojo.y,0.,1.),4.);float rug=mix(4.2,.6,moj);
       vec2 q=vE.xy/vE.w+(vec2(gr,texture2D(tC,vP.zx*1.3).r)-.5)*mix(.05,.006,moj);
+      ${seco?'':'q+=onda32(vP,moj,length(cameraPosition-vP));'}
       vec3 re=textureLod(tE,q,rug).rgb*.5+textureLod(tE,q+vec2(0.,.012*rug),rug+.6).rgb*.3+textureLod(tE,q-vec2(0.,.012*rug),rug+.6).rgb*.2;
       re=min(max(re,vec3(0.)),vec3(.55));float k=mix(.05+.38*fr,.12+.80*fr,moj)*uE;gl_FragColor.rgb=gl_FragColor.rgb*(1.-.45*moj)*(1.-k*.6)+re*k;
       #include <fog_fragment>`) }
@@ -351,7 +381,11 @@ function espejar() {
   }
 }
 const TIN = V3(...(CFG.tin || [.80, 1.04, 1.0])), BL = V3(1, 1, 1), TINR = V3(...(CFG.tinReal || [1, 1, 1]))
-function dibuja() { if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { cam.translateZ((TR.tam - 1) * 2.9); cam.translateY((TR.tam - 1) * 1.3); cam.position.y = Math.max((SUP ? mundos.altura(cam.position.x, cam.position.z) : 0) + .5, cam.position.y); cam.updateMatrixWorld() } const e = enEsp; if (lluvia?.visible && !e && !SUP) actualizarLluvia32(performance.now()/1000, cam); mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = e ? 0 : SUP ? .04 : CFG.real ? .12 : .18; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .48 } let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; pase(mF, null) }
+function dibuja() { if ((REAL || SUP) && !enEsp && TR.tam > 1 && !J.enAuto) { cam.translateZ((TR.tam - 1) * 2.9); cam.translateY((TR.tam - 1) * 1.3); cam.position.y = Math.max((SUP ? mundos.altura(cam.position.x, cam.position.z) : 0) + .5, cam.position.y); cam.updateMatrixWorld() } const e = enEsp; if (lluvia?.visible && !e && !SUP) {
+    const segundos32=performance.now()/1000
+    actualizarLluvia32(segundos32, cam)
+    U.oleaje32.value.set((segundos32*1.5)%1,mF.uniforms.ll.value)
+  } else U.oleaje32.value.y=0; mF.uniforms.ne.value = negro; mF.uniforms.ex.value = e ? 1.15 : SUP ? 1.05 : REAL ? cielo.exp : 2.7; mF.uniforms.tin.value = e || SUP ? BL : REAL ? TINR : TIN; mF.uniforms.px.value.set(1 / W, 1 / H); mF.uniforms.gra.value = e ? 0 : SUP ? .04 : CFG.real ? .12 : .18; mF.uniforms.aoK.value = 0; if (REAL && !e) cielo.sombras(real.g, J.enAuto ? C.pos : J.pos); mF.uniforms.nu.value = nube; mF.uniforms.vj.value = viaje; mF.uniforms.fl.value = e || SUP ? 0 : 1; if (!e) espejar(); else { esp.cam.aspect = cam.aspect; esp.cam.fov = cam.aspect < 1 ? 62 : 42; esp.cam.updateProjectionMatrix() } R.setRenderTarget(rt); R.clear(); if (SUP && !e && mundos.sinAire()) { mundos.cielo(cam); R.render(esp.S, esp.cam); R.clearDepth() } R.render(e ? esp.S : S, e ? esp.cam : cam); if (e && nave?.tipo && !esp.bajar?.nube) { R.clearDepth(); R.render(nave.S, nave.cam) } if (CFG.real && !e && (AJ.calidad || q > .6)) { mAO.uniforms.ip.value.copy(cam.projectionMatrixInverse); mAO.uniforms.px.value.set(1 / W, 1 / H); mAO.uniforms.pr.value = cam.projectionMatrix.elements[5] * .5; pase(mAO, rAO); mF.uniforms.aoK.value = .48 } let a = rt; br.forEach((b, i) => { mB.uniforms.t.value = a.texture; mB.uniforms.p.value.set(1 / a.width, 1 / a.height); mB.uniforms.u.value = i ? 0 : .28; pase(mB, b); a = b }); mF.uniforms.ti.value = performance.now() / 1000 % 10; mF.uniforms.tl.value = performance.now() / 1000 % 900; uL_.t.value = performance.now() / 1000 % 1000; pase(mF, null) }
 
 // lluvia: cada gota cae en el mundo alrededor de la camara; bajo techo no llueve
 // 2080 s es un múltiplo de los períodos de traslación de X e Y.
@@ -401,7 +435,10 @@ void main(){
       *(1.-smoothstep(2.,8.,distance(p,c)));
   }
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-}`, fragmentShader: 'uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col*a,1.);}' })); m.frustumCulled = false; m.userData.sombra = 1; S.add(m); lluvia = m; mF.uniforms.ll.value = 1 }
+}`, fragmentShader: 'uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col*a,1.);}' })); m.frustumCulled = false; m.userData.sombra = 1; S.add(m); lluvia = m; mF.uniforms.ll.value = 1
+  U.cubiertas32=m.material.uniforms.te4
+  U.altura32=m.material.uniforms.teh
+}
 
 // control
 const K = {}, mira = { y: .25, p: .10 }, toque = { x: 0, y: 0 }; let modo = 'menu', cine = null, trauma = 0, pasoAnt = 0

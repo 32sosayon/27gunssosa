@@ -79,3 +79,36 @@ assert muestra(.04,0)[3]==0 and muestra(.22)[3]==0
 cola=muestra(.04,3,1)
 assert cola[1]>=0 and cola[3]<a[3]
 print('Impacto OK, aceleración vertical',round(gravedad,3),'m/s²')
+
+# Medir desplazamiento UV del reflejo sobre un plano de 4 x 4 metros.
+g.glDisable(0x8C89)
+g.glRenderbufferStorage(0x8D41,0x8058,128,128)
+g.glViewport(0,0,128,128)
+program=g.glCreateProgram()
+funcion=re.search(r'// Ondas32 inicio(.*?)// Ondas32 fin',src,re.S)
+assert funcion, 'el reflejo no responde a la lluvia'
+shader(0x8B31,'void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}')
+shader(0x8B30,'''uniform float mojado,distancia;out vec4 color;
+'''+funcion[1]+'''
+void main(){
+ vec2 uv=onda32(vec3(gl_FragCoord.x/32.,0.,gl_FragCoord.y/32.),mojado,distancia);
+ color=vec4(100.*abs(uv),0.,1.);
+}''')
+g.glLinkProgram(program)
+g.glUseProgram(program)
+assert not g.glGetError()
+def imagen(t,agua=1,ll=1,d=2,techo=0):
+    g.glUniform2f(u('oleaje32'),F(t),F(ll))
+    g.glUniform1f(u('mojado'),F(agua))
+    g.glUniform1f(u('distancia'),F(d))
+    g.glUniform4f(u('cubiertas32[0]'),F(-1),F(-1),F(techo),F(techo))
+    g.glUniform1f(u('altura32[0]'),F(4))
+    g.glDrawArrays(4,0,3)
+    pixels=(C.c_ubyte*(128*128*4))()
+    g.glReadPixels(0,0,128,128,0x1908,0x1401,pixels)
+    assert not g.glGetError()
+    return bytes(pixels)[::4]
+base=imagen(0)
+assert any(base) and base!=imagen(.15)
+assert not any(imagen(0,agua=0)+imagen(0,ll=0)+imagen(0,d=20)+imagen(0,techo=5))
+print('Ondas activas',sum(x>0 for x in base),'de',len(base),'píxeles')
