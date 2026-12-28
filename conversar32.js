@@ -340,6 +340,15 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
  return {enviar,preparar,pausar,reanudar,detener,estado:estadoActual}
 }
 
+function esComandoDot32(t){
+ return ventana32&&/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t)
+}
+function actualizarEnvio32(e){
+ // La pausa bloquea la inferencia. Dot resuelve estos comandos en esta pestaña.
+ const local=e.puedeReanudar&&esComandoDot32($('q').value.trim())
+ $('send').disabled=!e.puedeEnviar&&!local
+}
+
 const control32=crearControlIA32({
  artista:artist,
  estaOculta:()=>document.hidden,
@@ -352,7 +361,7 @@ const control32=crearControlIA32({
  },
  actualizar:e=>{
   status.textContent=e.detalle
-  $('send').disabled=!e.puedeEnviar
+  actualizarEnvio32(e)
   $('model').disabled=!e.puedePreparar
   $('model').textContent=e.estado==='listo'?'Qwen listo':'Preparar Qwen'
   const pausar=$('pauseIA32'),reanudar=$('resumeIA32')
@@ -411,7 +420,7 @@ function chat(t){
  if(!ventana32&&/^(radio|música|musica)$/.test(t.toLowerCase())){$('play').click();return true}
  // Comandos visuales del sitio, sin terminal ni acceso al control privado.
  if(!ventana32&&own&&/^(crea|trae|tráeme|genera|invoca)\b/i.test(t)&&/auto|flota|portal|civiliza|ciudad|nave|deportivo|ferrari/i.test(t)){document.dispatchEvent(new CustomEvent('ia32-command',{detail:t}));open(false);return true}
- if(ventana32&&/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t)){
+ if(esComandoDot32(t)){
   const campo=$('tarea32')
   if(t.length>150||campo.value.trim()){say('Revisa el borrador de Tu Dot o acorta el comando a 150 caracteres.');return false}
   if($('tareas32').hidden||$('util32').hidden)$('dot32').click()
@@ -940,5 +949,13 @@ document.addEventListener('ia32-talk',e=>{
  }
  chat(e.detail)
 })
-$('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(t&&chat(t))$('q').value=''}
+if(ventana32)$('q').oninput=()=>actualizarEnvio32(control32.estado())
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ const t=$('q').value.trim()
+ if(t&&chat(t)){
+  $('q').value=''
+  actualizarEnvio32(control32.estado())
+ }
+}
 })()
