@@ -30,7 +30,13 @@ export function relieve(m, s) {
     if (m.grieta) for (const [e, a] of [[170, 1.5], [58, .55]]) { const q = Math.abs(n2(x / e, z / e, s + 15) * 2 - 1 + (n2(x / 15, z / 15, s + 16) - .5) * .05); h += (Math.exp(-((q - .035) ** 2) * 5200) - Math.exp(-(q ** 2) * 9000) * 1.4) * a * m.grieta }
     if (m.losa) h += (Math.round(n2(x / 3.4, z / 3.4, s + 17) * 5) / 5 - .5) * .22
     return h }
-  const b = bruto(0, 0); return (x, z) => { let h = (bruto(x, z) - b) * ss(Math.sqrt(x * x + z * z), 5, 46); if (m.lago) h = Math.max(h, -3.2); return h }
+  const b = bruto(0, 0); return (x, z) => { let h = (bruto(x, z) - b) * ss(Math.sqrt(x * x + z * z), 5, 46); if (m.lago) {
+    // En variantes hipotéticas, el lecho conserva el relieve con una
+    // compresión suave. La semilla original mantiene su geometría.
+    if(s>=65537 && h < -2)h=-2-1.2*Math.tanh((-h-2)/14)
+    else h=Math.max(h,-3.2)
+  }
+  return h }
 }
 const RUI = `float hh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float nn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`
@@ -77,7 +83,7 @@ export function crearMundos({ S, esp, J, cam }) {
   const api = { G, luz() { const k = M.cielo, z = M.sol === 0, col = (a, q = 1) => new T.Color(a[0] * q, a[1] * q, a[2] * q); return { niebla: col(k ? k[0] : [0, 0, 0]), amb: col(k ? k[0].map((x, i) => x * .7 + .12) : [.05, .055, .065], z ? 1.4 : 1), suelo: col(M.c[0], k ? .9 : .62), sol: M.rojo ? col([1.25, .62, .40]) : z ? col([.55, .36, .20]) : col([1.25, 1.2, 1.12]), polvo: col(M.c[2], 1.5) } }, get activo() { return act }, get dato() { return M }, sol, qL, altura: (x, z) => H ? altura(x, z) : 0, puede: n => !!MUNDOS[n],
     choca(p, r, c) { if (c) return; for (const q of [...choq, ...api.solidos]) { const x = p.x - q[0], z = p.z - q[1], d = Math.hypot(x, z), R = r + q[2]; if (d < R && d > 1e-4) { p.x = q[0] + x / d * R; p.z = q[1] + z / d * R } } }, solidos: [],
     sitio, sinAire: () => !!M && !M.cielo,
-    entrar(n, dir) { act = n; M = MUNDOS[n]; H = relieve(M, 7 + Object.keys(MUNDOS).indexOf(n) * 13); const o = esp.cuerpos[n], u = (dir || sitio(n)).clone().normalize(), no = (o.norte || v(0, 1, 0)).clone(), e = no.clone().cross(u); if (e.lengthSq() < 1e-6) e.set(1, 0, 0); e.normalize(); const s = e.clone().cross(u).normalize(); qL.setFromRotationMatrix(new T.Matrix4().makeBasis(e, u, s)); qi.copy(qL).invert(); api.up = u; const ls = (o.luz_ ? esp.cuerpos[o.padre].pos.clone().sub(o.pos) : o.pos.clone().negate()), ua = ls.length() / 149597870.7; sol.copy(ls.normalize()).applyQuaternion(qi).normalize()
+    entrar(n, dir, variante=0) { act = n; M = MUNDOS[n]; H = relieve(M, 7 + Object.keys(MUNDOS).indexOf(n) * 13 + 65537 * variante); const o = esp.cuerpos[n], u = (dir || sitio(n)).clone().normalize(), no = (o.norte || v(0, 1, 0)).clone(), e = no.clone().cross(u); if (e.lengthSq() < 1e-6) e.set(1, 0, 0); e.normalize(); const s = e.clone().cross(u).normalize(); qL.setFromRotationMatrix(new T.Matrix4().makeBasis(e, u, s)); qi.copy(qL).invert(); api.up = u; const ls = (o.luz_ ? esp.cuerpos[o.padre].pos.clone().sub(o.pos) : o.pos.clone().negate()), ua = ls.length() / 149597870.7; sol.copy(ls.normalize()).applyQuaternion(qi).normalize()
       const luz = M.rojo ? [2.3, 1.05, .62] : M.sol === 0 ? [1.1, .72, .38] : [2.6, 2.5, 2.35], k = M.sol === 0 ? .35 : 1; U.cs.value.set(...luz).multiplyScalar(k * (ua > 12 ? .55 : 1)); U.c1.value.set(...M.c[0]); U.c2.value.set(...M.c[1]); U.c3.value.set(...M.c[2]); U.am.value.set(...(M.cielo ? M.cielo[0] : [.030, .032, .036])).multiplyScalar(M.cielo ? M.sol === 0 ? 1.5 : .75 : 1); U.nie.value.set(...(M.cielo ? M.cielo[0] : [0, 0, 0])).multiplyScalar(.62 + .38 * ss(sol.y, -.1, .5)); U.ref.value.copy(U.nie.value).multiplyScalar(.8); U.den.value = M.den || 0; U.duna.value = M.duna || 0; U.hie.value = M.hielo || 0; U.lago.value = M.lago || 0
       dom.visible = !!M.cielo; if (M.cielo) { uC.a.value.set(...M.cielo[0]); uC.b.value.set(...M.cielo[1]); uC.ds.value = M.sol || 0; uC.rojo.value = M.rojo || 0; uC.vie.value = M.sol === 0 ? 1.6 : 1 }
       if (!niv.length) { niv = [0, 1, 2].map(nivel); const m = mat(new T.Vector4(0, 0, 0, 0), 1); rocas = new T.InstancedMesh(forma(3), m, 420); chicas = new T.InstancedMesh(forma(8), m, 380); rocas.frustumCulled = chicas.frustumCulled = false; G.add(rocas, chicas) }
