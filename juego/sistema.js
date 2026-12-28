@@ -15,6 +15,12 @@ export function bibliotecaTelefono(so,storage){
 }
 export function crearSistema(api) {
   const TE = api.tema || {}, SO = TE.so || 'SOSAYON OS'
+  // WebView sin replaceChildren. Limitar la compatibilidad a las vistas del teléfono y PC.
+  function reemplazar32(nodo,...hijos){
+    if(typeof nodo.replaceChildren==='function')return nodo.replaceChildren(...hijos)
+    nodo.textContent=''
+    if(hijos.length)nodo.append(...hijos)
+  }
   let bibStorage; try{bibStorage=localStorage}catch{};const bib=bibliotecaTelefono(SO,bibStorage);let bibActivo=null;function cerrarBib(){bibActivo=null;bib.cerrar()}
   const D = document, el = (t, p = {}, ...h) => { const e = D.createElement(t); for (const k in p) k === 'st' ? e.style.cssText = p[k] : k.startsWith('on') ? e[k] = p[k] : k in e ? e[k] = p[k] : e.setAttribute(k, p[k]); e.append(...h.filter(x => x != null)); return e }
   D.head.append(el('style', { textContent: `
@@ -75,7 +81,7 @@ export function crearSistema(api) {
         reproductor.removeAttribute('src')
         reproductor.load()
       }
-      salidaToma?.replaceChildren()
+      if(salidaToma)reemplazar32(salidaToma)
       salidaToma=null
       if(url)URL.revokeObjectURL(url)
       url=null
@@ -110,7 +116,7 @@ export function crearSistema(api) {
     document.addEventListener('visibilitychange',ocultar)
     window.addEventListener('pagehide',alSalir)
     function elegir(tipo){
-      fav=tipo;const v=++version;limpiar();restaurarControles=()=>{};zona.replaceChildren()
+      fav=tipo;const v=++version;limpiar();restaurarControles=()=>{};reemplazar32(zona)
       try{localStorage.setItem(clave,tipo)}catch{}
       nota.textContent=tipo+' · Se abrirá primero la próxima vez.'
       if(tipo==='Ritmos'){
@@ -166,7 +172,7 @@ export function crearSistema(api) {
             const nuevaURL=URL.createObjectURL(new Blob(partes,{type:mime}))
             descartarToma()
             url=nuevaURL;salidaToma=salida
-            salida.replaceChildren(el(video?'video':'audio',{controls:true,src:url,st:'width:100%'}),el('a',{href:url,download:'IA32.'+ext,textContent:'Guardar toma'}))
+            reemplazar32(salida,el(video?'video':'audio',{controls:true,src:url,st:'width:100%'}),el('a',{href:url,download:'IA32.'+ext,textContent:'Guardar toma'}))
             nota.textContent='Guarda la toma antes de salir o grabar otra.'
           }
           r.start();stop.disabled=false;nota.textContent='Grabando en este dispositivo…'
@@ -308,7 +314,7 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
         else q.append(boton('Jugar '+j.nombre,()=>{
           if(bibActivo&&!bibActivo.isConnected)cerrarBib();
           if(!bib.abrir(j.id))return q.append(texto('Ya hay un juego abierto.'));
-          bibActivo=q;q.replaceChildren(boton('Salir del minijuego',()=>{cerrarBib();re()}));APPS.serp.f(q);
+          bibActivo=q;reemplazar32(q,boton('Salir del minijuego',()=>{cerrarBib();re()}));APPS.serp.f(q);
         }),boton('Quitar '+j.nombre,()=>{if(bib.quitar(j.id))re()}));
       }
     } },
@@ -345,12 +351,12 @@ sel.onchange=actualiza;q.append(img,sel,previa,info,texto('Plano de anclas exist
   const tel = el('section', { id: 'tel', hidden: true, 'aria-label': 'Teléfono' }), hora = el('span'), cont = el('div', { st: 'flex:1;min-height:0;display:flex;flex-direction:column' }); tel.append(el('div', { className: 'pant' }, el('div', { className: 'isla' }), el('div', { className: 'bar' }, hora, el('span', { textContent: SO })), cont, el('button', { className: 'cas', type: 'button', 'aria-label': 'Inicio', onclick: () => act ? inicio() : A.cerrar() }))); D.body.append(tel); let act = null, pc = null
   const enfocarTelefono = control => { if (!tel.hidden) control?.focus({ preventScroll: true }) }
   const inicio = () => { if(act==='biblioteca')cerrarBib(); act = null; const g = el('div', { className: 'rej' }); for (const k in APPS) if (!APPS[k].pc && (k!=='concierto32'||api.concierto)) g.append(icono(k, () => app(k))); 
-    if(api.concierto){const e=api.concierto.estado(),av=el('button',{type:'button',className:'avisoDirectoTel32',onclick:()=>{if(!api.concierto.entrar())app('concierto32')}},el('span',{textContent:e.activo?'Siete mareas · Volver al escenario':'Siete mareas · Unirme ahora'}),el('small',{textContent:e.movimiento,'data-directo32':'1'}));cont.replaceChildren(av,g)}
-    else cont.replaceChildren(g)
+    if(api.concierto){const e=api.concierto.estado(),av=el('button',{type:'button',className:'avisoDirectoTel32',onclick:()=>{if(!api.concierto.entrar())app('concierto32')}},el('span',{textContent:e.activo?'Siete mareas · Volver al escenario':'Siete mareas · Unirme ahora'}),el('small',{textContent:e.movimiento,'data-directo32':'1'}));reemplazar32(cont,av,g)}
+    else reemplazar32(cont,g)
     enfocarTelefono(g.querySelector('button'))
   }
-  const llenar = (k, q) => { const re = () => { const y = q.scrollTop; q.replaceChildren(); APPS[k].f(q, re); q.scrollTop = y }; re() }
-  const app = k => { if (APPS[k].d) return APPS[k].f(); act = k; const q = el('div', { className: 'cue' }); cont.replaceChildren(el('div', { className: 'app' }, el('div', { className: 'cab' }, el('button', { type: 'button', textContent: '‹', 'aria-label': 'Volver', onclick: inicio }), APPS[k].n), q)); llenar(k, q); enfocarTelefono(cont.querySelector('.cab button')) }
+  const llenar = (k, q) => { const re = () => { const y = q.scrollTop; reemplazar32(q); APPS[k].f(q, re); q.scrollTop = y }; re() }
+  const app = k => { if (APPS[k].d) return APPS[k].f(); act = k; const q = el('div', { className: 'cue' }); reemplazar32(cont,el('div', { className: 'app' }, el('div', { className: 'cab' }, el('button', { type: 'button', textContent: '‹', 'aria-label': 'Volver', onclick: inicio }), APPS[k].n), q)); llenar(k, q); enfocarTelefono(cont.querySelector('.cab button')) }
   const reloj = () => { const t = api.horaTxt(); if(hora.textContent!==t)hora.textContent = t; const r = D.getElementById('pch'); if (r&&r.textContent!==t) r.textContent = t;
     if(!tel.hidden&&api.concierto){const e=api.concierto.estado(),n=cont.querySelector('[data-directo32]');if(n&&n.textContent!==e.movimiento)n.textContent=e.movimiento}
   }; setInterval(reloj, 1000)
