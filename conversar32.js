@@ -391,6 +391,9 @@ $('frenarIA32').onclick=()=>{
  window.speechSynthesis?.cancel()
 }
 function borrarConversacion32(){
+ const intercambio=$('intercambio32')
+ if(intercambio)intercambio.textContent=''
+ contextoCalculo32.delete($('pendientes32'))
  $('msg').textContent=''
  $('hilo32').textContent=''
  control32.detener(true)
@@ -646,10 +649,25 @@ const calculosLocal32={
  ['pixeles','ancho alto','MP',(w,h)=>w*h/1e6]]
 }
 function MathCeilDiv32(a,b){return Math.ceil(a/b)}
-function herramientaLocal32(texto){
+// Solo se recuerda la última operación válida en el panel actual.
+const contextoCalculo32=new WeakMap()
+function herramientaLocal32(texto,lista){
  const [cmd,n,...args]=texto.toLowerCase().split(/\s+/)
  const p=perfilesLocal32.get(cmd.slice(1))
  if(cmd!=='/32'&&(!cmd.startsWith('/')||!p))return null
+ if(n==='olvidar'){
+  contextoCalculo32.delete(lista)
+  return 'Último cálculo olvidado.'
+ }
+ if(n==='y'){
+  const previo=contextoCalculo32.get(lista)
+  if(!previo)return 'Primero haz un cálculo, por ejemplo /32 fps 20.'
+  const indice=previo.campos.indexOf(args[0])
+  if(indice<0||args.length!==2)return 'Uso · /32 y parámetro valor. Parámetros · '+previo.campos.join(', ')
+  const nuevos=previo.args.slice()
+  nuevos[indice]=args[1]
+  return herramientaLocal32('/32 '+previo.nombre+' '+nuevos.join(' '),lista)
+ }
  const tema=n||p, pref='Local · '
  if(Object.hasOwn(calculosLocal32,tema))return pref+tema+' · '+calculosLocal32[tema].map(x=>x[0]).join(', ')+'. Escribe /32 y el nombre para ver los argumentos.'
  for(const grupo of Object.values(calculosLocal32)){
@@ -661,13 +679,14 @@ function herramientaLocal32(texto){
   if(valores.some(x=>x<=0))return uso
   const v=fn(...valores)
   if(!Number.isFinite(v)||Math.abs(v)>Number.MAX_SAFE_INTEGER)return uso
+  if(lista&&typeof lista==='object')contextoCalculo32.set(lista,{nombre:n,campos:firma.toLowerCase().split(' '),args})
   return pref+n+' · '+String(Number(v.toPrecision(10))).replace('.',',')+' '+unidad
  }
- return pref+'100 cálculos. Temas · '+Object.keys(calculosLocal32).join(', ')+'. Prueba /32 ia o /32 fps 20.'
+ return pref+'100 cálculos. Temas · '+Object.keys(calculosLocal32).join(', ')+'. Prueba /32 pesos 7 4 y luego /32 y bits 8. Usa /32 olvidar para quitar el contexto.'
 }
 function consultaDot32(texto,lista){
  if(texto.startsWith('/')){
-  const resultado= herramientaLocal32(texto)
+  const resultado=herramientaLocal32(texto,lista)
   if(resultado!==null)return resultado
  }
  if(esDiagnosticoDot32(texto))return /\s/.test(texto)?'Prueba /diagnostico sin argumentos.':diagnosticoDot32()

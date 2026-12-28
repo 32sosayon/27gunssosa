@@ -92,3 +92,25 @@ test('100 fórmulas distintas con referencias numéricas',()=>{
  }))
  assert.equal(ids.size,100)
 })
+
+test('seguimiento local por parámetro, aislado por conversación',()=>{
+ const a={},b={}
+ assert.match(consulta('/qwen32 pesos 7 4',a),/3,5 GB/)
+ assert.match(consulta('/32 y bits 8',a),/7 GB/)
+ assert.match(consulta('/32 y bits 8',b),/Primero/)
+ assert.match(consulta('/32 y bits -1',a),/Uso/)
+ assert.match(consulta('/32 y milesDeMillones 3',a),/3 GB/)
+ assert.match(consulta('/32 olvidar',a),/olvidado/)
+ assert.match(consulta('/32 y bits 4',a),/Primero/)
+})
+test('al borrar el chat se vacía Tu Dot y se conserva el borrador y las tareas',()=>{
+ const campos=Object.fromEntries(['msg','hilo32','intercambio32','pendientes32','tarea32'].map(k=>[k,{textContent:'dato',value:'borrador'}]))
+ const borrar=src.slice(src.indexOf('function borrarConversacion32()'),src.indexOf("$('stopIA32').onclick"))
+ const api=vm.runInNewContext(locales+'\n'+borrar+'\n;({consultaDot32,borrarConversacion32})',{$:k=>campos[k],control32:{detener(){}},window:{}})
+ api.consultaDot32('/32 fps 20',campos.pendientes32)
+ api.borrarConversacion32()
+ assert.equal(campos.intercambio32.textContent,'')
+ assert.equal(campos.tarea32.value,'borrador')
+ assert.equal(campos.pendientes32.textContent,'dato')
+ assert.match(api.consultaDot32('/32 y msPorCuadro 10',campos.pendientes32),/Primero/)
+})
