@@ -387,7 +387,14 @@ function borrarConversacion32(){
  control32.detener(true)
  window.speechSynthesis?.cancel()
 }
-$('stopIA32').onclick=borrarConversacion32
+$('stopIA32').onclick=()=>{
+ const aviso=control32.estado().puedeDetener
+  ?'¿Detener Qwen y borrar la conversación de esta pestaña?'
+  :'¿Borrar la conversación de esta pestaña?'
+ if(!window.confirm(aviso+' El borrador se conserva. El borrado no se puede deshacer.'))return
+ borrarConversacion32()
+ $('q').focus()
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){control32.pausar(true);window.speechSynthesis?.cancel()}})
 addEventListener('pagehide',evento=>{
  if(evento.persisted)control32.pausar(true)
@@ -440,7 +447,7 @@ function ayudaLocal32(texto){
  return [
   'Toca Pausar para liberar memoria y conservar la pregunta pendiente. Al reanudar, la respuesta empieza de nuevo.',
   'Vuelve a esta pestaña y toca Reanudar. La pregunta pendiente se procesa de nuevo.',
-  'Toca Borrar historial o Detener y borrar. Se eliminará la conversación de esta pestaña. El borrador escrito se conserva.',
+  'Toca Borrar historial o Detener y borrar. Confirma para eliminar la conversación de esta pestaña. El borrador escrito se conserva.',
   'Detener cierra el motor y conserva la conversación. Para continuar la pregunta más tarde, usa Pausar. Detener y borrar también elimina el historial.'
  ][a]
 }
