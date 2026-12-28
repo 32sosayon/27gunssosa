@@ -531,9 +531,39 @@ function montarHerramientas32(){
   #panel.conVista32>nav#barra32:not(#controlIA32){background:linear-gradient(#38295b,#2d2349)}
   #panel.conVista32 #barra32 button[aria-expanded=true]{background:#ffffff20;color:#a7f6ee}
  }
+ #panel #util32.herramienta32{background:linear-gradient(155deg,#30214f,#49336a 58%,#33254d);border-radius:20px;display:block}
+ #panel #util32.herramienta32[hidden]{display:none}
+ #skyPanel32,#editor32{margin:18px auto;max-width:640px}
+ #skyPanel32 h3{font-size:clamp(21px,4vw,32px);letter-spacing:-.6px;margin:12px 0 20px}
+ .insignia32{color:#a2f2eb;font-weight:700;letter-spacing:2px;font-size:12px;margin:14px 0}
+ #skyPanel32 small,#editor32 small{display:block;color:#ede3f9;margin:10px 0}
+ #util32.herramienta32 p{color:#e8def9;font-size:14px;line-height:1.45}
+ #skyPanel32 button,#editor32 button{font-size:14px;background:#ffffff16;border:1px solid #ffffff1f}
+ #panel .herramienta32 button[data-primary],#obj32{background:#a4f4e7;color:#211536}
+ #orden32,.botones32,#atajos32{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+ #util32 #orden32{display:flex;gap:8px}
+ #orden32 input{background:#241b3d;min-height:44px;box-sizing:border-box;flex:1 1 150px}
+ #atajos32 button{border-radius:20px;padding:6px 13px}
+ #preview32{background:#ffffff0e;padding:16px;border-left:3px solid #98ece7;border-radius:0 10px 10px 0}
+ #panel #editor32 #json32{min-height:94px;background:#1b1532}
+ #visor32{background:linear-gradient(#17122e,#261e43);border-radius:16px;padding:10px}
+ #malla32{display:block;width:100%;height:auto}
+ #util32 #visor32 #giro32{width:78%;padding:0;accent-color:#96efe5}
+ #obj32{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:14px;font-size:14px;text-decoration:none}
+ @media(min-width:740px){#sky32:before{content:"⌘"}}
+ @media(max-width:739px){#panel>nav#barra32 button{margin:0;font-size:12px;padding:4px 1px;white-space:nowrap}}
+ @media(min-width:590px) and (max-height:480px){
+  #editor32{margin:5px auto}
+  #editor32 .insignia32{display:none}
+  #visor32:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 155px;column-gap:8px;align-items:center}
+  #malla32{grid-row:1 / span 3;align-self:center;max-width:80vh;justify-self:center}
+  #util32 #visor32 #giro32{width:65%}
+  #visor32 #datos32{margin:3px 0}
+  #obj32{justify-content:center}
+ }
  </style>
  <nav id="barra32" aria-label="Herramientas del chat">
- <button id="crear32" aria-haspopup="dialog" aria-controls="nuevo32">Chat nuevo</button><button id="dot32">Tu Dot</button><button id="ada32">Ada</button>
+ <button id="crear32" aria-haspopup="dialog" aria-controls="nuevo32">Chat nuevo</button><button id="dot32">Tu Dot</button><button id="sky32">SkyDev</button><button id="ada32">Ada</button>
  </nav>
  <dialog id="nuevo32" aria-labelledby="nuevoTitulo32">
  <h2 id="nuevoTitulo32">¿Iniciar un chat nuevo?</h2>
@@ -550,13 +580,28 @@ function montarHerramientas32(){
  <p id="vacio32" hidden>Todo listo. Desactiva el filtro para revisar las completadas.</p></div>
  <form id="alta32"><input id="tarea32" autocomplete="off" aria-label="Mensaje para Dot" placeholder="Escribe una tarea…" maxlength="150" required><button aria-label="Enviar a Dot" data-primary></button></form>
  <small>Se borra al recargar. Escribe /ayuda para ver los comandos.</small></div>
- <div id="editor32" hidden><p>Ada local · Revisa JSON sin ejecutar código ni enviar datos. El texto se pierde al recargar.</p>
- <textarea id="json32" aria-label="JSON para revisar" rows="6" maxlength="16000" spellcheck="false" placeholder='{"escena": "Bahía 32"}'></textarea>
- <nav><button id="revisar32" data-primary>Validar JSON</button><button id="limpiar32">Limpiar</button></nav>
- <small id="resultado32" role="status"></small></div>
+ <div id="skyPanel32" hidden>
+ <div class="insignia32">SKYDEV  /  32</div>
+ <h3>¿Qué quieres hacer?</h3>
+ <form id="orden32"><input id="accion32" aria-label="Acción local" autocomplete="off" maxlength="100" placeholder="Abrir Ada"><button data-primary>Revisar</button></form>
+ <div id="atajos32"></div>
+ <p id="preview32" role="status">Elige una acción para revisar su alcance.</p>
+ <button id="aplicar32" type="button" data-primary disabled>Confirmar acción</button>
+ <small>Solo en esta pestaña. Sin acceso al escritorio ni a tus archivos.</small>
+ </div>
+ <div id="editor32" hidden>
+ <div class="insignia32">ADA  /  GEOMETRÍA LOCAL</div>
+ <div id="visor32" hidden><canvas id="malla32" width="720" height="368" aria-label="Vista de la malla de alturas"></canvas>
+ <label>Giro <input id="giro32" type="range" min="0" max="360" value="32" aria-label="Girar malla"></label>
+ <small id="datos32" role="status"></small><a id="obj32" download="Ada32.obj">Guardar OBJ ↓</a></div>
+ <div class="botones32"><button id="demo32">Ver relieve de ejemplo</button><button id="generar32" data-primary>Crear malla</button></div>
+ <p>Matriz de alturas en JSON · 2 a 64 filas y columnas. Usa null para dejar huecos y «salto» para separar bordes.</p>
+ <textarea id="json32" aria-label="JSON para revisar" rows="4" maxlength="16000" spellcheck="false" placeholder='{"alturas":[[0,1],[1,2]],"salto":1}'></textarea>
+ <nav class="botones32"><button id="revisar32">Validar JSON</button><button id="limpiar32">Limpiar</button></nav>
+ <small id="resultado32" role="status"></small><small>Datos locales. El contenido se pierde al recargar.</small></div>
  </div>`)
  const vista=$('util32'),nuevo=$('nuevo32')
- const opciones=[['dot32','tareas32','Tu Dot · Local','tarea32'],['ada32','editor32','Ada · JSON','json32']]
+ const opciones=[['dot32','tareas32','Tu Dot · Local','tarea32'],['sky32','skyPanel32','SkyDev · Local','accion32'],['ada32','editor32','Ada · 3D y JSON','json32']]
  function cambiar(id){
   if(id&&vista.hidden){
    // El chat deja de estar visible aunque la pestaña siga activa.
@@ -568,6 +613,9 @@ function montarHerramientas32(){
   panel.classList.toggle('conVista32',!!id)
   vista.hidden=!id
   vista.classList.toggle('dotAbierto',id==='dot32')
+  vista.classList.toggle('herramienta32',id==='sky32'||id==='ada32')
+  vista.scrollTop=0
+  if(id==='sky32')entradaSky.oninput()
   let destino='q'
   for(const [boton,zona,titulo,foco] of opciones){
    const activa=id===boton
@@ -661,7 +709,148 @@ function montarHerramientas32(){
   li.append(label,borrar);lista.append(li);contar();decir('Tarea '+li.dataset.id+' añadida.');campo.focus()
  }
  const json=$('json32'),resultado=$('resultado32')
- json.oninput=()=>{resultado.textContent=''}
+ // Acciones internas explícitas. Ninguna orden se evalúa como código.
+ const entradaSky=$('accion32'),aplicar=$('aplicar32'),previa=$('preview32')
+ let propuesta=null
+ const acciones=[
+  ['Abrir Ada','Mostrar el editor de geometría sin cambiar tu JSON.',()=>cambiar('ada32')],
+  ['Ver relieve','Mostrar el ejemplo 3D de Ada sin modificar tu borrador.',()=>{cambiar('ada32');ejemplo()}],
+  ['Abrir Dot','Abrir las tareas locales de esta pestaña.',()=>cambiar('dot32')],
+  ['Volver al chat','Volver al chat. Una respuesta pausada seguirá en pausa.',()=>cambiar(null)]
+ ]
+ function revisarSky(){
+  propuesta=acciones.find(a=>a[0].toLowerCase()===entradaSky.value.trim().toLowerCase())
+  aplicar.disabled=!propuesta
+  previa.textContent=propuesta?propuesta[1]:'Acción no disponible. Elige uno de los accesos locales.'
+ }
+ entradaSky.oninput=()=>{propuesta=null;aplicar.disabled=true;previa.textContent='Revisa la nueva acción antes de confirmar.'}
+ $('orden32').onsubmit=e=>{e.preventDefault();revisarSky()}
+ for(const [nombre] of acciones){
+  const boton=document.createElement('button')
+  boton.textContent=nombre
+  boton.onclick=()=>{entradaSky.value=nombre;revisarSky()}
+  $('atajos32').append(boton)
+ }
+ aplicar.onclick=()=>{
+  if(!propuesta||entradaSky.value.trim().toLowerCase()!==propuesta[0].toLowerCase())return
+  const ejecutar=propuesta[2]
+  entradaSky.value='';entradaSky.oninput();ejecutar()
+ }
+ const visor=$('visor32'),giro=$('giro32'),enlace=$('obj32')
+ let malla=null,enlaceActual='',pintor=null
+ function descartar(){
+  visor.hidden=true;malla=null
+  if(enlaceActual)URL.revokeObjectURL(enlaceActual)
+  enlaceActual='';enlace.removeAttribute('href')
+ }
+ function geometria({alturas:a,salto=Infinity}){
+  const w=a?.[0]?.length,h=a?.length
+  if(!Array.isArray(a)||!(w>=2&&w<=64&&h>=2&&h<=64)||!a.every(f=>Array.isArray(f)&&f.length===w&&f.every(y=>y===null||(Number.isFinite(y)&&Math.abs(y)<=10000))))throw Error('Revisa las alturas. Usa filas del mismo tamaño y valores de −10000 a 10000 o null.')
+  if(typeof salto!=='number'||!(salto>=0))throw Error('El salto debe ser un número no negativo.')
+  const puntos=[],caras=[],ids=[]
+  for(let z=0;z<h;z++)for(let x=0;x<w;x++){
+   const y=a[z][x]
+   ids.push(y===null?-1:puntos.push([x,y,z])-1)
+  }
+  function cara(i,j,k){
+   if(i<0||j<0||k<0)return
+   const u=puntos[i][1],v=puntos[j][1],w0=puntos[k][1]
+   if(Math.max(u,v,w0)-Math.min(u,v,w0)<=salto)caras.push([i,j,k])
+  }
+  for(let z=0;z<h-1;z++)for(let x=0;x<w-1;x++){
+   const i=z*w+x
+   cara(ids[i],ids[i+w],ids[i+1]);cara(ids[i+1],ids[i+w],ids[i+w+1])
+  }
+  if(!caras.length)throw Error('Sin triángulos válidos. Revisa los huecos y el salto.')
+  const ys=puntos.map(p=>p[1]),min=Math.min(...ys),max=Math.max(...ys)
+  const escala=1.76/Math.hypot(w-1,h-1,max-min)
+  return {puntos,caras,xyz:puntos.map(([x,y,z])=>[(x-(w-1)/2)*escala,(y-(min+max)/2)*escala,(z-(h-1)/2)*escala]),rechazadas:2*(w-1)*(h-1)-caras.length}
+ }
+ function dibujar(){
+  if(!malla)return
+  const {xyz,caras,rechazadas}=malla,t=Number(giro.value)*Math.PI/180,c=Math.cos(t),s=Math.sin(t)
+  const rot=xyz.map(([x,y,z])=>{
+   const d=z*c+x*s
+   return [(x*c-z*s)*.70,y*.8-d*.6,d*.8+y*.6]
+  })
+  const tris=caras.map(([i,j,k])=>{
+   const a=rot[i],b=rot[j],d=rot[k],u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],p=d[0]-a[0],q=d[1]-a[1],r=d[2]-a[2]
+   const nx=v*r-w*q,ny=w*p-u*r,nz=u*q-v*p
+   const l=.23+.76*Math.max(0,(-nx*.5+ny*.75+nz*.43)/Math.hypot(nx,ny,nz))
+   const f=Math.min(1,Math.max(0,.47+(xyz[i][1]+xyz[j][1]+xyz[k][1])*1.2))
+   return [a,b,d,[l*(.62-.29*f),l*(.35+.65*f),l*(1-.08*f)]]
+  })
+  if(!pintor)pintor=crearPintor()
+  pintor.render(tris)
+  $('datos32').textContent=malla.nombre+' · '+caras.length+(caras.length===1?' cara':' caras')+' · '+rechazadas+(rechazadas===1?' omitida · ':' omitidas · ')+pintor.nombre
+ }
+ function crearPintor(){
+  let cv=$('malla32')
+  const gl=cv.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+  if(gl)try{
+   const programa=gl.createProgram()
+   function compilar(tipo,src){
+    const sh=gl.createShader(tipo);gl.shaderSource(sh,src);gl.compileShader(sh)
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error()
+    gl.attachShader(programa,sh);gl.deleteShader(sh)
+   }
+   compilar(gl.VERTEX_SHADER,'attribute vec3 pos,col;varying vec3 rgb;void main(){gl_Position=vec4(pos.xy,-pos.z,1.0);rgb=col;}')
+   compilar(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 rgb;void main(){gl_FragColor=vec4(rgb,1.0);}')
+   gl.linkProgram(programa);if(!gl.getProgramParameter(programa,gl.LINK_STATUS))throw Error()
+   gl.useProgram(programa);gl.enable(gl.DEPTH_TEST)
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+   for(const [n,offset] of [['pos',0],['col',12]]){
+    const i=gl.getAttribLocation(programa,n)
+    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,offset)
+   }
+   cv.onwebglcontextlost=e=>e.preventDefault()
+   cv.onwebglcontextrestored=()=>{pintor=null;dibujar()}
+   return {nombre:'WebGL',render(tris){
+    const data=new Float32Array(tris.length*18)
+    let k=0
+    for(const tr of tris)for(let j=0;j<3;j++){data.set(tr[j],k);data.set(tr[3],k+3);k+=6}
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,tris.length*3)
+   }}
+  }catch{
+   const nuevo=cv.cloneNode(false);cv.replaceWith(nuevo);cv=nuevo
+  }
+  const ctx=cv.getContext('2d')
+  if(!ctx)throw Error('No hay un visor compatible.')
+  const depth=t=>t[0][2]+t[1][2]+t[2][2]
+  return {nombre:'Canvas 2D',render(tris){
+   ctx.clearRect(0,0,720,368)
+   for(const tr of tris.sort((a,b)=>depth(a)-depth(b))){
+    ctx.fillStyle=ctx.strokeStyle='rgb('+tr[3].map(n=>Math.round(255*n)).join(',')+')'
+    ctx.beginPath()
+    for(let i=0;i<3;i++)ctx.lineTo(360+360*tr[i][0],184-184*tr[i][1])
+    ctx.closePath();ctx.fill();ctx.lineWidth=.55;ctx.stroke()
+   }
+  }}
+ }
+ function mostrar(datos,nombre){
+  descartar()
+  try{
+   malla=geometria(datos);malla.nombre=nombre
+   dibujar()
+   const obj=malla.puntos.map(p=>'v '+p.join(' ')).concat(malla.caras.map(f=>'f '+f.map(x=>x+1).join(' '))).join('\n')+'\n'
+   enlaceActual=URL.createObjectURL(new Blob([obj],{type:'text/plain'}));enlace.href=enlaceActual
+   visor.hidden=false;resultado.textContent='';vista.scrollTop=0
+  }catch(e){descartar();resultado.textContent=datos?e.message:'Falta la matriz de alturas.'}
+ }
+ function ejemplo(){
+  const alturas=Array.from({length:29},(_,z)=>Array.from({length:37},(_,x)=>{
+   const pico=(a,b,r)=>Math.exp(-((x-a)**2+(z-b)**2)/r)
+   return 14*pico(15,11,42)+8*pico(24,14,23)+5*pico(8,18,24)+.65*Math.sin(x*.88+z*.45)+.45*Math.cos(z*.93-x*.28)
+  }))
+  mostrar({alturas},'Ejemplo')
+ }
+ $('demo32').onclick=ejemplo
+ $('generar32').onclick=()=>{
+  try{mostrar(JSON.parse(json.value),'Tu malla')}catch{descartar();$('revisar32').click()}
+ }
+ giro.oninput=dibujar
+ json.oninput=()=>{descartar();resultado.textContent=''}
  $('limpiar32').onclick=()=>{json.value='';json.oninput();json.focus()}
  $('revisar32').onclick=()=>{
   try{
