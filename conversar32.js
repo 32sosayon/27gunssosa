@@ -534,7 +534,7 @@ function diagnosticoDot32(){
   (fallos.length?' Revisar '+fallos.join(', ')+'.':'')
 }
 // Herramientas deterministas. Los perfiles son atajos de tema, sin inferencia.
-const perfilesLocal32=new Map(Object.entries({qwen32:'ia',claude32:'texto',deepseek32:'gpu',dot32:'tiempo',ada32:'geometria',skydev32:'motor',gemini32:'audio',mistral32:'fisica',chatgpt32:'red',duet32:'video'}))
+const perfilesLocal32=new Map(Object.entries({qwen32:'ia',claude32:'texto',deepseek32:'gpu',dot32:'tiempo',ada32:'geometria',skydev32:'motor',gemini32:'audio',mistral32:'fisica',chatgpt32:'red',duet32:'video',skydive32:'motor',rattle32:'motor',fusion32:'motor'}))
 // Cada entrada contiene el nombre, argumentos positivos, unidad y función pura.
 const calculosLocal32={
  ia:[
@@ -655,6 +655,16 @@ function herramientaLocal32(texto,lista){
  const [cmd,n,...args]=texto.toLowerCase().split(/\s+/)
  const p=perfilesLocal32.get(cmd.slice(1))
  if(cmd!=='/32'&&(!cmd.startsWith('/')||!p))return null
+ if(cmd==='/fusion32'||n==='fusion'){
+  const valores=cmd==='/fusion32'?[n,...args]:args
+  const uso='Uso · /fusion32 mediaMs p95Ms · Ejemplo /fusion32 20 45. Mide desde Rattle32 en el teléfono del juego.'
+  if(valores.length!==2||valores.some(x=>!/^\d{1,6}([.,]\d{1,4})?$/.test(x)))return uso
+  const [media,lento]=valores.map(x=>Number(x.replace(',','.')))
+  if(media<.01||lento<.01)return uso
+  const consejo=lento>33.34||media>33.34?'Supera el presupuesto de 30 fps. Reduce resolución o reflejos y vuelve a medir.':
+   lento>16.67||media>16.67?'Prueba limitar a 30 fps para estabilizar los intervalos.':'Dentro del presupuesto de 60 fps en media y P95.'
+  return 'Local · Fusión32 · '+Math.round(1000/media)+' fps de navegador · P95 '+lento+' ms. '+consejo+' No mide la GPU directamente.'
+ }
  if(n==='olvidar'){
   contextoCalculo32.delete(lista)
   return 'Último cálculo olvidado.'
@@ -1020,7 +1030,7 @@ function montarHerramientas32(){
    const orden=texto.toLowerCase(),m=/^\/(hecha|reabrir) +([1-9][0-9]*)$/.exec(orden)
    const respuesta=consultaDot32(texto,lista)
    if(respuesta!==null)decir(respuesta)
-   else if(orden==='/ayuda')decir('Atajos locales · /qwen32, /claude32, /deepseek32. Escribe una tarea o usa /32, /diagnostico, /buscar concierto, /calcular 12 por 3, /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
+   else if(orden==='/ayuda')decir('Atajos locales · /fusion32, /rattle32, /skydive32, /qwen32, /claude32, /deepseek32. Escribe una tarea o usa /32, /diagnostico, /buscar concierto, /calcular 12 por 3, /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
    else if(orden==='/pendientes'){
     const items=Array.from(lista.children,li=>li.querySelector('input').checked?'':li.dataset.id+'. '+li.querySelector('label').textContent).filter(Boolean)
     decir(items.length?items.slice(0,5).join('\n')+(items.length>5?'\nY otras '+(items.length-5)+'.':''):'No tienes pendientes.')

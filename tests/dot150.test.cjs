@@ -118,3 +118,14 @@ test('panel local compatible sin Object.hasOwn',()=>{
  const fn=vm.runInNewContext('Object.hasOwn=undefined;\n'+locales+'\nconsultaDot32')
  assert.match(fn('/32 fps 20',{}),/50 fps/)
 })
+
+test('Fusión32 se queda en local y detecta intervalos lentos',()=>{
+ for(const p of ['chatgpt32','claude32','deepseek32','ada32','skydive32','rattle32','qwen32','dot32','mistral32','gemini32','duet32','skydev32','32']){
+  const q='/'+p+' fusion 20 45'
+  assert.equal(local(q),true)
+  assert.match(consulta(q,lista),/50 fps.*45 ms.*30 fps/)
+ }
+ assert.equal(local('/fusion32 20 45'),true)
+ assert.match(consulta('/fusion32 16,67 17',lista),/60 fps/)
+ for(const q of ['0 30','NaN 50','-3 1','2e2 33','12 33 0'])assert.match(consulta('/fusion32 '+q,lista),/Uso/)
+})

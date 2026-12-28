@@ -121,10 +121,55 @@ export function montarRadio32(panel,artista,radio){
  const r=prepararRadio32(artista,'consultar')
  panel.querySelector('small').textContent='Rattle32 · '+r.ast.artista+' · orden verificada'
  actualizar()
+ medirPanel32(panel)
  boton.onclick=evento=>{
    if(!evento.isTrusted||!panel.isConnected||!radio?.on)return
    const orden=prepararRadio32(artista,'pausar')
    if(orden.ast.accion==='pausar')radio.prender(false)
    actualizar()
+ }
+}
+
+export function intervalos32(ms){
+ if(ms.length!==60||ms.some(x=>!Number.isFinite(x)||x<=0))throw Error('Se requieren 60 intervalos positivos')
+ const media=ms.reduce((s,x)=>s+x,0)/60
+ const p95=ms.slice().sort((a,b)=>a-b)[56]
+ return [media,p95].map(x=>Math.max(.01,x).toFixed(2)).join(' ')
+}
+
+function medirPanel32(panel){
+ const doc=panel.ownerDocument
+ if(!doc?.defaultView?.requestAnimationFrame)return
+ const b=doc.createElement('button'),out=doc.createElement('output')
+ b.type='button'
+ b.textContent='Fusión32 · Medir fluidez'
+ b.style.cssText='min-height:44px;border-radius:12px;background:#12343c;color:#a5f8ff;border:1px solid #40969c;font:inherit'
+ out.setAttribute('aria-live','polite')
+ out.style.userSelect='text'
+ panel.append(b,out)
+ b.onclick=()=>{
+  if(b.disabled||doc.hidden||!panel.isConnected)return
+  b.disabled=true
+  out.textContent='Midiendo 60 intervalos del navegador…'
+  const ms=[],win=doc.defaultView
+  let prev,id
+  function fin(texto){
+   win.cancelAnimationFrame(id)
+   doc.removeEventListener('visibilitychange',cancelar)
+   b.disabled=false
+   out.textContent=texto
+  }
+  function cancelar(){fin('Medición interrumpida. Vuelve a medir.')}
+  function cuadro(t){
+   if(!panel.isConnected||doc.hidden)return cancelar()
+   if(prev!==undefined&&t>prev)ms.push(t-prev)
+   prev=t
+   if(ms.length===60){
+    const datos=intervalos32(ms)
+    fin('Navegador · '+Math.round(1000/parseFloat(datos))+' fps · P95 '+datos.split(' ')[1]+' ms. En el chat local usa /fusion32 '+datos)
+   }else id=win.requestAnimationFrame(cuadro)
+  }
+  doc.addEventListener('visibilitychange',cancelar)
+  id=win.requestAnimationFrame(cuadro)
  }
 }

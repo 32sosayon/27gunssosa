@@ -20,3 +20,26 @@ test('sin gesto o fuera de la pantalla no modifica la radio',()=>{
  panel.isConnected=true;campos.button.onclick({isTrusted:true});assert.equal(radio.on,false)
  assert.ok(campos.button.disabled)
 })
+
+import {intervalos32} from '../juego/rattle32.mjs'
+test('P95 por rango, sin mutar la muestra',()=>{
+ const ms=[45,45,45,45,...Array(56).fill(15)]
+ assert.equal(intervalos32(ms),'17.00 45.00')
+ assert.equal(ms[0],45)
+ assert.throws(()=>intervalos32([1]))
+ assert.throws(()=>intervalos32([...ms.slice(1),NaN]))
+})
+test('medición finita, cancelable, sin tocar la radio',()=>{
+ let frame,ocultar
+ const doc={defaultView:{requestAnimationFrame:f=>{frame=f;return 1},cancelAnimationFrame:()=>{frame=null}},createElement:()=>({style:{},setAttribute(){}}),addEventListener:(k,f)=>{ocultar=f},removeEventListener:()=>{ocultar=null}}
+ const panel={ownerDocument:doc,isConnected:true,querySelector:()=>({}),append(b,o){this.b=b;this.o=o}}
+ montarRadio32(panel,'32sosayon',null)
+ panel.b.onclick()
+ for(let i=0;i<=60;i++)frame(i*20)
+ assert.match(panel.o.textContent,/fusion32 20.00 20.00/)
+ assert.equal(frame,null)
+ panel.b.onclick();ocultar()
+ assert.equal(frame,null);assert.equal(panel.b.disabled,false)
+ panel.b.onclick();panel.isConnected=false;frame(42)
+ assert.equal(frame,null);assert.equal(ocultar,null)
+})
