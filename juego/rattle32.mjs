@@ -30,7 +30,7 @@ export function parse32(source){
  take('lenguaje32');take('1');take(';');
  take('tarea');const id=take();if(!/^[a-z][a-z0-9-]{0,47}$/.test(id))err('id invalido',t[i-1].p);
  take('{');take('dominio');const dominio=take();take(';');
- if(!Object.hasOwn(domains,dominio))err('dominio desconocido',t[i-2].p);
+ if(!Object.prototype.hasOwnProperty.call(domains,dominio))err('dominio desconocido',t[i-2].p);
  const spec=domains[dominio];
  take('accion');const accion=take();take(';');
  if(!spec.actions.includes(accion))err('accion desconocida',t[i-2].p);

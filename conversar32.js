@@ -374,7 +374,7 @@ const control32=crearControlIA32({
   $('frenarIA32').disabled=!e.puedeDetener
   // Liberar el trabajador por inactividad conserva la conversación en RAM.
   const stop=$('stopIA32')
-  stop.disabled=!e.hayHistorial&&!$('hilo32').childElementCount
+  stop.disabled=!e.hayHistorial&&!$('hilo32').childElementCount&&!$('intercambio32')?.querySelector('.yo')
   const etiqueta=e.puedeDetener&&!stop.disabled?'Detener y borrar':'Borrar historial'
   if(stop.textContent!==etiqueta)stop.textContent=etiqueta
  },
@@ -669,7 +669,7 @@ function herramientaLocal32(texto,lista){
   return herramientaLocal32('/32 '+previo.nombre+' '+nuevos.join(' '),lista)
  }
  const tema=n||p, pref='Local · '
- if(Object.hasOwn(calculosLocal32,tema))return pref+tema+' · '+calculosLocal32[tema].map(x=>x[0]).join(', ')+'. Escribe /32 y el nombre para ver los argumentos.'
+ if(Object.prototype.hasOwnProperty.call(calculosLocal32,tema))return pref+tema+' · '+calculosLocal32[tema].map(x=>x[0]).join(', ')+'. Escribe /32 y el nombre para ver los argumentos.'
  for(const grupo of Object.values(calculosLocal32)){
   const op=grupo.find(x=>x[0]===n)
   if(!op)continue
@@ -848,6 +848,30 @@ function montarHerramientas32(){
   #visor32 #datos32{margin:3px 0}
   #obj32{justify-content:center}
  }
+ #panel{--c:#ff9ecb;background:radial-gradient(ellipse at 50% 30%,#261832,transparent 62%),#100e19}
+ #panel>b{color:var(--c)}
+ #panel #barra32 button[aria-expanded=true],#panel #barra32 button:focus-visible{border-color:var(--c);color:#ffd4e8;background:#45243f}
+ #panel #send,#panel #alta32 button,#panel .herramienta32 button[data-primary]{background:#ffa4ce;color:#261126}
+ #panel #util32:not([hidden]){background:linear-gradient(160deg,#33213e,#191527 60%);border:1px solid #ffffff18}
+ #util32 .insignia32,#panel #probarDot32{color:#ffb2d5}
+ #panel #orden32,#panel #atajos32,#panel .botones32{margin:10px -3px;align-items:center}
+ #panel #orden32>*,#panel #atajos32>*,#panel .botones32>*{margin:3px}
+ #panel #util32 input:not([type=checkbox]):not([type=range]),#panel #util32 textarea{min-width:0;border-radius:14px;outline-color:var(--c)}
+ #panel #util32 button:focus-visible,#panel #inicio32 button:focus-visible{outline:2px solid var(--c);outline-offset:-3px}
+ #panel #hilo32:empty,#inicio32{display:none}
+ #hilo32:empty+#inicio32{display:flex;flex:1 1 0;min-height:0;overflow:auto}
+ #inicio32>div{width:100%;max-width:490px;margin:auto;padding:8px 2px;text-align:center;box-sizing:border-box}
+ #inicio32 svg{width:70px;height:70px;display:block;margin:auto}
+ #inicio32 h2{margin:8px 0 16px;font-size:clamp(21px,4vw,30px);letter-spacing:-.6px}
+ #panel #inicio32 button{display:flex;align-items:center;box-sizing:border-box;min-height:48px;width:100%;margin:7px 0;padding:11px 13px;text-align:left;background:#ffffff08;border:1px solid #ffffff20;color:#faf5ff;font-size:14px}
+ #panel #inicio32 button:hover{background:#ff99cc19}
+ #inicio32 span{flex:1}
+ #inicio32 em{font-size:12px;color:#ffb2d5;font-style:normal}
+ #inicio32 button:after{content:'›';color:#ffb2d5;margin-left:12px;font-size:20px}
+ #panel #form input{border:1px solid #ffffff24;background:#231f31}
+ #panel #controlIA32 button{min-height:44px}
+ @media(max-height:560px){#inicio32 svg,#inicio32 h2{display:none}#inicio32>div{padding:0}#panel #inicio32 button{margin:3px 0;padding:5px 10px;min-height:44px}}
+ @media(max-height:390px){#hilo32:empty+#inicio32{display:none}}
  </style>
  <nav id="barra32" aria-label="Herramientas del chat">
  <button id="crear32" aria-haspopup="dialog" aria-controls="nuevo32">Chat nuevo</button><button id="dot32">Tu Dot</button><button id="sky32">SkyDev</button><button id="ada32">Ada</button>
@@ -890,6 +914,24 @@ function montarHerramientas32(){
  <nav class="botones32"><button id="revisar32">Validar JSON</button><button id="limpiar32">Limpiar</button></nav>
  <small id="resultado32" role="status"></small><small>Datos locales. El contenido se pierde al recargar.</small></div>
  </div>`)
+ $('hilo32').insertAdjacentHTML('afterend',`<div id="inicio32"><div>
+<svg aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke="#ffa4ce" stroke-width="2">
+ <circle cx="40" cy="40" r="26" fill="#3c2142"/><ellipse cx="40" cy="40" rx="38" ry="11" transform="rotate(-25 40 40)"/>
+ <rect x="24" y="30" width="32" height="20" rx="10" fill="#170f22"/>
+ <path d="M34 38v4m12-4v4" stroke-width="4" stroke-linecap="round"/><circle cx="66" cy="15" r="3" fill="#ffa4ce"/>
+</svg>
+<h2>¿Qué quieres crear?</h2>
+<button id="inicioDot32" type="button"><span>Explorar 100 cálculos</span><em>Dot32</em></button>
+<button id="inicioSky32" type="button"><span>Probar Motor 32</span><em>SkyDev</em></button>
+<button id="inicioAda32" type="button"><span>Ver un relieve 3D</span><em>Ada</em></button>
+</div></div>
+`)
+ $('inicioDot32').onclick=()=>{
+  cambiar('dot32')
+  decir(consultaDot32('/32',lista))
+ }
+ $('inicioSky32').onclick=()=>{if(entradaSky.value.trim())cambiar('sky32');else $('probarDot32').click()}
+ $('inicioAda32').onclick=()=>{cambiar('ada32');ejemplo()}
  const vista=$('util32'),nuevo=$('nuevo32')
  const opciones=[['dot32','tareas32','Tu Dot · Local','tarea32'],['sky32','skyPanel32','SkyDev · Local','accion32'],['ada32','editor32','Ada · 3D y JSON','json32']]
  function cambiar(id){
@@ -944,6 +986,7 @@ function montarHerramientas32(){
   const hilo=$('intercambio32'),p=document.createElement('p')
   p.textContent=texto;p.className=yo?'yo':'dot'
   hilo.append(p)
+  if(yo)$('stopIA32').disabled=false
   while(hilo.childElementCount>12)hilo.firstElementChild.remove()
   $('dialogo32').scrollTop=$('dialogo32').scrollHeight
  }

@@ -114,3 +114,7 @@ test('al borrar el chat se vacía Tu Dot y se conserva el borrador y las tareas'
  assert.equal(campos.pendientes32.textContent,'dato')
  assert.match(api.consultaDot32('/32 y msPorCuadro 10',campos.pendientes32),/Primero/)
 })
+test('panel local compatible sin Object.hasOwn',()=>{
+ const fn=vm.runInNewContext('Object.hasOwn=undefined;\n'+locales+'\nconsultaDot32')
+ assert.match(fn('/32 fps 20',{}),/50 fps/)
+})
