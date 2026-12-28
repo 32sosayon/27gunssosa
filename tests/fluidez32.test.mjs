@@ -10,7 +10,7 @@ const lib=js.includes("from './fluidez32.mjs'")?await import('../juego/fluidez32
 const repetir=(n,ms)=>Array(n).fill(ms)
 function motor(){
  const cambios=[],eventos={}
- const ctx={AJ:{calidad:1},q:1,cargaMapa32:false,sis:{abierto:false},document:{},...lib,
+ const ctx={modo:'juego',cargado:true,AJ:{calidad:1},q:1,cargaMapa32:false,sis:{abierto:false},document:{},...lib,
   cl:(x,a,b)=>Math.min(b,Math.max(a,x)),lerp:(a,b,t)=>a+(b-a)*t,
   talla:()=>cambios.push(ctx.q),addEventListener:(k,f)=>{eventos[k]=f}}
  ctx.document.addEventListener=ctx.addEventListener
@@ -86,7 +86,7 @@ test('muestra acotada, ordenada y separada de la prueba local',()=>{
 })
 
 test('DLS32 muestra más píxeles sin agrandar la escena ni pasar del tamaño nativo',()=>{
- const ctx={innerWidth:1280,innerHeight:720,devicePixelRatio:1,CFG:{real:true},AJ:{calidad:0},q:.8,
+ const ctx={fluidez32:lib.crearFluidez32(),innerWidth:1280,innerHeight:720,devicePixelRatio:1,CFG:{real:true},AJ:{calidad:0},q:.8,
    R:{setDrawingBufferSize(w,h,d){ctx.salida=Math.floor(w*d)}},rt:{setSize(w,h){ctx.interna=w}},
    br:[],rAO:{setSize(){}},espejo:{setSize(){}},cam:{updateProjectionMatrix(){}},mF:{uniforms:{as:{}}}}
  const bloque=js.slice(js.indexOf('let ultimoAncho32='),js.indexOf("addEventListener('resize',()=>{if(!pendienteTam32)"))
@@ -95,4 +95,38 @@ test('DLS32 muestra más píxeles sin agrandar la escena ni pasar del tamaño na
  assert.ok(ctx.salida>1024&&ctx.salida<=1280)
  ctx.q=.4;ctx.talla();assert.equal(ctx.salida,512)
  ctx.q=1;ctx.talla();assert.equal(ctx.salida,1280)
+})
+
+test('cinco minutos activos recuperan detalle con margen y sin contar el teléfono',()=>{
+ const {ctx,pasar}=motor()
+ ctx.q=.75
+ pasar(repetir(11999,25))
+ ctx.sis.abierto=true;pasar(repetir(60,25));ctx.sis.abierto=false
+ ctx.cargaMapa32=true;pasar(repetir(60,25));ctx.cargaMapa32=false
+ assert.equal(ctx.q,.75)
+ pasar([25]);assert.equal(ctx.q,.8)
+ pasar([25]);assert.equal(ctx.q,.8)
+})
+test('el perfil automático exige más margen que Alta y Máxima no cambia',()=>{
+ for(const calidad of [0,2]){
+  const {ctx,pasar}=motor()
+  ctx.AJ.calidad=calidad;ctx.q=.75
+  pasar(repetir(12000,25));assert.equal(ctx.q,.75)
+ }
+})
+test('Ada reduce el coste de salida con tirones y lo recupera en el ciclo estable',()=>{
+ const f=lib.crearFluidez32()
+ let q=1
+ for(let i=0;i<2500;i++)for(const ms of [20,20,20,20,40])q=f.paso(ms,q,false,false,false,0)
+ assert.equal(f.captura(q,false).ciclos,1)
+ assert.equal(f.extraDLS(),0)
+ for(let i=0;i<15000;i++)q=f.paso(20,q,false,false,false,0)
+ assert.equal(f.captura(q,false).ciclos,2)
+ assert.equal(f.extraDLS(),.125)
+})
+test('el menú y la intro no consumen los cinco minutos de partida',()=>{
+ const {ctx,pasar}=motor()
+ ctx.q=.75
+ for(const modo of ['menu','intro']){ctx.modo=modo;pasar(repetir(12000,25))}
+ assert.equal(ctx.q,.75)
 })

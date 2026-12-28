@@ -325,19 +325,20 @@ const mAO = sm(`uniform sampler2D d;uniform mat4 ip;uniform vec2 px;uniform floa
 if (CFG.seco) lluvia?.geometry.setDrawRange(0, 0)
 let negro = 0, q = 1, W = 2, H = 2, enEsp = false, nube = 0, cargado = false, viaje = 0
 const esp = crearEspacio(R, TL)
-let ultimoAncho32=0,ultimoAlto32=0,ultimaEscala32=0,pendienteTam32=false
+let ultimoAncho32=0,ultimoAlto32=0,ultimaEscala32=0,ultimoExtra32=-1,pendienteTam32=false
 function talla(){
   pendienteTam32=false
   const w=innerWidth,h=innerHeight
   if(!(w>0&&h>0))return
   const d=Math.min(devicePixelRatio||1,CFG.real?(AJ.calidad===2?2:1.75):1.5)*(AJ.calidad===2?1:q)
-  if(w===ultimoAncho32&&h===ultimoAlto32&&d===ultimaEscala32)return
+  const extra=fluidez32.extraDLS()
+  if(extra===ultimoExtra32&&w===ultimoAncho32&&h===ultimoAlto32&&d===ultimaEscala32)return
   const escala=Math.max(d,1/w,1/h)
   // DLS32 espacial. Mantener los pases 3D a escala interna. Solo elevar
   // la salida final con margen y hasta 12.5% por eje o 2 MP.
   const nativa=Math.min(devicePixelRatio||1,CFG.real?(AJ.calidad===2?2:1.75):1.5)
   const limite=Math.sqrt(2000000/(w*h))
-  const salida=q>=.75&&q<1&&AJ.calidad!==2?Math.max(escala,Math.min(nativa,escala*1.125,limite)):escala
+  const salida=q>=.75&&q<1&&AJ.calidad!==2?Math.max(escala,Math.min(nativa,escala*(1+extra),limite)):escala
   R.setDrawingBufferSize(w,h,salida)
   if(mF.uniforms.dls32)mF.uniforms.dls32.value=salida/escala-1
   W=Math.floor(w*escala);H=Math.floor(h*escala)
@@ -346,7 +347,7 @@ function talla(){
   espejo.setSize(Math.max(1,W>>1),Math.max(1,H>>1))
   rAO.setSize(Math.max(2,W>>1),Math.max(2,H>>1))
   cam.aspect=w/h;cam.updateProjectionMatrix();mF.uniforms.as.value=w/h
-  ultimoAncho32=w;ultimoAlto32=h;ultimaEscala32=d
+  ultimoAncho32=w;ultimoAlto32=h;ultimaEscala32=d;ultimoExtra32=extra
 }
 addEventListener('resize',()=>{if(!pendienteTam32){
   pendienteTam32=true
@@ -1579,8 +1580,9 @@ function reiniciarReloj32(){
 document.addEventListener('visibilitychange',reiniciarReloj32)
 addEventListener('pageshow',reiniciarReloj32)
 function adaptar32(ms){
-  const nuevo=fluidez32.paso(ms,q,AJ.calidad===2,cargaMapa32,sis?.abierto)
-  if(nuevo!==q){q=nuevo;talla()}
+  const antes=fluidez32.extraDLS()
+  const nuevo=fluidez32.paso(ms,q,AJ.calidad===2,cargaMapa32,sis?.abierto,AJ.calidad,modo!=='menu'&&modo!=='intro'&&cargado)
+  if(nuevo!==q||antes!==fluidez32.extraDLS()){q=nuevo;talla()}
 }
 function simular32(dt){
   const n=dt>.050001?2:1

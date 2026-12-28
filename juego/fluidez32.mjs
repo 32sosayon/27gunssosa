@@ -5,12 +5,33 @@ export function crearFluidez32(){
   const tiempos=new Float32Array(32)
   function limpiar(){media=rapido=lento=0}
   function reiniciar(){limpiar();espera=400;cursor=n=0}
-  function paso(ms,q,fija,cargando,pausa){
+  // Estadística local por perfil. Sin historial de acciones, red ni reloj de fondo.
+  let activo=0,cuadros=0,tardios=0,ciclos=0,perfil=-1,extra=.125,ultimo=''
+  function extraDLS(){return extra}
+  function paso(ms,q,fija,cargando,pausa,calidad=0,jugando=true){
+    const modo=fija?2:calidad
+    if(modo!==perfil){
+      perfil=modo;activo=cuadros=tardios=ciclos=0;extra=.125;ultimo='';limpiar()
+    }
     if(pausa||cargando||!(ms>0&&ms<=500)){limpiar();return q}
     tiempos[cursor]=ms
     cursor=(cursor+1)%tiempos.length
     if(n<tiempos.length)n++
     if(fija){limpiar();return q}
+    if(jugando){activo+=ms;cuadros++;if(ms>36)tardios++}
+    if(activo>=300000){
+      const mediaCiclo=activo/cuadros,fraccion=tardios/cuadros
+      activo-=300000;cuadros=tardios=0;ciclos++
+      const holgura=mediaCiclo<=(perfil===1?26:22)&&fraccion<=.03
+      if(fraccion>=.12)extra=0
+      else if(holgura)extra=.125
+      const subir=holgura&&q<1&&ms<=36&&media<32&&!lento&&espera<=0
+      ultimo=subir?'Más detalle':extra===0?'Prioridad a la fluidez':'Escala estable'
+      if(subir){
+        limpiar();espera=600
+        return Math.min(1,Math.round((q+.05)*100)/100)
+      }
+    }
     if(espera>0){espera-=ms;return q}
     if(ms>150){
       // No contaminar el promedio con un tirón. Los cuadros lentos consecutivos
@@ -30,9 +51,9 @@ export function crearFluidez32(){
   }
   function captura(q,fija){
     const ms=Array.from({length:n},(_,i)=>tiempos[(cursor+tiempos.length-n+i)%tiempos.length])
-    return {ms,escala:fija?1:q,fija}
+    return {ms,escala:fija?1:q,fija,ciclos,ultimo,activo}
   }
-  return {paso,captura,reiniciar}
+  return {paso,captura,reiniciar,extraDLS}
 }
 
 // Entradas sintéticas explícitas. Nunca se asigna la escala de prueba al juego.
@@ -140,6 +161,11 @@ export function mostrarFluidez32(host,partida=null){
       'Escala automática al '+pct(escala)+'.':escala===inicial?'Se conserva el '+pct(inicial)+'.':
       'De '+pct(inicial)+' a '+pct(escala)+'. '+Math.round(Math.abs(1-(escala/inicial)**2)*100)+' % '+
       (escala<inicial?'menos':'más')+' píxeles por cuadro.'
+    if(real&&!fija&&Number.isFinite(partida.activo)){
+      const falta=Math.ceil((300000-partida.activo)/1000)
+      const reloj=Math.floor(falta/60)+':'+String(falta%60).padStart(2,'0')
+      e('cambio').textContent+=' '+(partida.ultimo?partida.ultimo+' · ':'')+'Revisión en '+reloj+' de juego.'
+    }
     e('nota').textContent=real?'Muestra anterior a abrir el teléfono. Los controles se prueban aparte.':
       'El ejemplo usa el mismo ajuste del juego. No cambia tu partida ni mide tu equipo.'
   }
