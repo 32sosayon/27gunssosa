@@ -341,7 +341,7 @@ function crearControlIA32({artista,crearWorker,permitir,actualizar,responder,rec
 }
 
 function esComandoDot32(t){
- return ventana32&&(esDiagnosticoDot32(t)||/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t))
+ return ventana32&&(esDiagnosticoDot32(t)||/^\/32(?:\s|$)/.test(t)||(t.startsWith("/")&&perfilesLocal32.has(t.split(/\s+/,1)[0].slice(1).toLowerCase()))||/^\/(buscar|calcular|pendientes|ayuda|hecha|reabrir)(?:\s|$)/i.test(t))
 }
 function actualizarEnvio32(e){
  // La pausa bloquea la inferencia. Dot resuelve estos comandos en esta pestaña.
@@ -530,7 +530,146 @@ function diagnosticoDot32(){
  return 'Dot32 local · '+(controles.length-fallos.length)+' de '+controles.length+' pruebas correctas.'+
   (fallos.length?' Revisar '+fallos.join(', ')+'.':'')
 }
+// Herramientas deterministas. Los perfiles son atajos de tema, sin inferencia.
+const perfilesLocal32=new Map(Object.entries({qwen32:'ia',claude32:'texto',deepseek32:'gpu',dot32:'tiempo',ada32:'geometria',skydev32:'motor',gemini32:'audio',mistral32:'fisica',chatgpt32:'red',duet32:'video'}))
+// Cada entrada contiene el nombre, argumentos positivos, unidad y función pura.
+const calculosLocal32={
+ ia:[
+ ['pesos','milesDeMillones bits','GB',(n,b)=>n*b/8],
+ ['kv','tokens capas cabezasKV dimension bytes','MiB',(t,l,h,d,b)=>2*t*l*h*d*b/1048576],
+ ['tokens','cantidad segundos','tok/s',(n,s)=>n/s],
+ ['generar','tokens tokPorSegundo','s',(n,v)=>n/v],
+ ['lotes','ejemplos lote','lotes',MathCeilDiv32],
+ ['pasos','lotes epocas','pasos',(n,e)=>n*e],
+ ['densidad','parametros bytes','parámetros/byte',(p,b)=>p/b],
+ ['contexto','tokensUsados capacidad','%',(n,c)=>100*n/c],
+ ['aciertos','correctos total','%',(n,t)=>n<=t?100*n/t:NaN],
+ ['perplejidad','perdidaEnNats','×',x=>Math.exp(x)]],
+ texto:[
+ ['lectura','palabras palabrasPorMinuto','min',(n,v)=>n/v],
+ ['guion','minutos palabrasPorMinuto','palabras',(m,v)=>Math.floor(m*v)],
+ ['paginas','palabras palabrasPorPagina','páginas',MathCeilDiv32],
+ ['fragmentos','tokens bloque solape','fragmentos',(n,b,s)=>s<b?1+Math.max(0,Math.ceil((n-b)/(b-s))):NaN],
+ ['estimar','caracteres caracteresPorToken','tokens aprox.',MathCeilDiv32],
+ ['subtitulos','caracteres segundos','caracteres/s',(n,t)=>n/t],
+ ['lineas','caracteres anchoCaracteres','líneas mín.',MathCeilDiv32],
+ ['vocabulario','palabrasDistintas palabras','ratio',(u,n)=>u<=n?u/n:NaN],
+ ['compresion','bytesOriginal bytesFinal','×',(a,b)=>a/b],
+ ['utf8','caracteres','bytes máx.',n=>4*n]],
+ gpu:[
+ ['textura','ancho alto bytesPorPixel','MiB',(w,h,b)=>w*h*b/1048576],
+ ['mips','ladoPotenciaDeDos','niveles',w=>Number.isInteger(Math.log2(w))&&w>=1?1+Math.log2(w):NaN],
+ ['vertices','cantidad bytesPorVertice','MiB',(n,b)=>n*b/1048576],
+ ['indices','triangulos bytesPorIndice','MiB',(n,b)=>3*n*b/1048576],
+ ['relleno','ancho alto fps sobrepintado','Gpx/s',(w,h,f,o)=>w*h*f*o/1e9],
+ ['muestras','ancho alto msaa','muestras',(w,h,m)=>w*h*m],
+ ['bloques','ancho alto ladoBloque bytesBloque','bytes',(w,h,s,b)=>Math.ceil(w/s)*Math.ceil(h/s)*b],
+ ['bus','GbpsPorPin anchoBits','GB/s',(g,b)=>g*b/8],
+ ['instancias','objetos objetosPorLlamada','llamadas',MathCeilDiv32],
+ ['sombreado','milisegundos megapixeles','ns/px',(t,p)=>t/p]],
+ tiempo:[
+ ['fps','msPorCuadro','fps',m=>1000/m],
+ ['cuadro','fps','ms',f=>1000/f],
+ ['ticks','segundos hz','ticks',(t,h)=>Math.floor(t*h)],
+ ['intervalo','hz','s',h=>1/h],
+ ['carga','trabajoMs presupuestoMs','%',(t,b)=>100*t/b],
+ ['margen','fps trabajoMs','ms',(f,t)=>1000/f-t],
+ ['promedio','tiempoTotalMs eventos','ms/evento',(t,n)=>t/n],
+ ['aceleracion','tiempoAntes tiempoDespues','×',(a,b)=>a/b],
+ ['ahorro','antes despues','%',(a,b)=>100*(1-b/a)],
+ ['turnos','tareas segundosPorTarea','min',(n,s)=>n*s/60]],
+ geometria:[
+ ['circulo','radio','m²',r=>Math.PI*r*r],
+ ['perimetro','radio','m',r=>2*Math.PI*r],
+ ['esfera','radio','m³',r=>4*Math.PI*r**3/3],
+ ['caja','ancho alto fondo','m³',(w,h,d)=>w*h*d],
+ ['cilindro','radio altura','m³',(r,h)=>Math.PI*r*r*h],
+ ['diagonal','ancho alto','m',(x,y)=>Math.hypot(x,y)],
+ ['distancia','deltaX deltaY deltaZ','m',(x,y,z)=>Math.hypot(x,y,z)],
+ ['triangulo','base altura','m²',(b,h)=>b*h/2],
+ ['pendiente','desnivel avance','°',(y,x)=>Math.atan2(y,x)*180/Math.PI],
+ ['rejilla','columnas filas','triángulos',(x,y)=>x>=2&&y>=2?2*(x-1)*(y-1):NaN]],
+ motor:[
+ ['escala','ancho alto escala','px',(w,h,k)=>Math.round(w*k)*Math.round(h*k)],
+ ['resolucion','pxObjetivo pxOriginal','escala', (a,b)=>Math.sqrt(a/b)],
+ ['fov','verticalGrados aspecto','° horizontal',(v,a)=>v<180?360/Math.PI*Math.atan(a*Math.tan(v*Math.PI/360)):NaN],
+ ['focal','sensorMm fovGrados','mm',(s,v)=>v<180?s/(2*Math.tan(v*Math.PI/360)):NaN],
+ ['proyeccion','alturaM distanciaM focalPx','px',(h,d,f)=>h*f/d],
+ ['camara','velocidadMps fps','m/cuadro',(v,f)=>v/f],
+ ['giro','radPorSegundo segundos','°',(v,t)=>v*t*180/Math.PI],
+ ['mapa','radioDeCeldas','celdas cuadradas',n=>(2*n+1)**2],
+ ['lod','distancia referencia','nivel relativo', (d,r)=>Math.floor(Math.log2(d/r))],
+ ['colisiones','objetos','pares máx.',n=>n>=1?n*(n-1)/2:NaN]],
+ audio:[
+ ['pulso','bpm','ms',b=>60000/b],
+ ['compases','bpm pulsosPorCompas cantidad','s',(b,p,n)=>60*p*n/b],
+ ['tempo','pulsos segundos','bpm',(n,s)=>60*n/s],
+ ['pcm','hz bits canales segundos','MiB',(h,b,c,s)=>h*b*c*s/8388608],
+ ['buffer','muestras hz','ms',(m,h)=>1000*m/h],
+ ['nota','midi','Hz',m=>440*2**((m-69)/12)],
+ ['afinacion','hzObjetivo hzActual','cents',(a,b)=>1200*Math.log2(a/b)],
+ ['amplitud','razonLineal','dB',a=>20*Math.log10(a)],
+ ['fft','hz muestras','Hz/bin',(h,n)=>h/n],
+ ['eco','distanciaM velocidadSonido','ms',(d,v)=>2000*d/v]],
+ fisica:[
+ ['caida','alturaM gravedad','s',(h,g)=>Math.sqrt(2*h/g)],
+ ['salto','velocidadVertical gravedad','m',(v,g)=>v*v/(2*g)],
+ ['frenado','velocidadMps desaceleracion','m',(v,a)=>v*v/(2*a)],
+ ['energia','kg velocidadMps','J',(m,v)=>m*v*v/2],
+ ['fuerza','kg aceleracion','N',(m,a)=>m*a],
+ ['impulso','fuerzaN segundos','N·s',(f,t)=>f*t],
+ ['potencia','julios segundos','W',(e,t)=>e/t],
+ ['centripeta','velocidadMps radio','m/s²',(v,r)=>v*v/r],
+ ['muelle','rigidezNporM masaKg','Hz',(k,m)=>Math.sqrt(k/m)/(2*Math.PI)],
+ ['arrastre','densidad coeficiente area velocidad','N',(d,c,a,v)=>0.5*d*c*a*v*v]],
+ red:[
+ ['descarga','MB Mbps','s',(m,b)=>8*m/b],
+ ['ancho','MB segundos','Mbps',(m,s)=>8*m/s],
+ ['transferencia','Mbps minutos','GB',(b,m)=>b*m*60/8000],
+ ['ping','idaMs vueltaMs','ms',(a,b)=>a+b],
+ ['cola','bytes Mbps','ms',(n,b)=>n*8/(1000*b)],
+ ['paquetes','bytes cargaUtilBytes','paquetes',MathCeilDiv32],
+ ['perdida','perdidos enviados','%',(p,n)=>p<=n?p*100/n:NaN],
+ ['jugadores','Mbps kbitPorJugador','jugadores máx.',(m,k)=>Math.floor(m*1000/k)],
+ ['latencia','redMs servidorMs renderMs','ms',(a,b,c)=>a+b+c],
+ ['peticiones','usuarios consultasPorMinuto','solicitudes/s',(n,c)=>n*c/60]],
+ video:[
+ ['duracion','cuadros fps','s',(n,f)=>n/f],
+ ['fotogramas','segundos fps','cuadros',(s,f)=>Math.round(s*f)],
+ ['aspecto','ancho alto','relación',(w,h)=>w/h],
+ ['altura','ancho aspecto','px',(w,a)=>Math.round(w/a)],
+ ['bitrate','videoKbps audioKbps','Mbps',(v,a)=>(v+a)/1000],
+ ['grabacion','videoKbps audioKbps minutos','MB',(v,a,m)=>(v+a)*m*60/8000],
+ ['keyframes','fps intervaloSegundos','cuadros',(f,t)=>Math.round(f*t)],
+ ['obturador','fps angulo','ms',(f,a)=>a<=360?1000*a/(360*f):NaN],
+ ['bpp','Mbps ancho alto fps','bits/px',(b,w,h,f)=>1e6*b/(w*h*f)],
+ ['pixeles','ancho alto','MP',(w,h)=>w*h/1e6]]
+}
+function MathCeilDiv32(a,b){return Math.ceil(a/b)}
+function herramientaLocal32(texto){
+ const [cmd,n,...args]=texto.toLowerCase().split(/\s+/)
+ const p=perfilesLocal32.get(cmd.slice(1))
+ if(cmd!=='/32'&&(!cmd.startsWith('/')||!p))return null
+ const tema=n||p, pref='Local · '
+ if(Object.hasOwn(calculosLocal32,tema))return pref+tema+' · '+calculosLocal32[tema].map(x=>x[0]).join(', ')+'. Escribe /32 y el nombre para ver los argumentos.'
+ for(const grupo of Object.values(calculosLocal32)){
+  const op=grupo.find(x=>x[0]===n)
+  if(!op)continue
+  const [,firma,unidad,fn]=op,uso='Uso · /32 '+n+' '+firma+' (valores positivos)'
+  if(args.length!==fn.length||args.some(x=>!/^\d{1,15}([.,]\d{1,12})?$/.test(x)))return uso
+  const valores=args.map(x=>Number(x.replace(',','.')))
+  if(valores.some(x=>x<=0))return uso
+  const v=fn(...valores)
+  if(!Number.isFinite(v)||Math.abs(v)>Number.MAX_SAFE_INTEGER)return uso
+  return pref+n+' · '+String(Number(v.toPrecision(10))).replace('.',',')+' '+unidad
+ }
+ return pref+'100 cálculos. Temas · '+Object.keys(calculosLocal32).join(', ')+'. Prueba /32 ia o /32 fps 20.'
+}
 function consultaDot32(texto,lista){
+ if(texto.startsWith('/')){
+  const resultado= herramientaLocal32(texto)
+  if(resultado!==null)return resultado
+ }
  if(esDiagnosticoDot32(texto))return /\s/.test(texto)?'Prueba /diagnostico sin argumentos.':diagnosticoDot32()
  const m=/^\/(buscar|calcular)(?:\s+(.+))?$/i.exec(texto)
  if(!m)return null
@@ -789,7 +928,7 @@ function montarHerramientas32(){
   while(hilo.childElementCount>12)hilo.firstElementChild.remove()
   $('dialogo32').scrollTop=$('dialogo32').scrollHeight
  }
- decir('Escribe una tarea, busca con /buscar o calcula con /calcular. Usa /diagnostico para comprobar Dot32 o /ayuda para ver los comandos.')
+ decir('Escribe una tarea, busca con /buscar o calcula con /calcular. Usa /32 para 100 cálculos locales, /diagnostico o /ayuda.')
  // La numeración de los comandos se conserva al borrar o filtrar filas.
  let siguiente=1,soloPendientes=false
  const filtro=$('filtro32')
@@ -819,7 +958,7 @@ function montarHerramientas32(){
    const orden=texto.toLowerCase(),m=/^\/(hecha|reabrir) +([1-9][0-9]*)$/.exec(orden)
    const respuesta=consultaDot32(texto,lista)
    if(respuesta!==null)decir(respuesta)
-   else if(orden==='/ayuda')decir('Escribe una tarea o usa /diagnostico, /buscar concierto, /calcular 12 por 3, /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
+   else if(orden==='/ayuda')decir('Atajos locales · /qwen32, /claude32, /deepseek32. Escribe una tarea o usa /32, /diagnostico, /buscar concierto, /calcular 12 por 3, /pendientes, /hecha 1 o /reabrir 1. Cada tarea conserva su número hasta que la quites.')
    else if(orden==='/pendientes'){
     const items=Array.from(lista.children,li=>li.querySelector('input').checked?'':li.dataset.id+'. '+li.querySelector('label').textContent).filter(Boolean)
     decir(items.length?items.slice(0,5).join('\n')+(items.length>5?'\nY otras '+(items.length-5)+'.':''):'No tienes pendientes.')

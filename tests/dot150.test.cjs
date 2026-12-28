@@ -51,3 +51,44 @@ for(const valor of [null,9])for(let i=0;i<4;i++){
  })
 }
 test('Ada no rellena un corte sin superficie',()=>assert.throws(()=>geo({alturas:[[0,null],[null,0]]}),/Sin triángulos/))
+
+test('100 operaciones locales, también en pausa',()=>{
+ const c=t=>consulta(t,lista)
+ assert.equal(local('/32 fps 20'),true)
+ assert.match(c('/32 fps 20'),/50 fps/)
+ for(const nombre of ['qwen32','deepseek32','claude32','ada32','skydev32','dot32','gemini32','mistral32','chatgpt32','duet32']){
+  assert.ok(local('/'+nombre))
+  assert.match(c('/'+nombre),/Local/)
+ }
+ assert.equal(c('/qwen32 pesos 7 4'),c('/32 pesos 7 4'))
+ assert.match(c('/32 pesos 7 4'),/3,5 GB/)
+ assert.match(c('/32 pulso 120'),/500 ms/)
+ assert.match(c('/32 escala 1920 1080 0,5'),/518400 px/)
+ for(const q of ['fps 0','fps -2','fps Infinity','fps 1+2','fps 1 2','fps 2e3','fps constructor','fps 1;alert()','fps 1.2.3'])assert.match(c('/32 '+q),/Uso/)
+ assert.match(c('/32 constructor'),/Temas/)
+ assert.equal(local('/qwen32x'),false)
+})
+test('100 fórmulas distintas con referencias numéricas',()=>{
+ const tablas=[
+  [0.5,64/1048576,1,1,1,4,1,100,100,7.389056099],
+  [1,4,1,2,1,1,1,1,1,8],
+  [8/1048576,2,4/1048576,12/1048576,16e-9,8,2,0.5,1,1],
+  [500,500,4,0.5,100,498,1,1,0,4/60],
+  [12.56637061,12.56637061,33.51032164,8,25.13274123,2.828427125,3.464101615,2,45,2],
+  [16,1,3.998782272,57.28996163,2,1,229.1831181,25,0,1],
+  [30000,120,60,16/8388608,1000,9.177023997,0,6.020599913,1,2000],
+  [1.414213562,1,1,4,4,4,1,2,0.1591549431,16],
+  [8,8,0.03,4,0.008,1,100,1000,6,4/60],
+  [1,4,1,1,0.004,0.06,4,2.777777778,250000,0.000004]
+ ]
+ const grupos=vm.runInNewContext(locales+'\nObject.values(calculosLocal32)')
+ const ids=new Set()
+ grupos.forEach((grupo,i)=>grupo.forEach(([id,firma],j)=>{
+  ids.add(id)
+  const q='/32 '+id+' '+(id==='fragmentos'?'3 2 1':firma.split(' ').map(()=>2).join(' '))
+  const v=Number(consulta(q,lista).split(' · ')[2]?.split(' ')[0].replace(',','.'))
+  const esperado=tablas[i][j]
+  assert.ok(Math.abs(v-esperado)<=Math.max(1e-14,Math.abs(esperado)*1e-8),q+' dio '+v)
+ }))
+ assert.equal(ids.size,100)
+})
