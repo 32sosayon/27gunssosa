@@ -64,8 +64,13 @@ export function crearSistema(api) {
     }
     function solicitarFin(r,stream){
       clearTimeout(fin)
-      if(r&&rec===r)finSolicitado=true
-      try{if(r&&r.state!=='inactive')r.stop()}
+      try{
+        // Un toque o temporizador tardío no debe validar una captura ya interrumpida.
+        if(r&&r.state!=='inactive'){
+          if(rec===r)finSolicitado=true
+          r.stop()
+        }
+      }
       finally{liberar(stream)}
       if(r&&rec===r)fin=setTimeout(()=>{if(rec===r)r.onerror()},5000)
     }
@@ -164,6 +169,8 @@ export function crearSistema(api) {
           r.onstop=()=>{
             liberar(stream)
             if(!activo||v!==version||rec!==r)return
+            // El grabador puede detenerse antes de que la pista notifique el corte.
+            if(!finSolicitado){fallo();return}
             rec=null;finSolicitado=false;clearTimeout(fin);stop.disabled=true;inicio.disabled=false
             if(!partes.length){nota.textContent='No se capturó audio o video.';return}
             const mime=r.mimeType||partes[0].type||''
