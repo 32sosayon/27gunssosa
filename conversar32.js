@@ -470,7 +470,15 @@ function ayudaLocal32(texto){
 }
 // Funciones locales adaptadas de integracion/claude-ia32-20261226, juego/ia32.mjs
 const llano = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:"“”()]+/g, ' ').replace(/\s+/g, ' ').trim()
-function cuenta(q) { let s = String(q).toLowerCase().replace(/(\d)[.](?=\d{3}\b)/g, '$1').replace(/,/g, '.').replace(/\bdividido por\b/g,'/').replace(/\bmultiplicado por\b|\bpor\b|×/g, '*').replace(/(\d)\s*x\s*(?=\d)/g, '$1*').replace(/\bdividido (por|en|entre)\b|÷/g, '/').replace(/\bm[aá]s\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\belevado a( la)?\b|\*\*/g, '^').replace(/^[^\d(-]+/, '').replace(/[?=\s]+$/g, '').replace(/\s+/g, ''); if (!/^[\d.+\-*/^()]+$/.test(s) || !/\d[+\-*/^]/.test(s) || s.length > 80) return null; let i = 0; const nu = () => { if (s[i] === '-') { i++; return -po() } if (s[i] === '(') { i++; const v = su(); if (s[i++] !== ')') throw 0; return v } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0] }, po = () => { const b = nu(); if (s[i] === '^') { i++; return b ** po() } return b }, mu = () => { let v = po(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * po() : v / po(); return v }, su = () => { let v = mu(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + mu() : v - mu(); return v }; try { const v = su(); return i === s.length && Number.isFinite(v) ? v : null } catch { return null } }
+function cuenta(q) {
+ let s = String(q).toLowerCase().replace(/(\d)[.](?=\d{3}\b)/g, '$1').replace(/,/g, '.').replace(/\bdividido por\b/g,'/').replace(/\bmultiplicado por\b|\bpor\b|×/g, '*').replace(/(\d)\s*x\s*(?=\d)/g, '$1*').replace(/\bdividido (por|en|entre)\b|÷/g, '/').replace(/\bm[aá]s\b/g, '+').replace(/\bmenos\b/g, '-').replace(/\belevado a( la)?\b|\*\*/g, '^').replace(/[?=\s]+$/g, '')
+ // Validar antes de quitar espacios para que «2 3» nunca se convierta en «23».
+ if (/[\d.]\s+[\d.]/.test(s)) return null
+ s = s.replace(/\s+/g, '')
+ if (!/^[\d.+\-*/^()]+$/.test(s) || !/\d[+\-*/^]/.test(s) || s.length > 80) return null
+ let i = 0
+ const nu = () => { if (s[i] === '-') { i++; return -po() } if (s[i] === '(') { i++; const v = su(); if (s[i++] !== ')') throw 0; return v } const m = /^(?:\d+(?:\.\d+)?|\.\d+)/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0] }, po = () => { const b = nu(); if (s[i] === '^') { i++; return b ** po() } return b }, mu = () => { let v = po(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * po() : v / po(); return v }, su = () => { let v = mu(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + mu() : v - mu(); return v }; try { const v = su(); return i === s.length && Number.isFinite(v) ? v : null } catch { return null }
+}
 const VACIAS = new Set('que cual como cuando donde quien por para con una uno unos unas del las los les esta este esto eso esa ese son ser hay muy mas pero porque sobre entre tiene tengo eres soy cuentame dime sabes puedo puede hacer hola'.split(' '))
 function busca(texto, base) { const p = llano(texto).split(' ').filter(w => w.length > 2 && !VACIAS.has(w)); if (!p.length) return null; let m = null, mp = 0; for (const [n, x] of base) { const a = ' ' + llano(n) + ' ', b = ' ' + llano(x) + ' '; let s = 0; for (const w of p) { const r = w.length > 5 ? w.slice(0, -2) : w; if (a.includes(' ' + r)) s += 3; else if (b.includes(' ' + r)) s += 1 } s /= Math.sqrt(p.length); if (s > mp) { mp = s; m = [n, x] } } return mp >= 1.7 ? m : null }
 function consultaDot32(texto,lista){
@@ -478,7 +486,7 @@ function consultaDot32(texto,lista){
  if(!m)return null
  const q=(m[2]||'').trim()
  if(m[1].toLowerCase()==='calcular'){
-  const v=/^[\d(.-]/.test(q)?cuenta(q):null
+  const v=/^[\d(.,-]/.test(q)?cuenta(q):null
   return v===null?'Prueba /calcular 12 dividido por 3':'Resultado · '+String(v).replace('.',',')
  }
  if(!q)return 'Prueba /buscar concierto'
