@@ -1,3 +1,4 @@
+import {crearFluidez32,mostrarFluidez32} from './fluidez32.mjs'
 import {rolTouch32,marcarTouch32,permiteTap32} from './touch32.mjs';
 import {crearTelefonoMano32} from './telefono-mano32.mjs';
 import {crearHogar32} from './hogar32.mjs';
@@ -1272,7 +1273,9 @@ ir:k=>ir(k),
 restaura:o=>{J.pos.copy(o.j);J.dir=o.dir;Object.assign(mira,o.m);J.enAuto=o.auto;J.sec=J.silla=null;J.alt=J.vy=0;J.vel.set(0,0,0);C.pos.copy(o.c);C.dir=o.cd;C.v=0;cp.copy(o.cp);cm.copy(o.cm);libre()}});
 const anclaHogar32=()=>LUG.hotel||LUG.motel||LUG.muelle||Object.values(LUG).find(l=>!l.auto&&l.j&&l.n);
 const hogar32=crearHogar32({ed:NUM,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},punto:()=>anclaHogar32()?.n||'barrio',puedeLavar:tipo=>{const l=anclaHogar32();return tipo==='ropa'||!!(tipo==='auto'&&l&&Math.abs(C.v)<.3&&Math.hypot(C.pos.x-J.pos.x,C.pos.z-J.pos.z)<3.5&&Math.hypot(C.pos.x-l.j[0],C.pos.z-l.j[1])<5)},limpiarObjeto:tipo=>{if(!cosmetica32.limpiarPolvo(tipo))return false;if(rp.raiz)desgasteRopa32();actualizaPolvo32();return true},puede:()=>{const l=anclaHogar32();return !!(l&&cargado&&!cargaMapa32&&!bajando&&!REAL&&!enEsp&&!sube&&modo==='juego'&&!J.enAuto&&!J.sec&&!J.silla&&(J.alt||0)<.08&&Math.hypot(J.pos.x-l.j[0],J.pos.z-l.j[1])<3.2)}});
-if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null }, tema: CFG.tema, artista:NUM==='27'?'Gun Sosa':NUM==='509'?'La FN 509':'32SOSAYON', lugar: () => REAL ? real.nombre.split(',')[0] : CFG.tema?.lugar || 'el puerto', muestra: t => aviso(t, 4) }); sis = crearSistema({ concierto:conciertoTelefono32,hogar:NUM==='32'?hogar32:null,salud32:NUM==='32'?salud32:null,cosmetica32:NUM==='32'?cosmetica32:null,seguroSalud32, TR, TR0, motor: () => motor, cohete: { llamar: llamarCohete, estado: () => coh?.estado, mundo: () => SUP, mundos: () => Object.keys(esp.cuerpos).filter(n => mundos?.puede(n)), ir: irMundo }, mar: () => mar32.abrir() || aviso('Acércate a la orilla, o nada en el agua, para bajar al mar.', 5), hora: v => cielo?.ponerHora(v), horaV: () => cielo?.hora,vidaActual32:()=>REAL?crimen?.sal:null,repintarRopa32:()=>{if(rp.raiz)vestir();actualizaPolvo32()},portadas:()=>fichas32(NUM,LUG),marcador:marcador32,visita:visitasPortada32,trucos: TRU, truco, crimen: () => REAL ? crimen : null, tema: CFG.tema, enReal: () => REAL, cielo: () => REAL ? cielo : null, radio, ajustes: AJ, otro: CFG.otro, tactil: () => tactil(), propios: Object.entries(LUG).filter(q => q[1].n).map(([k, l]) => [k, l.n]), get lugares() { return LUGR }, donde: () => [real.calle(J.pos), real.nombre].filter(Boolean).join(', '), coord: () => real.coord(J.pos), pos: () => J.pos, buscar: buscarLugar, ir: async (a, b, n, e) => { try { return await entrarReal(a, b, n, e) } catch (x) { e('No se pudo abrir ese lugar: ' + x.message); return null } }, plano, globo, propio: k => ir(k), ropa: abrirRopero, auto: () => { if (J.enAuto) return; const d = J.dir, p = V3(J.pos.x + Math.sin(d) * 4.5, 0, J.pos.z + Math.cos(d) * 4.5); choca(p, 1.4); if (REAL && real.bajoTecho(p)) return aviso('Sal a la calle para pedir tu auto.'); C.pos.copy(p); C.dir = d + Math.PI / 2; C.v = 0; aviso('Tu auto está al frente.') }, horaTxt: () => REAL ? cielo.local() : new Date().toTimeString().slice(0, 5), pausa: v => { for (const k in K) K[k] = 0; limpiaTouch32() }, guardar: () => { try { localStorage.setItem('ajustes32', JSON.stringify(AJ)) } catch { } if (cielo) { cielo.sonido = AJ.sonido; AJ.sonido && cielo.suena() } if (!AJ.sonido) radio.prender(false); talla() } }) }
+if (CFG.real) { radio = crearRadio({ get cielo() { return REAL ? cielo : null }, tema: CFG.tema, artista:NUM==='27'?'Gun Sosa':NUM==='509'?'La FN 509':'32SOSAYON', lugar: () => REAL ? real.nombre.split(',')[0] : CFG.tema?.lugar || 'el puerto', muestra: t => aviso(t, 4) }); sis = crearSistema({
+  rendimiento32:contenedor=>mostrarFluidez32(contenedor,fluidez32.captura(q,AJ.calidad===2)),
+  concierto:conciertoTelefono32,hogar:NUM==='32'?hogar32:null,salud32:NUM==='32'?salud32:null,cosmetica32:NUM==='32'?cosmetica32:null,seguroSalud32, TR, TR0, motor: () => motor, cohete: { llamar: llamarCohete, estado: () => coh?.estado, mundo: () => SUP, mundos: () => Object.keys(esp.cuerpos).filter(n => mundos?.puede(n)), ir: irMundo }, mar: () => mar32.abrir() || aviso('Acércate a la orilla, o nada en el agua, para bajar al mar.', 5), hora: v => cielo?.ponerHora(v), horaV: () => cielo?.hora,vidaActual32:()=>REAL?crimen?.sal:null,repintarRopa32:()=>{if(rp.raiz)vestir();actualizaPolvo32()},portadas:()=>fichas32(NUM,LUG),marcador:marcador32,visita:visitasPortada32,trucos: TRU, truco, crimen: () => REAL ? crimen : null, tema: CFG.tema, enReal: () => REAL, cielo: () => REAL ? cielo : null, radio, ajustes: AJ, otro: CFG.otro, tactil: () => tactil(), propios: Object.entries(LUG).filter(q => q[1].n).map(([k, l]) => [k, l.n]), get lugares() { return LUGR }, donde: () => [real.calle(J.pos), real.nombre].filter(Boolean).join(', '), coord: () => real.coord(J.pos), pos: () => J.pos, buscar: buscarLugar, ir: async (a, b, n, e) => { try { return await entrarReal(a, b, n, e) } catch (x) { e('No se pudo abrir ese lugar: ' + x.message); return null } }, plano, globo, propio: k => ir(k), ropa: abrirRopero, auto: () => { if (J.enAuto) return; const d = J.dir, p = V3(J.pos.x + Math.sin(d) * 4.5, 0, J.pos.z + Math.cos(d) * 4.5); choca(p, 1.4); if (REAL && real.bajoTecho(p)) return aviso('Sal a la calle para pedir tu auto.'); C.pos.copy(p); C.dir = d + Math.PI / 2; C.v = 0; aviso('Tu auto está al frente.') }, horaTxt: () => REAL ? cielo.local() : new Date().toTimeString().slice(0, 5), pausa: v => { for (const k in K) K[k] = 0; limpiaTouch32() }, guardar: () => { try { localStorage.setItem('ajustes32', JSON.stringify(AJ)) } catch { } if (cielo) { cielo.sonido = AJ.sonido; AJ.sonido && cielo.suena() } if (!AJ.sonido) radio.prender(false); talla() } }) }
 const pal = $('pal')
 let dedoPal32 = null
 function soltarPal32(e) {
@@ -1459,24 +1462,15 @@ function colocar(r, lat, lon) {
   cielo.poner(lat,lon);REAL = true; real.mostrar(true); cielo.mostrar(true); vida.g.visible = true; crimen.activar(true); if (AJ.sonido && navigator.userActivation?.hasBeenActive !== false) cielo.suena(); J.alt = J.vy = 0; aviso(CFG.real ? cielo.texto() : ''); BAJA[0] = lat; BAJA[1] = lon; S.fog.density = .0052; cam.far = 900; OV.visible = false; OV.userData.no = 0; reloj = 0
   const c = Math.cos(r.dir), s = Math.sin(r.dir), l = r.ancho / 2; J.enAuto = false; J.sec = J.silla = null; J.vel.set(0, 0, 0); J.pos.set(r.px,0,r.pz); J.dir = r.dir; mira.y = r.dir + Math.PI; mira.p = .06; C.pos.set(r.x + s * 6 + c * (l - 1.3), 0, r.z + c * 6 - s * (l - 1.3)); C.dir = r.dir; C.v = 0; cp.set(J.pos.x - s * 2.3, 1.8, J.pos.z - c * 2.3); cm.set(J.pos.x + s * 3, 1.4, J.pos.z + c * 3); nube = 1; $('ini').hidden = true; $('nav').hidden = true; libre(); aviso('Punto seleccionado: '+lat.toFixed(5)+', '+lon.toFixed(5)+' · Llegada cartográfica a '+Math.round(r.desvio)+' m. © OpenStreetMap / OpenFreeMap.',7);return r }
 function salirReal() { REAL = false; real.mostrar(false); cielo.mostrar(false); vida.g.visible = false; crimen.activar(false); solL.intensity = 0; amb.color.copy(casaB.amb[0]); amb.groundColor.copy(casaB.amb[1]); amb.intensity = casaB.amb[2]; S.fog.color.copy(casaB.fog); lluvia?.geometry.setDrawRange(0, CFG.seco ? 0 : Infinity); for (const o of ocultos) o.visible = true; S.fog.density = casaB.niebla; cam.far = casaB.far; BAJA[0] = casaB.baja[0]; BAJA[1] = casaB.baja[1]; FR.position.x = FR.userData.x; FR.position.y = 0; calB.hidden = true; C.pos.set(...(CFG.cpos || [3.1, 0, -9.2])); C.dir = CFG.cdir ?? 2.75; C.v = 0; OV.visible = false }
-let ant=null,med=0,tiempoRapido32=0,tiempoLento32=0,espera32=0
+let ant=null,fluidez32=crearFluidez32()
 function reiniciarReloj32(){
-  ant=null;med=0;tiempoRapido32=tiempoLento32=0;espera32=400
+  ant=null;fluidez32.reiniciar()
 }
 document.addEventListener('visibilitychange',reiniciarReloj32)
 addEventListener('pageshow',reiniciarReloj32)
 function adaptar32(ms){
-  if(AJ.calidad===2||cargaMapa32||ms<=0||ms>150){
-    med=tiempoRapido32=tiempoLento32=0;return
-  }
-  if(espera32>0){espera32-=ms;return}
-  med=med?lerp(med,ms,1-Math.exp(-ms/350)):ms
-  tiempoLento32=med>36?tiempoLento32+ms:0
-  tiempoRapido32=med<18?tiempoRapido32+ms:0
-  if(tiempoLento32<850&&tiempoRapido32<3000)return
-  const nuevo=cl(Math.round((q+(tiempoLento32>=850?-.1:.05))*100)/100,.4,1)
-  tiempoRapido32=tiempoLento32=0
-  if(nuevo!==q){q=nuevo;med=0;espera32=600;talla()}
+  const nuevo=fluidez32.paso(ms,q,AJ.calidad===2,cargaMapa32,sis?.abierto)
+  if(nuevo!==q){q=nuevo;talla()}
 }
 function simular32(dt){
   const n=dt>.050001?2:1

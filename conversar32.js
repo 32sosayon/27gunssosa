@@ -553,6 +553,7 @@ function consultaDot32(texto,lista){
  return id+'. '+nombre+(hecha?' · Completada':' · Pendiente')
 }
 function montarHerramientas32(){
+ const bancoUrl32=new URL('./juego/fluidez32.mjs',document.currentScript.src).href
  panel.querySelector('b').insertAdjacentHTML('afterend',`
  <style>
  #panel>nav#barra32:not(#controlIA32){display:flex;gap:5px;margin:0;flex-wrap:nowrap}
@@ -669,6 +670,9 @@ function montarHerramientas32(){
  #util32 #orden32{display:flex;gap:8px}
  #orden32 input{background:#241b3d;min-height:44px;box-sizing:border-box;flex:1 1 150px}
  #atajos32 button{border-radius:20px;padding:6px 13px}
+ #banco32:focus{outline:none}
+ #util32 #probarDot32{margin:6px auto;color:#aaf4e7;border:1px solid #aaf4e748;background:#15132c80;font-size:14px}
+ #util32 #volverSky32{margin:10px 0}
  #preview32{background:#ffffff0e;padding:16px;border-left:3px solid #98ece7;border-radius:0 10px 10px 0}
  #panel #editor32 #json32{min-height:94px;background:#1b1532}
  #visor32{background:linear-gradient(#17122e,#261e43);border-radius:16px;padding:10px}
@@ -699,27 +703,30 @@ function montarHerramientas32(){
  <div id="tareas32" hidden>
  <div id="flor32" aria-hidden="true"><span></span></div>
  <strong>Dot</strong>
- <div id="dialogo32"><div id="intercambio32" role="log" aria-label="Mensajes de tareas"></div>
+ <div id="dialogo32"><button type="button" id="probarDot32">Probar Motor 32 con SkyDev</button><div id="intercambio32" role="log" aria-label="Mensajes de tareas"></div>
  <div id="resumen32" hidden><small id="total32" role="status"></small><button id="filtro32" type="button" aria-pressed="false">Solo pendientes</button></div>
  <ul id="pendientes32" aria-label="Tareas"></ul>
  <p id="vacio32" hidden>Todo listo. Desactiva el filtro para revisar las completadas.</p></div>
  <form id="alta32"><input id="tarea32" autocomplete="off" aria-label="Mensaje para Dot" placeholder="Escribe una tarea…" maxlength="150" required><button aria-label="Enviar a Dot" data-primary></button></form>
  <small>Se borra al recargar. Escribe /ayuda para ver los comandos.</small></div>
  <div id="skyPanel32" hidden>
+ <div id="informeSky32" hidden><div id="banco32" tabindex="-1"></div>
+ <button id="volverSky32" type="button">Volver a SkyDev</button></div>
+ <div id="mandosSky32">
  <div class="insignia32">SKYDEV  /  32</div>
  <h3>¿Qué quieres hacer?</h3>
  <form id="orden32"><input id="accion32" aria-label="Acción local" autocomplete="off" maxlength="100" placeholder="Abrir Ada"><button data-primary>Revisar</button></form>
  <div id="atajos32"></div>
  <p id="preview32" role="status">Elige una acción para revisar su alcance.</p>
  <button id="aplicar32" type="button" data-primary disabled>Confirmar acción</button>
- <small>Solo en esta pestaña. Sin acceso al escritorio ni a tus archivos.</small>
+ <small>Solo en esta pestaña. Sin acceso al escritorio ni a tus archivos.</small></div>
  </div>
  <div id="editor32" hidden>
  <div class="insignia32">ADA  /  GEOMETRÍA LOCAL</div>
  <div id="visor32" hidden><canvas id="malla32" width="720" height="368" aria-label="Vista de la malla de alturas"></canvas>
  <label>Giro <input id="giro32" type="range" min="0" max="360" value="32" aria-label="Girar malla"></label>
  <small id="datos32" role="status"></small><a id="obj32" download="Ada32.obj">Guardar OBJ ↓</a></div>
- <div class="botones32"><button id="demo32">Ver relieve de ejemplo</button><button id="generar32" data-primary>Crear malla</button></div>
+ <div class="botones32"><button id="demo32">Ver relieve de ejemplo</button><button id="generar32" data-primary>Crear malla</button><button type="button" id="probarAda32">Probar Motor 32</button></div>
  <p>Matriz de alturas en JSON · 2 a 64 filas y columnas. Usa null para dejar huecos y «salto» para separar bordes.</p>
  <textarea id="json32" aria-label="JSON para revisar" rows="4" maxlength="16000" spellcheck="false" placeholder='{"alturas":[[0,1],[1,2]],"salto":1}'></textarea>
  <nav class="botones32"><button id="revisar32">Validar JSON</button><button id="limpiar32">Limpiar</button></nav>
@@ -740,6 +747,7 @@ function montarHerramientas32(){
   vista.classList.toggle('dotAbierto',id==='dot32')
   vista.classList.toggle('herramienta32',id==='sky32'||id==='ada32')
   vista.scrollTop=0
+  cerrarBanco32()
   if(id==='sky32')entradaSky.oninput()
   let destino='q'
   for(const [boton,zona,titulo,foco] of opciones){
@@ -843,8 +851,45 @@ function montarHerramientas32(){
   ['Abrir Ada','Mostrar el editor de geometría sin cambiar tu JSON.',()=>cambiar('ada32')],
   ['Ver relieve','Mostrar el ejemplo 3D de Ada sin modificar tu borrador.',()=>{cambiar('ada32');ejemplo()}],
   ['Abrir Dot','Abrir las tareas locales de esta pestaña.',()=>cambiar('dot32')],
+  ['Probar Motor 32','SkyDev comprobará cómo ajusta Ada la resolución en cuatro situaciones de prueba. Dot guardará el resultado en esta pestaña.',abrirBanco32],
   ['Volver al chat','Volver al chat. Una respuesta pausada seguirá en pausa.',()=>cambiar(null)]
  ]
+ let revisionBanco=0,ultimoRecibo=''
+ function cerrarBanco32(){
+  revisionBanco++
+  $('informeSky32').hidden=true
+  $('mandosSky32').hidden=false
+ }
+ async function abrirBanco32(){
+  const revision=++revisionBanco
+  const banco=$('banco32')
+  $('mandosSky32').hidden=true
+  $('informeSky32').hidden=false
+  banco.textContent='Cargando la prueba local…'
+  vista.scrollTop=0
+  banco.focus({preventScroll:true})
+  try{
+   const {mostrarFluidez32}=await import(bancoUrl32)
+   if(revision!==revisionBanco)return
+   banco.textContent=''
+   const hostBanco=document.createElement('div')
+   banco.append(hostBanco)
+   const recibo=mostrarFluidez32(hostBanco)
+   const texto='SkyDev · Motor 32 · '+recibo+' con datos de prueba.'
+   if(ultimoRecibo!==texto||!Array.from($('intercambio32').children).some(p=>p.textContent===texto)){
+    decir(texto);ultimoRecibo=texto
+   }
+  }catch{
+   if(revision===revisionBanco)banco.textContent='No se pudo abrir la prueba de Motor 32. Revisa la conexión al sitio.'
+  }
+ }
+ $('volverSky32').onclick=()=>cambiar('sky32')
+ $('probarDot32').onclick=$('probarAda32').onclick=()=>{
+  cambiar('sky32')
+  entradaSky.value='Probar Motor 32'
+  revisarSky()
+  aplicar.focus()
+ }
  function revisarSky(){
   propuesta=acciones.find(a=>a[0].toLowerCase()===entradaSky.value.trim().toLowerCase())
   aplicar.disabled=!propuesta
